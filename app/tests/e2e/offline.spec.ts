@@ -1,0 +1,75 @@
+/**
+ * Offline proof (SPEC Phase 1): install the Maryland pack, cut the network completely,
+ * reload, then search and route. Every response after going offline must come from the
+ * service worker or on-device storage; nothing may reach the network.
+ * Also captures the four required layouts and checks a route survives rotation/resizing.
+ */
+import { expect, type Page, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+const SHOTS = 'test-results/layouts';
+const LAYOUTS = [
+  { name: 'phone-small-360x640', width: 360, height: 640 },
+  { name: 'phone-large-430x932', width: 430, height: 932 },
+  { name: 'tablet-10in-800x1280', width: 800, height: 1280 },
+  { name: 'tablet-12in-landscape-1366x1024', width: 1366, height: 1024 },
+  { name: 'phone-landscape-932x430', width: 932, height: 430 },
+];
+
+async function waitForServiceWorker(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  // The first load is not controlled by the SW yet; reload so the app shell comes from cache.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+}
+
+test('installs the pack, then searches and routes with the network disabled', async ({ page, context }) => {
+  await page.setViewportSize({ width: 430, height: 932 });
+  await page.goto('/');
+  await waitForServiceWorker(page);
+
+  // 1. Install (online).
+  await page.getByTestId('install-pack').click();
+  await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
+
+  // 2. Cut the network: from here on, any request that reaches the network fails.
+  await context.setOffline(true);
+  const networkHits: string[] = [];
+  page.on('response', (r) => {
+    const url = r.url();
+    if (!r.fromServiceWorker() && /^https?:/.test(url)) networkHits.push(url);
+  });
+  await page.reload();
+  await expect(page.getByTestId('status-pill')).toContainText('Offline ready · Maryland');
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
+
+  // 3. Offline search.
+  const box = page.getByRole('searchbox');
+  await box.fill('johns hopkins hosp');
+  const results = page.getByTestId('search-results');
+  await expect(results).toContainText('Johns Hopkins Hospital');
+  await results.getByRole('button').filter({ hasText: 'Johns Hopkins Hospital' }).first().click();
+
+  // 4. Offline routing, drive then walk.
+  await page.getByTestId('route-go').click();
+  const summary = page.getByTestId('route-summary');
+  await expect(summary).toBeVisible();
+  const driveSteps = await page.getByTestId('route-steps').locator('li').count();
+  expect(driveSteps).toBeGreaterThan(2);
+  await page.getByRole('radio', { name: 'Walk' }).click();
+  await expect(page.getByRole('radio', { name: 'Walk' })).toHaveAttribute('aria-checked', 'true');
+  await expect(summary).toBeVisible();
+
+  // 5. Layout screenshots; the active route must survive every resize ("rotation").
+  mkdirSync(SHOTS, { recursive: true });
+  for (const l of LAYOUTS) {
+    await page.setViewportSize({ width: l.width, height: l.height });
+    await expect(page.getByTestId('route-summary')).toBeVisible();
+    await page.waitForTimeout(1200); // let tiles settle for the screenshot
+    await page.screenshot({ path: `${SHOTS}/${l.name}.png` });
+  }
+
+  expect(networkHits, 'no request may reach the network while offline').toEqual([]);
+});

@@ -8,6 +8,7 @@
   "install": {
     "title": "Téléchargez votre carte hors ligne",
     "body": "Carte, recherche et itinéraires : {{region}}. Environ {{size}}. Ensuite, tout fonctionne sans réseau.",
+    "bodyNoSize": "Carte, recherche et itinéraires : {{region}}. Ensuite, tout fonctionne sans réseau.",
     "wifiHint": "Utilisez le Wi-Fi si possible.",
     "start": "Télécharger {{region}}",
     "progress": "Téléchargement de {{file}} · {{percent}} %",

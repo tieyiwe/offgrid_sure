@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
-    "link-pack": "node scripts/link-pack.mjs"
+    "bench": "BENCH=1 vitest run bench"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",

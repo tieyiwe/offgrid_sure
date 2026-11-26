@@ -13,13 +13,13 @@ import { useApp } from '../store/appStore';
 export function InstallScreen({ onInstall }: { onInstall: () => void }) {
   const { t } = useTranslation();
   const pack = useApp((s) => s.pack);
-  const [size, setSize] = useState<string>('…');
+  const [size, setSize] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`${DEFAULT_PACK.baseUrl}manifest.json`, { cache: 'no-store' })
       .then((r) => r.json() as Promise<PackManifest>)
       .then((m) => setSize(formatBytes(packSize(m))))
-      .catch(() => setSize('?'));
+      .catch(() => setSize(null)); // size unknown (offline or no catalog yet)
   }, []);
 
   const busy = pack.status === 'installing';
@@ -29,7 +29,7 @@ export function InstallScreen({ onInstall }: { onInstall: () => void }) {
         <div>
           <p className="label-caps">{t('app.name')}</p>
           <h1 className="mt-2 font-display text-[28px] font-bold leading-tight text-text">{t('install.title')}</h1>
-          <p className="mt-3 text-[15px] text-text-2">{t('install.body', { region: DEFAULT_PACK.name, size })}</p>
+          <p className="mt-3 text-[15px] text-text-2">{size ? t('install.body', { region: DEFAULT_PACK.name, size }) : t('install.bodyNoSize', { region: DEFAULT_PACK.name })}</p>
           <p className="mt-2 text-[13px] text-text-muted">{t('install.wifiHint')}</p>
         </div>
         {pack.status === 'error' && (

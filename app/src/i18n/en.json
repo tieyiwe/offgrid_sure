@@ -8,6 +8,7 @@
   "install": {
     "title": "Download your offline map",
     "body": "{{region}} map, search and routes. About {{size}}. After this, everything works with no signal.",
+    "bodyNoSize": "{{region}} map, search and routes. After this, everything works with no signal.",
     "wifiHint": "Use Wi-Fi if you can.",
     "start": "Download {{region}}",
     "progress": "Downloading {{file}} · {{percent}}%",

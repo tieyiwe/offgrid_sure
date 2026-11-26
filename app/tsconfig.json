@@ -13,7 +13,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client", "vite-plugin-pwa/client"]
+    "types": ["vite/client", "vite-plugin-pwa/client", "node"]
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "bench", "vite.config.ts", "packServer.ts", "playwright.config.ts", "capacitor.config.ts"]
 }
