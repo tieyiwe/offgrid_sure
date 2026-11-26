@@ -1,0 +1,11 @@
+node_modules/
+dist/
+/packs/
+/app/public/packs/
+pipeline/.tools/
+pipeline/.work/
+__pycache__/
+*.log
+.DS_Store
+test-results/
+playwright-report/

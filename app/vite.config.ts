@@ -1,0 +1,42 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// The service worker precaches the whole app shell (JS, CSS, fonts, glyphs, wasm) so the app
+// boots with zero network. Region packs are NOT precached: they are installed into OPFS by
+// src/pack/packStore.ts and read from there.
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      devOptions: { enabled: false },
+      manifest: {
+        name: 'OffgridSure',
+        short_name: 'OffgridSure',
+        description: 'No signal. Still sure of the way home.',
+        theme_color: '#0F1419',
+        background_color: '#0F1419',
+        display: 'standalone',
+        orientation: 'any',
+        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2,wasm,pbf,json}'],
+        globIgnores: ['packs/**'],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/packs\//],
+      },
+    }),
+  ],
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
+  worker: { format: 'es' },
+  build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  server: { host: true },
+  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+});

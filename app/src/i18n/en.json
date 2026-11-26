@@ -1,0 +1,73 @@
+{
+  "app": { "name": "OffgridSure", "slogan": "No signal. Still sure of the way home." },
+  "status": {
+    "ready": "Offline ready · {{region}}",
+    "noPack": "No map installed",
+    "loading": "Loading map…"
+  },
+  "install": {
+    "title": "Download your offline map",
+    "body": "{{region}} map, search and routes. About {{size}}. After this, everything works with no signal.",
+    "wifiHint": "Use Wi-Fi if you can.",
+    "start": "Download {{region}}",
+    "progress": "Downloading {{file}} · {{percent}}%",
+    "verifying": "Checking files…",
+    "failed": "Download failed: {{error}}",
+    "retry": "Try again"
+  },
+  "search": {
+    "placeholder": "Search address or place (works offline)",
+    "clear": "Clear search",
+    "noResults": "No matches in your offline map",
+    "resultsLabel": "Search results",
+    "kind": { "poi": "Place", "address": "Address", "street": "Street", "place": "Town" }
+  },
+  "map": {
+    "compass": "Reset map to north",
+    "recenter": "Center on my location",
+    "attribution": "© OpenStreetMap contributors",
+    "dropPin": "Long-press the map to pick a spot"
+  },
+  "route": {
+    "title": "Route",
+    "from": "From",
+    "to": "To",
+    "myLocation": "My location",
+    "mapCenter": "Map center",
+    "go": "Route here",
+    "drive": "Drive",
+    "walk": "Walk",
+    "end": "End route",
+    "calculating": "Finding route…",
+    "steps": "Steps",
+    "summary": "{{distance}} · {{duration}}",
+    "computed": "Calculated on device in {{ms}} ms",
+    "error": {
+      "no-road-near-start": "No road near your start point.",
+      "no-road-near-end": "No road near this destination.",
+      "no-route": "No route found. Try walking or another destination.",
+      "generic": "Routing failed: {{error}}"
+    },
+    "maneuver": {
+      "depart": "Head out on {{name}}",
+      "departUnnamed": "Head out",
+      "arrive": "Arrive at destination",
+      "continue": "Continue onto {{name}}",
+      "uturn": "Make a U-turn",
+      "turn": "Turn {{modifier}} onto {{name}}",
+      "turnUnnamed": "Turn {{modifier}}"
+    },
+    "modifier": {
+      "straight": "straight", "slight-left": "slightly left", "left": "left", "sharp-left": "sharp left",
+      "slight-right": "slightly right", "right": "right", "sharp-right": "sharp right", "uturn": "around"
+    },
+    "unnamedRoad": "unnamed road"
+  },
+  "location": {
+    "unavailable": "Location unavailable. Search or long-press the map to set a start point.",
+    "denied": "Location permission is off. Turn it on in Settings to route from where you are."
+  },
+  "units": { "m": "{{v}} m", "km": "{{v}} km", "ft": "{{v}} ft", "mi": "{{v}} mi", "min": "{{v}} min", "h": "{{h}} h {{m}} min" },
+  "nav": { "map": "Map", "help": "Help", "trail": "Trail", "packs": "Packs", "me": "Me", "soon": "Coming in the next phase" },
+  "language": "Language"
+}

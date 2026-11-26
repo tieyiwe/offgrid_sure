@@ -1,0 +1,63 @@
+/** User actions that span search, routing and the map. Components call these; state lives in the store. */
+import { flyTo, showDestination, showRoute } from '../map/mapController';
+import { routing } from '../routing/routingClient';
+import type { TravelMode } from '../routing/snap';
+import type { RankedHit } from '../search/query';
+import { search } from '../search/searchClient';
+import { type Destination, useApp } from '../store/appStore';
+
+let searchSeq = 0;
+
+export async function runSearch(text: string): Promise<void> {
+  const { set, position, mapCenter } = useApp.getState();
+  set({ query: text });
+  const seq = ++searchSeq;
+  if (text.trim().length < 2) {
+    set({ results: [] });
+    return;
+  }
+  const { hits } = await search.query(text, position ?? mapCenter);
+  if (seq === searchSeq) set({ results: hits }); // drop stale answers
+}
+
+export function hitTitle(h: RankedHit): string {
+  return h.name || h.address;
+}
+
+export function hitSubtitle(h: RankedHit): string {
+  return [h.name ? h.address : '', h.city].filter(Boolean).join(', ');
+}
+
+export function chooseDestination(dest: Destination): void {
+  useApp.getState().set({ destination: dest, results: [], query: dest.name, route: { status: 'idle' } });
+  showRoute(null);
+  showDestination(dest.point);
+  flyTo(dest.point, 15);
+}
+
+export async function computeRoute(mode?: TravelMode): Promise<void> {
+  const state = useApp.getState();
+  const travel = mode ?? state.mode;
+  const from = state.position ?? state.mapCenter;
+  if (!state.destination || !from) return;
+  state.set({ mode: travel, route: { status: 'calculating' } });
+  try {
+    const result = await routing.route({ from, to: state.destination.point, mode: travel });
+    if (useApp.getState().destination !== state.destination) return; // user moved on
+    if (!result.ok) {
+      useApp.getState().set({ route: { status: 'error', error: result.error } });
+      showRoute(null);
+      return;
+    }
+    useApp.getState().set({ route: { status: 'ready', route: result } });
+    showRoute(result.coordinates);
+  } catch (err) {
+    useApp.getState().set({ route: { status: 'error', error: err instanceof Error ? err.message : String(err) } });
+  }
+}
+
+export function clearAll(): void {
+  useApp.getState().set({ destination: null, results: [], query: '', route: { status: 'idle' } });
+  showRoute(null);
+  showDestination(null);
+}

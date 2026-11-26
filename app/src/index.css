@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/inter/800.css';
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/space-grotesk/700.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* Design tokens from SPEC section 7. Use these via Tailwind classes (bg-bg, text-text-2, ...). */
+@theme {
+  --color-bg: #0f1419;
+  --color-surface: #17202a;
+  --color-surface-2: #1c2733;
+  --color-border: #2c3a48;
+  --color-text: #e8edf2;
+  --color-text-2: #c9d2db;
+  --color-text-muted: #9aa6b2;
+  --color-accent: #ff7a1a;
+  --color-accent-text: #ff8a3d;
+  --color-on-accent: #1a0e04;
+  --color-accent-soft: #1e1710;
+  --color-accent-soft-border: #5a3a1a;
+  --color-accent-soft-text: #ffb07a;
+  --color-danger: #e5484d;
+  --color-danger-soft: #3a1416;
+  --color-danger-soft-border: #8a2a2e;
+  --color-danger-soft-text: #ffc2c4;
+  --color-success: #4ade80;
+  --color-success-soft: #12301f;
+  --color-success-soft-border: #2e7d4f;
+  --color-success-soft-text: #7be0a2;
+  --color-info: #4da3ff;
+  --color-info-soft: #102639;
+  --color-info-soft-border: #2b5c8a;
+  --color-info-soft-text: #b8c7d6;
+  --color-warning: #ffb020;
+  --color-hospital: #ff6b70;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --radius-chip: 999px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* Uppercase section labels: 12 px, weight 700, letter-spacing 0.8 px. */
+.label-caps {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.safe-top { padding-top: max(env(safe-area-inset-top), 12px); }
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+.safe-left { padding-left: env(safe-area-inset-left); }
+
+/* Visible focus for keyboard and switch users. */
+:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+
+/* MapLibre attribution on the dark theme (attribution must stay visible). */
+.maplibregl-ctrl-attrib { background: rgba(15, 20, 25, 0.8) !important; color: var(--color-text-muted); font-size: 11px; }
+.maplibregl-ctrl-attrib a { color: var(--color-text-2); }
+.maplibregl-ctrl-attrib-button { filter: invert(1); }

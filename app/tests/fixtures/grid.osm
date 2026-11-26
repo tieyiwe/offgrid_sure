@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="offgridsure-test">
+  <node id="1" version="1" lat="39.000000" lon="-76.000000"/>
+  <node id="2" version="1" lat="39.000000" lon="-75.999000"/>
+  <node id="3" version="1" lat="39.000000" lon="-75.998000"/>
+  <node id="4" version="1" lat="39.001000" lon="-76.000000"/>
+  <node id="5" version="1" lat="39.001000" lon="-75.999000"/>
+  <node id="6" version="1" lat="39.001000" lon="-75.998000"/>
+  <node id="7" version="1" lat="39.002000" lon="-76.000000"/>
+  <node id="8" version="1" lat="39.002000" lon="-75.999000"/>
+  <node id="9" version="1" lat="39.002000" lon="-75.998000"/>
+  <node id="100" version="1" lat="39.0012" lon="-75.9985"><tag k="amenity" v="hospital"/><tag k="name" v="Test General Hospital"/></node>
+  <node id="101" version="1" lat="39.0001" lon="-75.9995"><tag k="addr:housenumber" v="12"/><tag k="addr:street" v="Main Street"/><tag k="addr:city" v="Testville"/></node>
+  <node id="102" version="1" lat="39.0019" lon="-75.9981"><tag k="amenity" v="pharmacy"/><tag k="name" v="Corner Pharmacy"/></node>
+  <node id="103" version="1" lat="39.001" lon="-76.001"><tag k="place" v="village"/><tag k="name" v="Testville"/></node>
+  <way id="1" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><tag k="highway" v="residential"/><tag k="name" v="Main Street"/></way>
+  <way id="2" version="1"><nd ref="4"/><nd ref="5"/><nd ref="6"/><tag k="highway" v="residential"/><tag k="name" v="Second Street"/><tag k="oneway" v="yes"/></way>
+  <way id="3" version="1"><nd ref="7"/><nd ref="8"/><nd ref="9"/><tag k="highway" v="residential"/><tag k="name" v="Third Street"/></way>
+  <way id="4" version="1"><nd ref="1"/><nd ref="4"/><nd ref="7"/><tag k="highway" v="residential"/><tag k="name" v="West Avenue"/></way>
+  <way id="5" version="1"><nd ref="3"/><nd ref="6"/><nd ref="9"/><tag k="highway" v="residential"/><tag k="name" v="East Avenue"/></way>
+  <way id="6" version="1"><nd ref="2"/><nd ref="5"/><nd ref="8"/><tag k="highway" v="footway"/><tag k="name" v="Park Path"/></way>
+</osm>
