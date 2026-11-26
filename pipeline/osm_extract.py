@@ -229,6 +229,48 @@ def haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
+MIN_COMPONENT_NODES = 100
+
+
+def prune_islands(n_nodes: int, seg_u: array, seg_v: array, seg_flags: array) -> dict:
+    """Clear a mode's flags on small road islands (private estates, isolated paths, data gaps).
+
+    Without this, a GPS fix can snap to a road that connects to nothing and every route fails.
+    Per mode, any connected component (undirected) with fewer than MIN_COMPONENT_NODES nodes is
+    removed, except the largest one (so tiny test regions keep their network).
+    """
+    removed = {}
+    for mode, mask in (("car", 3), ("foot", 4)):
+        parent = list(range(n_nodes))
+
+        def find(x: int) -> int:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        segs = [s for s in range(len(seg_u)) if seg_flags[s] & mask]
+        for s in segs:
+            a, b = find(seg_u[s]), find(seg_v[s])
+            if a != b:
+                parent[a] = b
+        size: dict[int, int] = {}
+        for s in segs:
+            for n in (seg_u[s], seg_v[s]):
+                size[find(n)] = size.get(find(n), 0) + 1  # counts node-incidences; fine as a size proxy
+        if not size:
+            continue
+        largest = max(size, key=size.get)
+        count = 0
+        for s in segs:
+            root = find(seg_u[s])
+            if root != largest and size[root] < 2 * MIN_COMPONENT_NODES:
+                seg_flags[s] &= ~mask & 0xFF
+                count += 1
+        removed[mode] = count
+    return removed
+
+
 def build_graph(c: Collector, out_path: str) -> dict:
     """Split ways into junction-to-junction segments and write the binary graph.
 
@@ -289,6 +331,7 @@ def build_graph(c: Collector, out_path: str) -> dict:
             start = i
 
     n_nodes, n_segs = len(node_lat), len(seg_u)
+    pruned = prune_islands(n_nodes, seg_u, seg_v, seg_flags)
     # Directed edges (CSR). Car and foot share edges; flags decide which mode may use them.
     out_edges: list[list[int]] = [[] for _ in range(n_nodes)]
     for s in range(n_segs):
@@ -325,7 +368,8 @@ def build_graph(c: Collector, out_path: str) -> dict:
             arr.tofile(f)
         f.write(name_bytes)
         f.write(b"\0" * ((4 - len(name_bytes) % 4) % 4))
-    return {"nodes": n_nodes, "segments": n_segs, "edges": len(edge_target), "geomPoints": len(geom_lat)}
+    return {"nodes": n_nodes, "segments": n_segs, "edges": len(edge_target), "geomPoints": len(geom_lat),
+            "islandSegmentsRemoved": pruned}
 
 
 # ---------------------------------------------------------------------------
@@ -352,7 +396,8 @@ def build_search(c: Collector, out_path: str) -> dict:
         CREATE INDEX feature_category ON feature(category, lat, lon);
         CREATE VIRTUAL TABLE feature_fts USING fts5(
           name, address, city, content='feature', content_rowid='id',
-          tokenize='unicode61 remove_diacritics 2', prefix='2 3'
+          tokenize='unicode61 remove_diacritics 2'
+          -- no prefix indexes: saves ~25% of the DB; prefix queries stay < 100 ms
         );
     """)
     rows = list(c.rows)

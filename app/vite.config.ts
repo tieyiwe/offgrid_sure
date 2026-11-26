@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { packServer } from './packServer';
+import { packServer } from './packServer.ts';
 
 // The service worker precaches the whole app shell (JS, CSS, fonts, glyphs, wasm) so the app
 // boots with zero network. Region packs are NOT precached: they are installed into OPFS by
