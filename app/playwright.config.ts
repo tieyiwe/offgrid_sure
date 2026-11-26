@@ -13,6 +13,8 @@ export default defineConfig({
     geolocation: { latitude: 39.2858, longitude: -76.6131 }, // Baltimore Inner Harbor
     permissions: ['geolocation'],
     locale: 'en-US',
+    // Optional: point at a pre-installed Chromium instead of `npx playwright install`.
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
   },
   webServer: {
     command: 'npx vite build && npx vite preview --port 4173 --strictPort',

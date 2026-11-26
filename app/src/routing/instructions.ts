@@ -85,8 +85,10 @@ export function buildGeometry(g: RoadGraph, result: RouteResult, start: LonLat, 
       const angle = turnAngle(headingAtEnd(prev.coords, prev.length), headingAtStart(cur.coords));
       const modifier = modifierFor(angle);
       const nameChanged = cur.name !== step.name;
+      // A slight bend that stays on the same street is not an instruction.
+      const bendOnSameRoad = !nameChanged && (modifier === 'slight-left' || modifier === 'slight-right');
       // Ignore tiny connector pieces (e.g. split dual carriageway nodes) for turn decisions.
-      if ((nameChanged || modifier !== 'straight') && cur.length > 3) {
+      if ((nameChanged || modifier !== 'straight') && !bendOnSameRoad && cur.length > 3) {
         steps.push({
           maneuver: modifier === 'uturn' ? 'uturn' : modifier === 'straight' ? 'continue' : 'turn',
           modifier,

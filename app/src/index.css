@@ -79,3 +79,6 @@ body,
 .maplibregl-ctrl-attrib { background: rgba(15, 20, 25, 0.8) !important; color: var(--color-text-muted); font-size: 11px; }
 .maplibregl-ctrl-attrib a { color: var(--color-text-2); }
 .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+/* On phones the sheet covers the bottom of the map, so the attribution sits under the search bar and status pill. */
+[data-layout='phone'] .maplibregl-ctrl-bottom-left { top: calc(max(env(safe-area-inset-top), 12px) + 108px); bottom: auto; }

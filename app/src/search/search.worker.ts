@@ -8,14 +8,14 @@ import { serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { rankHits, SEARCH_SQL, type SearchHit, toFtsQuery } from './query';
 
-let pool: SAHPoolUtil | null = null;
+let pool: Promise<SAHPoolUtil> | null = null;
 let db: Database | null = null;
+let openKey: string | null = null;
 
-async function getPool(): Promise<SAHPoolUtil> {
-  if (!pool) {
-    const sqlite3 = await sqlite3InitModule();
-    pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'offgridsure-search', initialCapacity: 4 });
-  }
+/** One shared init: two concurrent installs of the VFS would fight over the OPFS file locks. */
+function getPool(): Promise<SAHPoolUtil> {
+  pool ??= sqlite3InitModule().then((sqlite3) =>
+    sqlite3.installOpfsSAHPoolVfs({ name: 'offgridsure-search', initialCapacity: 4 }));
   return pool;
 }
 
@@ -27,6 +27,7 @@ export const handlers = {
     const p = await getPool();
     db?.close();
     db = null;
+    openKey = null;
     const reader = file.stream().getReader();
     await p.importDb(dbName(packId), async () => {
       const { value, done } = await reader.read();
@@ -34,21 +35,21 @@ export const handlers = {
     });
     return true;
   },
-  async isInstalled(packId: string) {
-    const p = await getPool();
-    return p.getFileNames().includes(dbName(packId));
-  },
   async open(packId: string) {
     const p = await getPool();
-    db?.close();
-    db = new p.OpfsSAHPoolDb(dbName(packId));
-    const count = db.selectValue('SELECT count(*) FROM feature') as number;
+    if (openKey !== packId) {
+      db?.close();
+      db = new p.OpfsSAHPoolDb(dbName(packId));
+      openKey = packId;
+    }
+    const count = db!.selectValue('SELECT count(*) FROM feature') as number;
     return { features: count };
   },
   async remove(packId: string) {
     const p = await getPool();
     db?.close();
     db = null;
+    openKey = null;
     return p.unlink(dbName(packId));
   },
   search({ text, near }: { text: string; near: LonLat | null }) {

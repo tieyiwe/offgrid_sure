@@ -31,6 +31,13 @@ async function openPack(pack: InstalledPack): Promise<void> {
 
 const RAIL = 76;
 
+/** Boot once per page, even if React runs the effect twice (StrictMode) or remounts. */
+let boot: Promise<void> | null = null;
+function bootOnce(): Promise<void> {
+  boot ??= packStore.load(DEFAULT_PACK.id).then((p) => (p ? openPack(p) : useApp.getState().set({ pack: { status: 'missing' } })));
+  return boot;
+}
+
 export default function App() {
   const { t } = useTranslation();
   const pack = useApp((s) => s.pack);
@@ -40,10 +47,7 @@ export default function App() {
   useGeolocation();
 
   useEffect(() => {
-    packStore
-      .load(DEFAULT_PACK.id)
-      .then((p) => (p ? openPack(p) : set({ pack: { status: 'missing' } })))
-      .catch((err: unknown) => set({ pack: { status: 'error', error: String(err) } }));
+    bootOnce().catch((err: unknown) => set({ pack: { status: 'error', error: String(err) } }));
   }, [set]);
 
   const install = useCallback(async () => {

@@ -19,7 +19,19 @@ Newest first. Each entry: decision, why, and the risk it carries.
 | Build effort | High: cross-compile C++ for iOS + Android, write a plugin bridge | High, and iOS still uncovered | Done in Phase 1, fully unit-tested |
 | Who maintains it | Upstream project | Upstream project | Us |
 
-**Measured (C, Maryland pack, Node 22 on the build container, single thread):** see "Routing benchmark" below.
+**Measured (C, Maryland pack, Node 22 on the build container, single thread, `npm run bench`):**
+
+| | Result |
+|---|---|
+| Graph | 817,971 nodes, 1,003,265 segments, 81 MB file |
+| Load + spatial index | 0.84 s, ~18 MB extra heap (the graph buffer itself is mapped as typed arrays) |
+| Drive, 40–60 km straight line (avg 71 km by road) | p50 83 ms, p95 187 ms, max 207 ms |
+| Walk, 3–8 km | p50 2 ms, p95 13 ms |
+| In the browser (e2e, Baltimore walk 1.6 mi) | 7–14 ms including snapping and instructions |
+
+Even at 5–10x slower on a budget phone, a 50 km route stays well under the 2 s target. 4 of 44 random drive pairs had no
+route (one-way dead ends in private/campus road islands). Islands are pruned per mode with undirected connectivity, and
+directed pruning would remove the rest.
 
 **Recommendation: C.** It is the only option that runs the same engine on iOS, Android and the web demo. It is a tiny
 addition to the app and already beats the 2 s target with plenty of headroom for slower phones. Blocked roads are trivial.
@@ -63,10 +75,33 @@ left out of the routing graph. Roads stay walkable, so walking routes still work
 
 **Risk:** a destination at the end of a long private driveway snaps to the street instead.
 
+### D5b. Pack size (Maryland, 2026-11-26 data)
+
+| File | Size |
+|---|---|
+| `map.pmtiles` (z0–14, buildings from z13) | 154 MB |
+| `search.sqlite` (1.47M addresses, 87k POIs, 136k street rows, 9k places) | 220 MB |
+| `route.graph` | 81 MB |
+| **Total download** | **~456 MB** |
+
+The search DB is the biggest part, and Maryland's state-wide address import is why. Options for Phase 3, to decide
+together:
+- Store addresses as (street id, house number) instead of text: estimated −40%.
+- Drop z14 building footprints: about −30% of the tiles.
+- Delta-encode graph geometry: about −20% of the graph.
+
+FTS5 prefix indexes were already removed (−71 MB; the worst query stays under 100 ms natively).
+
 ### D6. Map labels: bundled Inter glyphs (Latin only)
 
 MapLibre needs SDF glyph files for labels. We generate them from Inter (`pipeline/build_glyphs.sh`) and bundle 7 Latin
 ranges, 1.4 MB total, enough for English and French. Other scripts would need more ranges.
+
+### D6b. App bundle (without packs)
+
+- Production web build: 5.3 MB on disk (about 1.1 MB gzipped JS + wasm + CSS).
+- Main pieces: MapLibre 1.4 MB (plus a 0.55 MB worker), SQLite wasm 0.88 MB, fonts and glyphs about 1.9 MB.
+- The service worker precaches about 5 MB so the app shell boots with no network.
 
 ### D7. Units
 

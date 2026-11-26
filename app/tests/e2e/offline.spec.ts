@@ -25,6 +25,18 @@ async function waitForServiceWorker(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 }
 
+/** The map canvas must fill its container and show real content (not one flat colour). */
+async function expectMapRendered(page: Page): Promise<void> {
+  const canvas = page.locator('canvas.maplibregl-canvas');
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  expect(box!.height).toBeGreaterThan(300);
+  await page.waitForTimeout(1500);
+  const shot = await canvas.screenshot();
+  // A blank map compresses to almost nothing; real tiles with roads and labels do not.
+  expect(shot.byteLength, 'map canvas looks empty').toBeGreaterThan(40_000);
+}
+
 test('installs the pack, then searches and routes with the network disabled', async ({ page, context }) => {
   await page.setViewportSize({ width: 430, height: 932 });
   await page.goto('/');
@@ -44,6 +56,7 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.reload();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready · Maryland');
   await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
+  await expectMapRendered(page);
 
   // 3. Offline search.
   const box = page.getByRole('searchbox');
@@ -68,6 +81,7 @@ test('installs the pack, then searches and routes with the network disabled', as
     await page.setViewportSize({ width: l.width, height: l.height });
     await expect(page.getByTestId('route-summary')).toBeVisible();
     await page.waitForTimeout(1200); // let tiles settle for the screenshot
+    await expectMapRendered(page);
     await page.screenshot({ path: `${SHOTS}/${l.name}.png` });
   }
 
