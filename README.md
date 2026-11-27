@@ -10,6 +10,44 @@ The full product spec is in [SPEC.md](SPEC.md); decisions and the routing spike 
 /docs       decisions log
 ```
 
+## Check your laptop
+
+You need Node 20+ (for the app) and Java 21+, osmium-tool, and Python 3 with `osmium` + `shapely` (for building a pack).
+Run each command. A version number means it's installed; "command not found" or an error means it isn't.
+
+```bash
+node -v
+```
+
+```bash
+java -version
+```
+
+```bash
+osmium --version
+```
+
+```bash
+python3 --version
+```
+
+```bash
+python3 -c "import osmium, shapely; print('pyosmium + shapely OK')"
+```
+
+Missing something? Install it:
+
+| Tool | macOS (Homebrew) | Ubuntu / Debian |
+|---|---|---|
+| Node | `brew install node` | `sudo apt install nodejs npm` (or nodejs.org) |
+| Java 21 | `brew install openjdk@21` | `sudo apt install openjdk-21-jre` |
+| osmium-tool | `brew install osmium-tool` | `sudo apt install osmium-tool` |
+| Python 3 | `brew install python` | `sudo apt install python3 python3-pip` |
+| pyosmium + shapely | `pip3 install osmium shapely` | `pip3 install osmium shapely` |
+
+On Windows, use WSL (Ubuntu) and follow the Ubuntu column. osmium-tool has no simple native Windows install.
+The pack build also needs about 15 GB of free disk space (the source extract is 4.6 GB) and 8 GB of RAM.
+
 ## Build a pack (Maryland)
 
 Needs Java 21+, `osmium-tool`, Python 3 with `osmium` (pyosmium) and `shapely`.
