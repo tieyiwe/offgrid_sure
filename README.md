@@ -43,7 +43,19 @@ Missing something? Install it:
 | Java 21 | `brew install openjdk@21` | `sudo apt install openjdk-21-jre` |
 | osmium-tool | `brew install osmium-tool` | `sudo apt install osmium-tool` |
 | Python 3 | `brew install python` | `sudo apt install python3 python3-pip` |
-| pyosmium + shapely | `pip3 install osmium shapely` | `pip3 install osmium shapely` |
+| pyosmium + shapely | see the venv note below | `pip3 install osmium shapely` |
+
+On macOS, Homebrew's Java needs linking and Homebrew's Python blocks global `pip install`. Run these from the repo root:
+
+```bash
+sudo ln -sfn "$(brew --prefix)/opt/openjdk@21/libexec/openjdk.jdk" /Library/Java/JavaVirtualMachines/openjdk-21.jdk
+```
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install osmium shapely
+```
+
+Run `source .venv/bin/activate` in each new terminal before building a pack.
 
 On Windows, use WSL (Ubuntu) and follow the Ubuntu column. osmium-tool has no simple native Windows install.
 The pack build also needs about 15 GB of free disk space (the source extract is 4.6 GB) and 8 GB of RAM.
