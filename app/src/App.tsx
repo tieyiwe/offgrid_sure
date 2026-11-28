@@ -13,12 +13,13 @@ import { SearchBar } from './components/SearchBar';
 import { StatusPill } from './components/StatusPill';
 import { SosScreen } from './components/SosScreen';
 import { useCompass } from './hooks/useCompass';
+import { useUpdates } from './hooks/useUpdates';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
 import { chooseDestination } from './lib/actions';
 import { MapView } from './map/MapView';
 import { packStore } from './pack/packStore';
-import { installPack, openPack } from './lib/packActions';
+import { installErrorText, installPack, openPack } from './lib/packActions';
 import type { CatalogEntry } from './pack/config';
 import { useApp } from './store/appStore';
 
@@ -44,6 +45,7 @@ export default function App() {
   const [bearing, setBearing] = useState(0);
   useGeolocation();
   useCompass();
+  useUpdates();
   const tab = useApp((s) => s.tab);
   const sosOpen = useApp((s) => s.sosOpen);
 
@@ -56,7 +58,7 @@ export default function App() {
     try {
       await installPack(entry, (file, percent) => set({ pack: { status: 'installing', file, percent } }));
     } catch (err) {
-      set({ pack: { status: 'error', error: err instanceof Error ? err.message : String(err) } });
+      set({ pack: { status: 'error', error: installErrorText(err) } });
     }
   }, [set]);
 

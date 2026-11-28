@@ -4,7 +4,8 @@
  * database is read from device storage page by page instead of being loaded into RAM.
  */
 import sqlite3InitModule, { type Database, type SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
-import { serve } from '../lib/rpc';
+import { createSHA256 } from 'hash-wasm';
+import { type Progress, serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { distance } from '../routing/geo';
 import { buildFtsQuery, correctTokens, rankHits, SEARCH_SQL, type SearchHit, tokenize, type Vocabulary } from './query';
@@ -48,17 +49,31 @@ function getPool(): Promise<SAHPoolUtil> {
 const dbName = (packId: string) => `/${packId}.sqlite`;
 
 export const handlers = {
-  /** Copies a downloaded search.sqlite into the VFS pool. Streams, so large files are fine. */
-  async install({ packId, file }: { packId: string; file: Blob }) {
+  /**
+   * Streams search.sqlite from the pack server straight into SQLite's on-device storage while
+   * hashing it, so the file never exists twice on the device. A checksum mismatch removes it.
+   */
+  async install({ packId, url, sha256 }: { packId: string; url: string; sha256: string }, progress: Progress) {
     const p = await getPool();
     db?.close();
     db = null;
     openKey = null;
-    const reader = file.stream().getReader();
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok || !res.body) throw new Error(`Download failed (${res.status}) for search.sqlite`);
+    const hasher = await createSHA256();
+    hasher.init();
+    const reader = res.body.getReader();
     await p.importDb(dbName(packId), async () => {
       const { value, done } = await reader.read();
-      return done ? undefined : value;
+      if (done) return undefined;
+      hasher.update(value);
+      progress(value.byteLength);
+      return value;
     });
+    if (hasher.digest('hex') !== sha256) {
+      p.unlink(dbName(packId));
+      throw new Error('Checksum mismatch for search.sqlite');
+    }
     return true;
   },
   async open(packId: string) {

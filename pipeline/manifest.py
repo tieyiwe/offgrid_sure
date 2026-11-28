@@ -32,7 +32,8 @@ def main() -> None:
         "formatVersion": 1,
         "id": region_id,
         "name": region_name,
-        "version": datetime.date.today().isoformat(),
+        # Date + UTC time, so two builds on the same day still count as an update.
+        "version": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "bbox": [float(v) for v in bbox.split(",")],
         "attribution": "© OpenStreetMap contributors",
         "files": files,

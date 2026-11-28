@@ -6,10 +6,14 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import { VitePWA } from 'vite-plugin-pwa';
 import { packServer } from './packServer.ts';
 
+/** Where the app is served from: '/' in dev, '/app/' behind the landing page (APP_BASE=/app/). */
+const base = process.env.APP_BASE ?? '/';
+
 // The service worker precaches the whole app shell (JS, CSS, fonts, glyphs, wasm) so the app
 // boots with zero network. Region packs are NOT precached: they are installed into OPFS by
 // src/pack/packStore.ts and read from there.
 export default defineConfig({
+  base,
   plugins: [
     react(),
     packServer(),
@@ -17,8 +21,9 @@ export default defineConfig({
     process.env.HTTPS ? basicSsl() : null,
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // The app shows its own "New version" bar (hooks/useUpdates.ts) and registers the SW itself.
+      registerType: 'prompt',
+      injectRegister: false,
       devOptions: { enabled: false },
       manifest: {
         name: 'OffgridSure',
@@ -28,22 +33,22 @@ export default defineConfig({
         background_color: '#0F1419',
         display: 'standalone',
         orientation: 'any',
-        id: '/',
-        start_url: '/',
-        scope: '/',
+        id: base,
+        start_url: base,
+        scope: base,
         lang: 'en',
         categories: ['navigation', 'travel', 'utilities'],
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,pbf,json}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         navigateFallbackDenylist: [/^\/packs\//],
       },
     }),

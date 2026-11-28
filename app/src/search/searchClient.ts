@@ -6,7 +6,9 @@ import SearchWorker from './search.worker?worker';
 const call = client<typeof handlers>(new SearchWorker());
 
 export const search = {
-  install: (packId: string, file: Blob) => call('install', { packId, file }),
+  /** Download + verify + import; `onBytes` gets each chunk size for progress. */
+  install: (packId: string, url: string, sha256: string, onBytes: (n: number) => void) =>
+    call('install', { packId, url, sha256 }, [], onBytes),
   open: (packId: string) => call('open', packId),
   remove: (packId: string) => call('remove', packId),
   query: (text: string, near: [number, number] | null) => call('search', { text, near }),

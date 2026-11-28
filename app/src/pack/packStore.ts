@@ -62,10 +62,31 @@ async function downloadTo(url: string, dir: FileSystemDirectoryHandle, name: str
       await out.write(value);
       onBytes(value.byteLength);
     }
-  } finally {
     await out.close();
+  } catch (err) {
+    await out.abort().catch(() => undefined); // keep the real error, not "cannot close errored stream"
+    throw err;
   }
   return hasher.digest('hex');
+}
+
+/** Thrown before downloading when the device lacks room; `needed` is in bytes. */
+export class NotEnoughSpaceError extends Error {
+  constructor(readonly needed: number, readonly free: number) {
+    super('not-enough-space');
+  }
+}
+
+/**
+ * The old version stays usable until the new one is verified, so an update briefly needs room
+ * for the whole new pack next to the old one. Check first instead of failing halfway.
+ */
+async function ensureSpace(bytes: number): Promise<void> {
+  const est = await navigator.storage.estimate?.();
+  if (!est?.quota) return; // unknown: try anyway
+  const free = est.quota - (est.usage ?? 0);
+  const needed = bytes + 50e6; // margin for SQLite journals and metadata
+  if (free < needed) throw new NotEnoughSpaceError(needed, free);
 }
 
 export const packStore = {
@@ -83,6 +104,7 @@ export const packStore = {
     const key = `${manifest.id}@${manifest.version}`;
     const total = manifest.files.reduce((s, f) => s + f.size, 0);
     let overall = 0;
+    await ensureSpace(total);
 
     const root = await packsDir();
     await root.removeEntry(key, { recursive: true }).catch(() => undefined); // leftovers of a failed try
@@ -90,20 +112,23 @@ export const packStore = {
     try {
       for (const f of manifest.files) {
         let loaded = 0;
-        const hash = await downloadTo(base + f.name, dir, f.name, (n) => {
+        const onBytes = (n: number) => {
           loaded += n;
           overall += n;
           onProgress?.({ file: f.name, loaded, total: f.size, overall: overall / total });
-        });
+        };
+        if (f.name === 'search.sqlite') {
+          // Streams straight into SQLite's storage (verified on the way), never stored twice.
+          await search.install(key, base + f.name, f.sha256, onBytes);
+          continue;
+        }
+        const hash = await downloadTo(base + f.name, dir, f.name, onBytes);
         if (hash !== f.sha256) throw new Error(`Checksum mismatch for ${f.name}`);
       }
-      // The search DB moves into SQLite's own storage; the verified copy in the folder is then dropped.
-      const searchFile = await (await dir.getFileHandle('search.sqlite')).getFile();
-      await search.install(key, searchFile);
-      await dir.removeEntry('search.sqlite');
       await writeJson(dir, 'manifest.json', manifest);
     } catch (err) {
       await root.removeEntry(key, { recursive: true }).catch(() => undefined);
+      await search.remove(key).catch(() => undefined);
       throw err;
     }
 

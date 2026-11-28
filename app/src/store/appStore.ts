@@ -34,6 +34,13 @@ export type RouteState =
   | { status: 'error'; error: RouteError | string }
   | { status: 'ready'; route: RouteResponse };
 
+export type PackUpdate =
+  | { status: 'available'; manifest: PackManifest }
+  | { status: 'updating'; percent: number }
+  | { status: 'wifi' }
+  | { status: 'done' }
+  | { status: 'error'; error: string };
+
 export interface NavState {
   status: 'active' | 'arrived';
   progress: Progress | null;
@@ -73,6 +80,10 @@ interface AppState {
   sosOpen: boolean;
   /** Help list category chosen from a home-sheet tile. */
   helpCategory: string;
+  /** Newer map data on the server, or an update in progress. */
+  packUpdate: PackUpdate | null;
+  /** A new app version is downloaded and waiting for one tap. */
+  appUpdateReady: boolean;
   set: (patch: Partial<Omit<AppState, 'set'>>) => void;
 }
 
@@ -95,5 +106,7 @@ export const useApp = create<AppState>((set) => ({
   trail: loadTrail(),
   sosOpen: false,
   helpCategory: 'hospital',
+  packUpdate: null,
+  appUpdateReady: false,
   set: (patch) => set(patch),
 }));

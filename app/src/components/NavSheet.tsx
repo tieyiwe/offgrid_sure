@@ -47,7 +47,7 @@ export function NavSheet() {
           {t('nav.end')}
         </button>
       </div>
-      {nav.simulating && <p className="text-[12px] text-text-muted">{t('nav.simulatingNote')}</p>}
+      {nav.simulating && <p data-testid="sim-note" className="text-[12px] text-text-muted">{t('nav.simulatingNote')}</p>}
     </section>
   );
 }

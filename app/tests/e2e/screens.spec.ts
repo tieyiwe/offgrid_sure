@@ -1,0 +1,55 @@
+/**
+ * Marketing screenshots for the landing page (run: SCREENSHOTS=1 npm run e2e -- screens).
+ * Real app, real Maryland pack, network off; saved at 2x to ../server/public/img/.
+ */
+import { expect, test } from '@playwright/test';
+
+const OUT = '../server/public/img';
+test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1 to capture landing-page screenshots');
+test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+
+test('landing page screenshots', async ({ page, context }) => {
+  await page.goto('/?simulate=1');
+  await page.evaluate(async () => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.getByTestId('install-pack').click();
+  // Hide test-only controls (simulated GPS) from marketing shots.
+  await page.addStyleTag({ content: '[data-testid=nav-simulate],[data-testid=sim-note]{display:none!important}' });
+  await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
+  await context.setOffline(true);
+
+  // Home: map + Get me home / SOS / help tiles.
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${OUT}/home.png` });
+
+  // Route preview to the hospital.
+  await page.getByRole('searchbox').fill('johns hopkins hospital');
+  await page.getByTestId('search-results').getByRole('button').first().click();
+  await page.getByTestId('route-go').click();
+  await expect(page.getByTestId('route-summary')).toBeVisible();
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: `${OUT}/route.png` });
+
+  // Turn-by-turn (simulated GPS).
+  await page.getByTestId('nav-simulate').click();
+  await page.waitForTimeout(9000);
+  await page.screenshot({ path: `${OUT}/navigation.png` });
+  await page.getByTestId('nav-end').click();
+
+  // Nearest help.
+  await page.getByTestId('tab-help').click();
+  await expect(page.getByTestId('help-panel').locator('li').first()).toBeVisible();
+  await page.screenshot({ path: `${OUT}/help.png` });
+
+  // SOS with an example emergency card.
+  await page.getByTestId('tab-me').click();
+  await page.getByPlaceholder('Contact 1 name').fill('Jordan');
+  await page.getByPlaceholder('Phone number').first().fill('4105550100');
+  await page.getByLabel('Name').fill('Sam Rivera');
+  await page.getByLabel('Blood type').fill('O+');
+  await page.getByLabel('Allergies').fill('Penicillin');
+  await page.getByLabel('Family meeting point').fill('Lincoln Elementary, front gate');
+  await page.getByTestId('tab-map').click();
+  await page.getByTestId('open-sos').click();
+  await page.screenshot({ path: `${OUT}/sos.png` });
+});

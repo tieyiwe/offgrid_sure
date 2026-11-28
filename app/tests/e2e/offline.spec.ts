@@ -4,8 +4,10 @@
  * service worker or on-device storage; nothing may reach the network.
  * Also captures the four required layouts and checks a route survives rotation/resizing.
  */
-import { expect, type Page, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { chromium, expect, type Page, test } from '@playwright/test';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const SHOTS = 'test-results/layouts';
 const LAYOUTS = [
@@ -37,7 +39,17 @@ async function expectMapRendered(page: Page): Promise<void> {
   expect(shot.byteLength, 'map canvas looks empty').toBeGreaterThan(40_000);
 }
 
-test('installs the pack, then searches and routes with the network disabled', async ({ page, context }) => {
+test('installs the pack, then searches and routes with the network disabled', async ({ baseURL }) => {
+  // A real on-disk profile, like a phone: private (incognito) contexts keep storage in memory,
+  // which can't hold two versions of a 400 MB pack during an update.
+  const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'ogs-e2e-')), {
+    baseURL,
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    geolocation: { latitude: 39.2858, longitude: -76.6131 },
+    permissions: ['geolocation'],
+    locale: 'en-US',
+  });
+  const page = context.pages()[0] ?? (await context.newPage());
   await page.setViewportSize({ width: 430, height: 932 });
   await page.goto('/?simulate=1'); // enables the simulated-GPS test drive in production builds
   await waitForServiceWorker(page);
@@ -45,6 +57,17 @@ test('installs the pack, then searches and routes with the network disabled', as
   // 1. Install (online).
   await page.getByTestId('install-pack').click();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
+
+  // 1b. One-tap map update: the server now offers a newer version of the same region.
+  await page.route('**/packs/us-md/manifest.json', async (route) => {
+    const res = await route.fetch();
+    const manifest = await res.json();
+    await route.fulfill({ response: res, json: { ...manifest, version: '2099-01-01T00:00Z' } });
+  });
+  await page.reload();
+  await page.getByTestId('pack-update').getByRole('button', { name: 'Update' }).click();
+  await expect(page.getByText('Maryland map updated.')).toBeVisible({ timeout: 8 * 60_000 });
+  await page.unroute('**/packs/us-md/manifest.json');
 
   // 2. Cut the network: from here on, any request that reaches the network fails.
   await context.setOffline(true);
@@ -141,4 +164,5 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(page.getByTestId('search-results')).toContainText('Johns Hopkins Hospital');
 
   expect(networkHits, 'no request may reach the network while offline').toEqual([]);
+  await context.close();
 });

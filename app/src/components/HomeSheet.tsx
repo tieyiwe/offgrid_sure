@@ -8,6 +8,7 @@ import { getMeHome } from '../lib/actions';
 import { useApp } from '../store/appStore';
 import { InstallAppCard } from './InstallAppCard';
 import { Recents } from './Recents';
+import { UpdateBars } from './UpdateBars';
 
 const TILES = [
   { id: 'hospital', Icon: Hospital, tone: 'bg-danger-soft text-hospital' },
@@ -22,6 +23,7 @@ export function HomeSheet() {
   const positionError = useApp((s) => s.positionError);
   return (
     <div className="flex flex-col gap-3">
+      <UpdateBars />
       <div className="flex gap-2">
         <button type="button" onClick={() => void getMeHome()} data-testid="get-me-home"
           className="flex h-14 flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent text-[16px] font-bold text-on-accent">

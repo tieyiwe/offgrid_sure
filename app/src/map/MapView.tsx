@@ -34,7 +34,7 @@ export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
     if (!container.current) return;
     const map = new MLMap({
       container: container.current,
-      style: buildStyle(tilesUrl, window.location.origin),
+      style: buildStyle(tilesUrl, new URL(import.meta.env.BASE_URL, window.location.origin).href.replace(/\/$/, '')),
       bounds: bbox,
       maxBounds: [bbox[0] - 1, bbox[1] - 1, bbox[2] + 1, bbox[3] + 1],
       attributionControl: false,

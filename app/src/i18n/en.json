@@ -28,7 +28,8 @@
     "wifiOnlyBlocked": "You're on mobile data and downloads are set to Wi-Fi only. Connect to Wi-Fi, or turn off Wi-Fi only in Packs.",
     "retryRegion": "Try again: {{region}}",
     "pickFirst": "Choose a state first",
-    "openSos": "Emergency? Open SOS"
+    "openSos": "Emergency? Open SOS",
+    "noSpace": "Not enough free space: this needs {{needed}} and {{free}} is free. Free up space (photos, videos, unused apps) and try again."
   },
   "search": {
     "placeholder": "Search address or place (works offline)",
@@ -173,9 +174,6 @@
     "used": "{{used}} used · {{free}} free",
     "installed": "Installed",
     "version": "Map data from {{date}}",
-    "updateAvailable": "Update available (data from {{date}}, {{size}}). Your current map keeps working until the update is verified.",
-    "update": "Update",
-    "updating": "Updating… {{percent}}%",
     "upToDate": "Your map is up to date.",
     "checkOffline": "Can't check for updates without internet. Your map still works.",
     "checkUpdates": "Check for updates",
@@ -297,5 +295,13 @@
         ]
       }
     ]
+  },
+  "updates": {
+    "app": "A new version of OffgridSure is ready.",
+    "pack": "Map update for {{region}}: data from {{date}} ({{size}}). Your current map works until it's done.",
+    "button": "Update",
+    "packUpdating": "Updating {{region}} map… {{percent}}%",
+    "packDone": "{{region}} map updated.",
+    "packFailed": "Map update failed: {{error}}. Your current map still works."
   }
 }

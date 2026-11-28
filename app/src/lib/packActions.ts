@@ -2,7 +2,9 @@
 import { registerPmtiles } from '../map/pmtilesFile';
 import { CATALOG, type CatalogEntry } from '../pack/config';
 import type { PackManifest } from '../pack/manifest';
-import { type InstalledPack, packStore } from '../pack/packStore';
+import { type InstalledPack, NotEnoughSpaceError, packStore } from '../pack/packStore';
+import i18n from '../i18n';
+import { formatBytes } from './format';
 import { routing } from '../routing/routingClient';
 import { search } from '../search/searchClient';
 import { useApp } from '../store/appStore';
@@ -29,6 +31,14 @@ export async function installPack(entry: CatalogEntry, onPercent?: (file: string
   void packStore.requestPersistence();
   const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)));
   await openPack(pack);
+}
+
+/** User-facing message for an install/update failure. */
+export function installErrorText(err: unknown): string {
+  if (err instanceof NotEnoughSpaceError) {
+    return i18n.t('install.noSpace', { needed: formatBytes(err.needed), free: formatBytes(Math.max(0, err.free)) });
+  }
+  return err instanceof Error ? err.message : String(err);
 }
 
 /** Catalog entry for an installed region id. */
