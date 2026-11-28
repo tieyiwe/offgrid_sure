@@ -2,29 +2,16 @@
  * Destination + route panel: Route here, live on-device result, drive/walk toggle and the
  * turn-by-turn step list. Phase 2 turns this into the full navigation screen.
  */
-import type { TFunction } from 'i18next';
-import { MapPin } from 'lucide-react';
+import { MapPin, Navigation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { clearAll, computeRoute } from '../lib/actions';
 import { formatDistance, formatDuration } from '../lib/format';
-import type { RouteStep } from '../routing/instructions';
+import { startNavigation } from '../nav/navigator';
+import { simulationEnabled } from '../nav/simulator';
 import { useApp } from '../store/appStore';
+import { stepText } from '../lib/stepText';
 import { maneuverIcon } from './icons';
 import { ModeToggle } from './ModeToggle';
-
-export function stepText(step: RouteStep, t: TFunction): string {
-  const name = step.name;
-  switch (step.maneuver) {
-    case 'depart': return name ? t('route.maneuver.depart', { name }) : t('route.maneuver.departUnnamed');
-    case 'arrive': return t('route.maneuver.arrive');
-    case 'uturn': return t('route.maneuver.uturn');
-    case 'continue': return t('route.maneuver.continue', { name: name || t('route.unnamedRoad') });
-    default: {
-      const modifier = t(`route.modifier.${step.modifier}`);
-      return name ? t('route.maneuver.turn', { modifier, name }) : t('route.maneuver.turnUnnamed', { modifier });
-    }
-  }
-}
 
 export function RoutePanel() {
   const { t, i18n } = useTranslation();
@@ -74,6 +61,17 @@ export function RoutePanel() {
             <span aria-hidden className="h-2 w-2 rounded-full bg-success" />
             {t('route.computed', { ms: Math.round(route.route.computeMs) })}
           </p>
+          <button type="button" onClick={() => startNavigation()} data-testid="nav-start"
+            className="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-accent text-[17px] font-bold text-on-accent">
+            <Navigation size={22} strokeWidth={2.4} aria-hidden />
+            {t('nav.start')}
+          </button>
+          {simulationEnabled && (
+            <button type="button" onClick={() => startNavigation(true)} data-testid="nav-simulate"
+              className="h-11 rounded-[12px] border border-info-soft-border bg-info-soft text-[13px] font-semibold text-info-soft-text">
+              {t('nav.simulate')}
+            </button>
+          )}
           <h3 className="label-caps mt-1">{t('route.steps')}</h3>
           <ol className="flex flex-col gap-1" data-testid="route-steps">
             {route.route.steps.map((s, i) => {

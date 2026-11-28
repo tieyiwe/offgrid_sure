@@ -8,6 +8,8 @@ import type { LonLat } from '../routing/geo';
 import type { TravelMode } from '../routing/snap';
 import type { RankedHit } from '../search/query';
 import type { PackManifest } from '../pack/manifest';
+import type { Progress } from '../nav/progress';
+import { loadRecents, type Recent } from '../lib/recents';
 
 export type PackState =
   | { status: 'checking' }
@@ -28,10 +30,24 @@ export type RouteState =
   | { status: 'error'; error: RouteError | string }
   | { status: 'ready'; route: RouteResponse };
 
+export interface NavState {
+  status: 'active' | 'arrived';
+  progress: Progress | null;
+  /** Camera follows the user; turned off when they pan the map. */
+  following: boolean;
+  rerouting: boolean;
+  /** Shown briefly after an automatic reroute. */
+  rerouted: boolean;
+  muted: boolean;
+  simulating: boolean;
+}
+
 interface AppState {
   pack: PackState;
   /** Last GPS fix, or null when unknown. */
   position: LonLat | null;
+  /** Direction of travel in degrees from GPS (null when standing still or unknown). */
+  heading: number | null;
   positionError: 'denied' | 'unavailable' | null;
   /** Map centre, used as search bias and fallback start point. */
   mapCenter: LonLat | null;
@@ -40,12 +56,17 @@ interface AppState {
   destination: Destination | null;
   mode: TravelMode;
   route: RouteState;
+  /** Turn-by-turn navigation, null when not navigating. */
+  nav: NavState | null;
+  /** Recently routed destinations, newest first (on-device only). */
+  recents: Recent[];
   set: (patch: Partial<Omit<AppState, 'set'>>) => void;
 }
 
 export const useApp = create<AppState>((set) => ({
   pack: { status: 'checking' },
   position: null,
+  heading: null,
   positionError: null,
   mapCenter: null,
   query: '',
@@ -53,5 +74,7 @@ export const useApp = create<AppState>((set) => ({
   destination: null,
   mode: 'drive',
   route: { status: 'idle' },
+  nav: null,
+  recents: loadRecents(),
   set: (patch) => set(patch),
 }));

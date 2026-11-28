@@ -1,10 +1,12 @@
 /** User actions that span search, routing and the map. Components call these; state lives in the store. */
+import { endNavigation } from '../nav/navigator';
 import { flyTo, showDestination, showRoute } from '../map/mapController';
 import { routing } from '../routing/routingClient';
 import type { TravelMode } from '../routing/snap';
 import type { RankedHit } from '../search/query';
 import { search } from '../search/searchClient';
 import { type Destination, useApp } from '../store/appStore';
+import { addRecent } from './recents';
 
 let searchSeq = 0;
 
@@ -49,7 +51,8 @@ export async function computeRoute(mode?: TravelMode): Promise<void> {
       showRoute(null);
       return;
     }
-    useApp.getState().set({ route: { status: 'ready', route: result } });
+    const s = useApp.getState();
+    s.set({ route: { status: 'ready', route: result }, recents: addRecent(s.recents, s.destination!) });
     showRoute(result.coordinates);
   } catch (err) {
     useApp.getState().set({ route: { status: 'error', error: err instanceof Error ? err.message : String(err) } });
@@ -57,6 +60,7 @@ export async function computeRoute(mode?: TravelMode): Promise<void> {
 }
 
 export function clearAll(): void {
+  if (useApp.getState().nav) endNavigation();
   useApp.getState().set({ destination: null, results: [], query: '', route: { status: 'idle' } });
   showRoute(null);
   showDestination(null);

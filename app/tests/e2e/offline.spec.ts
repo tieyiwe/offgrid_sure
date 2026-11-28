@@ -39,7 +39,7 @@ async function expectMapRendered(page: Page): Promise<void> {
 
 test('installs the pack, then searches and routes with the network disabled', async ({ page, context }) => {
   await page.setViewportSize({ width: 430, height: 932 });
-  await page.goto('/');
+  await page.goto('/?simulate=1'); // enables the simulated-GPS test drive in production builds
   await waitForServiceWorker(page);
 
   // 1. Install (online).
@@ -84,6 +84,24 @@ test('installs the pack, then searches and routes with the network disabled', as
     await expectMapRendered(page);
     await page.screenshot({ path: `${SHOTS}/${l.name}.png` });
   }
+
+  // 6. Turn-by-turn navigation with a simulated drive.
+  await page.setViewportSize({ width: 430, height: 932 });
+  await page.getByRole('radio', { name: 'Drive' }).click();
+  await expect(page.getByTestId('route-summary')).toBeVisible();
+  await page.getByTestId('nav-simulate').click();
+  const card = page.getByTestId('nav-card');
+  await expect(card).toBeVisible();
+  await expect(card.locator('p').first()).toHaveText(/\d/); // distance to the next maneuver
+  const first = await card.innerText();
+  await expect.poll(async () => card.innerText(), { timeout: 15_000 }).not.toBe(first); // it moves
+  await expect(page.getByTestId('nav-sheet')).toContainText('Johns Hopkins Hospital');
+  await page.screenshot({ path: `${SHOTS}/navigation-phone-430x932.png` });
+  await page.getByTestId('nav-end').click();
+  await expect(card).toHaveCount(0);
+
+  // 7. The destination is now in the recent list.
+  await expect(page.getByTestId('recents')).toContainText('Johns Hopkins Hospital');
 
   expect(networkHits, 'no request may reach the network while offline').toEqual([]);
 });

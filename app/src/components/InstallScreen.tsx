@@ -32,7 +32,12 @@ export function InstallScreen({ onInstall }: { onInstall: () => void }) {
           <p className="mt-3 text-[15px] text-text-2">{size ? t('install.body', { region: DEFAULT_PACK.name, size }) : t('install.bodyNoSize', { region: DEFAULT_PACK.name })}</p>
           <p className="mt-2 text-[13px] text-text-muted">{t('install.wifiHint')}</p>
         </div>
-        {pack.status === 'error' && (
+        {!window.isSecureContext && (
+          <p role="alert" className="rounded-[12px] border border-info-soft-border bg-info-soft p-3 text-[13px] text-info-soft-text">
+            {t('install.insecure')}
+          </p>
+        )}
+        {pack.status === 'error' && window.isSecureContext && (
           <p role="alert" className="rounded-[12px] border border-danger-soft-border bg-danger-soft p-3 text-[13px] text-danger-soft-text">
             {t('install.failed', { error: pack.error })}
           </p>

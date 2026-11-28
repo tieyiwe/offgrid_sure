@@ -6,6 +6,7 @@ import { AttributionControl, Map as MLMap, type MapTouchEvent, setWorkerUrl } fr
 // MapLibre looks for its worker next to its own module, which bundlers move; let Vite bundle it.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef } from 'react';
+import { pauseFollowing } from '../nav/navigator';
 import { useApp } from '../store/appStore';
 import { attachMap, detachMap, resize, showPosition } from './mapController';
 import { buildStyle } from './style';
@@ -23,7 +24,6 @@ setWorkerUrl(maplibreWorkerUrl);
 
 export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
   const container = useRef<HTMLDivElement>(null);
-  const position = useApp((s) => s.position);
   const setState = useApp((s) => s.set);
   const longPressRef = useRef(onLongPress);
   longPressRef.current = onLongPress;
@@ -48,11 +48,12 @@ export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.on('load', () => {
       attachMap(map);
-      showPosition(useApp.getState().position);
+      showPosition(useApp.getState().position, useApp.getState().heading);
       setState({ mapCenter: map.getCenter().toArray() as [number, number] });
     });
     map.on('moveend', () => setState({ mapCenter: map.getCenter().toArray() as [number, number] }));
     map.on('rotate', () => bearingRef.current(map.getBearing()));
+    map.on('dragstart', pauseFollowing); // user pans during navigation -> stop following
     // Desktop/demo: right click. Touch: long-press (cancelled by any pan/zoom).
     map.on('contextmenu', (e) => longPressRef.current(e.lngLat.toArray() as [number, number]));
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,8 +74,6 @@ export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
       map.remove();
     };
   }, [tilesUrl, bbox, setState]);
-
-  useEffect(() => showPosition(position), [position]);
 
   return <div ref={container} className="h-full w-full" data-testid="map" aria-label="Map" role="application" />;
 }

@@ -1,5 +1,8 @@
 {
-  "app": { "name": "OffgridSure", "slogan": "Sans réseau, toujours sûr du chemin." },
+  "app": {
+    "name": "OffgridSure",
+    "slogan": "Sans réseau, toujours sûr du chemin."
+  },
   "status": {
     "ready": "Prêt hors ligne · {{region}}",
     "noPack": "Aucune carte installée",
@@ -14,14 +17,20 @@
     "progress": "Téléchargement de {{file}} · {{percent}} %",
     "verifying": "Vérification des fichiers…",
     "failed": "Échec du téléchargement : {{error}}",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "insecure": "Cette page doit être ouverte en https:// pour enregistrer les cartes et utiliser le GPS. Sur un téléphone, ouvrez l’adresse https:// affichée par `npm run dev:phone`."
   },
   "search": {
     "placeholder": "Adresse ou lieu (fonctionne hors ligne)",
     "clear": "Effacer la recherche",
     "noResults": "Aucun résultat dans votre carte hors ligne",
     "resultsLabel": "Résultats de recherche",
-    "kind": { "poi": "Lieu", "address": "Adresse", "street": "Rue", "place": "Ville" }
+    "kind": {
+      "poi": "Lieu",
+      "address": "Adresse",
+      "street": "Rue",
+      "place": "Ville"
+    }
   },
   "map": {
     "compass": "Orienter la carte au nord",
@@ -59,8 +68,14 @@
       "turnUnnamed": "Tournez {{modifier}}"
     },
     "modifier": {
-      "straight": "tout droit", "slight-left": "légèrement à gauche", "left": "à gauche", "sharp-left": "franchement à gauche",
-      "slight-right": "légèrement à droite", "right": "à droite", "sharp-right": "franchement à droite", "uturn": "demi-tour"
+      "straight": "tout droit",
+      "slight-left": "légèrement à gauche",
+      "left": "à gauche",
+      "sharp-left": "franchement à gauche",
+      "slight-right": "légèrement à droite",
+      "right": "à droite",
+      "sharp-right": "franchement à droite",
+      "uturn": "demi-tour"
     },
     "unnamedRoad": "route sans nom"
   },
@@ -68,7 +83,37 @@
     "unavailable": "Position indisponible. Cherchez un lieu ou faites un appui long sur la carte pour choisir le départ.",
     "denied": "La localisation est désactivée. Activez-la dans les Réglages pour partir de votre position."
   },
-  "units": { "m": "{{v}} m", "km": "{{v}} km", "ft": "{{v}} pi", "mi": "{{v}} mi", "min": "{{v}} min", "h": "{{h}} h {{m}} min" },
-  "nav": { "map": "Carte", "help": "Aide", "trail": "Trace", "packs": "Cartes", "me": "Moi", "soon": "Arrive à la prochaine étape" },
-  "language": "Langue"
+  "units": {
+    "m": "{{v}} m",
+    "km": "{{v}} km",
+    "ft": "{{v}} pi",
+    "mi": "{{v}} mi",
+    "min": "{{v}} min",
+    "h": "{{h}} h {{m}} min"
+  },
+  "nav": {
+    "map": "Carte",
+    "help": "Aide",
+    "trail": "Trace",
+    "packs": "Cartes",
+    "me": "Moi",
+    "soon": "Arrive à la prochaine étape",
+    "start": "Démarrer",
+    "simulate": "Simuler le trajet (test)",
+    "simulatingNote": "Mode test : un GPS simulé suit l’itinéraire.",
+    "inDistance": "Dans {{distance}}, {{instruction}}",
+    "rerouting": "Recalcul…",
+    "rerouted": "Itinéraire recalculé",
+    "arrived": "Vous êtes arrivé",
+    "end": "Terminer",
+    "mute": "Couper le son",
+    "unmute": "Activer le son",
+    "recenter": "Recentrer",
+    "eta": "arrivée {{time}}"
+  },
+  "language": "Langue",
+  "recents": {
+    "title": "Récents",
+    "clear": "Effacer"
+  }
 }

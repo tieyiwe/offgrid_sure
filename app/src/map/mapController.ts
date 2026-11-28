@@ -5,6 +5,7 @@
 import type * as GeoJSON from 'geojson';
 import { type GeoJSONSource, LngLatBounds, type Map as MLMap } from 'maplibre-gl';
 import type { LonLat } from '../routing/geo';
+import type { TravelMode } from '../routing/snap';
 
 let map: MLMap | null = null;
 
@@ -27,8 +28,33 @@ export function attachMap(m: MLMap): void {
   m.addLayer({ id: 'dest-dot', type: 'circle', source: DEST,
     paint: { 'circle-radius': 7, 'circle-color': '#FF7A1A', 'circle-stroke-color': '#0F1419', 'circle-stroke-width': 3 } });
   m.addLayer({ id: 'position-halo', type: 'circle', source: POSITION, paint: { 'circle-radius': 18, 'circle-color': '#4DA3FF', 'circle-opacity': 0.2 } });
-  m.addLayer({ id: 'position-dot', type: 'circle', source: POSITION,
+  m.addLayer({ id: 'position-dot', type: 'circle', source: POSITION, filter: ['!', ['has', 'heading']],
     paint: { 'circle-radius': 8, 'circle-color': '#4DA3FF', 'circle-stroke-color': '#E8EDF2', 'circle-stroke-width': 3 } });
+  // When moving, the dot becomes an arrow pointing in the direction of travel.
+  m.addImage('puck-arrow', puckArrow(), { pixelRatio: 2 });
+  m.addLayer({ id: 'position-arrow', type: 'symbol', source: POSITION, filter: ['has', 'heading'],
+    layout: { 'icon-image': 'puck-arrow', 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map',
+      'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+}
+
+/** 64x64 (32 pt) navigation arrow in the info colour with a light outline. */
+function puckArrow(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.beginPath();
+  g.moveTo(32, 6);
+  g.lineTo(54, 56);
+  g.lineTo(32, 44);
+  g.lineTo(10, 56);
+  g.closePath();
+  g.fillStyle = '#4DA3FF';
+  g.strokeStyle = '#E8EDF2';
+  g.lineWidth = 5;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.fill();
+  return g.getImageData(0, 0, 64, 64);
 }
 
 export function detachMap(): void {
@@ -40,8 +66,11 @@ const setData = (id: string, data: GeoJSON.FeatureCollection | GeoJSON.Feature) 
 
 const point = (p: LonLat): GeoJSON.Feature => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } });
 
-export function showPosition(p: LonLat | null): void {
-  setData(POSITION, p ? point(p) : empty);
+export function showPosition(p: LonLat | null, heading: number | null = null): void {
+  if (!p) return void setData(POSITION, empty);
+  const f = point(p);
+  if (heading !== null) f.properties = { heading };
+  setData(POSITION, f);
 }
 
 export function showDestination(p: LonLat | null): void {
@@ -69,6 +98,26 @@ export function flyTo(p: LonLat, zoom = 15): void {
 
 export function resetNorth(): void {
   map?.easeTo({ bearing: 0, pitch: 0, duration: 400 });
+}
+
+/** Navigation camera: street level, heading-up, the user placed low on screen to show the road ahead. */
+export function followCamera(p: LonLat, heading: number, mode: TravelMode): void {
+  if (!map) return;
+  const phone = window.innerWidth < 600;
+  const h = map.getContainer().clientHeight;
+  map.easeTo({
+    center: p,
+    bearing: heading,
+    zoom: mode === 'walk' ? 18 : 17,
+    pitch: 45,
+    duration: 900,
+    easing: (x) => x,
+    padding: { top: Math.round(h * (phone ? 0.42 : 0.35)), bottom: phone ? 220 : 40, left: 0, right: 0 },
+  });
+}
+
+export function resetCamera(): void {
+  map?.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 500 });
 }
 
 export function resize(): void {

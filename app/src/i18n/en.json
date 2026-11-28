@@ -1,5 +1,8 @@
 {
-  "app": { "name": "OffgridSure", "slogan": "No signal. Still sure of the way home." },
+  "app": {
+    "name": "OffgridSure",
+    "slogan": "No signal. Still sure of the way home."
+  },
   "status": {
     "ready": "Offline ready · {{region}}",
     "noPack": "No map installed",
@@ -14,14 +17,20 @@
     "progress": "Downloading {{file}} · {{percent}}%",
     "verifying": "Checking files…",
     "failed": "Download failed: {{error}}",
-    "retry": "Try again"
+    "retry": "Try again",
+    "insecure": "This page needs a secure (https://) address to store maps and use GPS. On a phone, open the https:// address shown by `npm run dev:phone`."
   },
   "search": {
     "placeholder": "Search address or place (works offline)",
     "clear": "Clear search",
     "noResults": "No matches in your offline map",
     "resultsLabel": "Search results",
-    "kind": { "poi": "Place", "address": "Address", "street": "Street", "place": "Town" }
+    "kind": {
+      "poi": "Place",
+      "address": "Address",
+      "street": "Street",
+      "place": "Town"
+    }
   },
   "map": {
     "compass": "Reset map to north",
@@ -59,8 +68,14 @@
       "turnUnnamed": "Turn {{modifier}}"
     },
     "modifier": {
-      "straight": "straight", "slight-left": "slightly left", "left": "left", "sharp-left": "sharp left",
-      "slight-right": "slightly right", "right": "right", "sharp-right": "sharp right", "uturn": "around"
+      "straight": "straight",
+      "slight-left": "slightly left",
+      "left": "left",
+      "sharp-left": "sharp left",
+      "slight-right": "slightly right",
+      "right": "right",
+      "sharp-right": "sharp right",
+      "uturn": "around"
     },
     "unnamedRoad": "unnamed road"
   },
@@ -68,7 +83,37 @@
     "unavailable": "Location unavailable. Search or long-press the map to set a start point.",
     "denied": "Location permission is off. Turn it on in Settings to route from where you are."
   },
-  "units": { "m": "{{v}} m", "km": "{{v}} km", "ft": "{{v}} ft", "mi": "{{v}} mi", "min": "{{v}} min", "h": "{{h}} h {{m}} min" },
-  "nav": { "map": "Map", "help": "Help", "trail": "Trail", "packs": "Packs", "me": "Me", "soon": "Coming in the next phase" },
-  "language": "Language"
+  "units": {
+    "m": "{{v}} m",
+    "km": "{{v}} km",
+    "ft": "{{v}} ft",
+    "mi": "{{v}} mi",
+    "min": "{{v}} min",
+    "h": "{{h}} h {{m}} min"
+  },
+  "nav": {
+    "map": "Map",
+    "help": "Help",
+    "trail": "Trail",
+    "packs": "Packs",
+    "me": "Me",
+    "soon": "Coming in the next phase",
+    "start": "Start",
+    "simulate": "Simulate drive (test)",
+    "simulatingNote": "Test mode: a simulated GPS is driving the route.",
+    "inDistance": "In {{distance}}, {{instruction}}",
+    "rerouting": "Rerouting…",
+    "rerouted": "Rerouted",
+    "arrived": "You have arrived",
+    "end": "End",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "recenter": "Re-center",
+    "eta": "arrive {{time}}"
+  },
+  "language": "Language",
+  "recents": {
+    "title": "Recent",
+    "clear": "Clear"
+  }
 }

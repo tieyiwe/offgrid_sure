@@ -86,7 +86,19 @@ cd app && npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and tap **Download Maryland**. The dev server serves `packs/` at `/packs/` as a
+Open http://localhost:5173 and tap **Download Maryland**.
+
+**On your phone (same Wi-Fi):** phones only allow offline storage and GPS on `https://` pages, so use:
+
+```bash
+npm run dev:phone
+```
+
+Open the `https://` "Network" address it prints (e.g. `https://10.0.0.162:5173`). The certificate is self-signed, so
+accept the warning once (Chrome: **Advanced → Proceed**; Safari: **Show Details → visit this website**).
+
+**Test navigation without driving:** after a route is shown, tap **Simulate drive (test)** (dev builds, or add
+`?simulate=1` to the URL). A fake GPS drives the route so you can watch the turn card, voice and camera. The dev server serves `packs/` at `/packs/` as a
 stand-in for the CDN. After the download the app needs no network at all.
 
 ## Tests

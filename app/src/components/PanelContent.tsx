@@ -2,6 +2,8 @@
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../i18n';
 import { useApp } from '../store/appStore';
+import { NavSheet } from './NavSheet';
+import { Recents } from './Recents';
 import { RoutePanel } from './RoutePanel';
 import { SearchResults } from './SearchResults';
 
@@ -10,11 +12,14 @@ export function PanelContent() {
   const destination = useApp((s) => s.destination);
   const hasResults = useApp((s) => s.results.length > 0 || s.query.trim().length >= 2);
   const positionError = useApp((s) => s.positionError);
+  const navigating = useApp((s) => s.nav !== null);
 
+  if (navigating) return <NavSheet />;
   if (destination) return <RoutePanel />;
   if (hasResults) return <SearchResults />;
   return (
     <div className="flex flex-col gap-3">
+      <Recents />
       <p className="text-[15px] text-text-2">{t('app.slogan')}</p>
       <p className="text-[13px] text-text-muted">{t('map.dropPin')}</p>
       {positionError && (
