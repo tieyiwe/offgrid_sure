@@ -5,6 +5,7 @@ The full product spec is in [SPEC.md](SPEC.md); decisions and the routing spike 
 
 ```
 /app        React + TypeScript + Vite PWA (Capacitor shell later): map, search, routing, all on-device
+/server     Express server for Replit: landing page (/), web app (/app/), pack catalog
 /pipeline   OSM extract -> region pack (tiles, routing graph, search DB, manifest)
 /packs      locally built packs + source extracts (git-ignored)
 /docs       decisions log
@@ -140,3 +141,27 @@ npm run bench
 Routing benchmark on the real Maryland graph.
 
 Map data © OpenStreetMap contributors (ODbL).
+
+## Landing page + server (Replit)
+
+```bash
+bash scripts/build-web.sh
+```
+
+```bash
+PACKS_DIR=packs bash scripts/start-web.sh
+```
+
+Open http://localhost:3000 for the landing page and http://localhost:3000/app/ for the app. `PACKS_DIR` serves locally
+built packs for demos only; in production packs come from a CDN (`PACKS_BASE_URL`, Phase 3).
+
+On Replit, import the GitHub repo: `.replit` already builds and starts the server, and Replit provides HTTPS. Note that
+packs are not hosted on Replit, so the app there can't download a map until the CDN is set up (Phase 3).
+
+Landing-page screenshots are captured from the real app with the network off:
+
+```bash
+cd app && SCREENSHOTS=1 npm run e2e -- screens
+```
+
+Then convert the PNGs in `server/public/img/` to WebP.

@@ -1,0 +1,87 @@
+// Landing page language: English (default) and French. Picks the browser language once,
+// remembers the visitor's choice on their device only, and swaps text in place.
+(function () {
+  'use strict';
+  var FR = {
+    skip: 'Aller au contenu',
+    'nav.features': 'Fonctions', 'nav.how': 'Fonctionnement', 'nav.pricing': 'Tarifs', 'nav.faq': 'FAQ',
+    'cta.open': 'Ouvrir l’app', 'cta.try': 'Essayer l’app web', 'cta.stores': 'Apps iPhone et Android bientôt disponibles',
+    'hero.pill': 'Fonctionne sans aucun réseau',
+    'hero.title': 'Sans réseau, toujours sûr du chemin.',
+    'hero.lead': 'OffgridSure garde sur votre téléphone les cartes, les itinéraires, les hôpitaux et abris les plus proches et un SMS de détresse, pour qu’ils fonctionnent pendant les pannes, les tempêtes et en zone blanche. Téléchargez votre État une fois, puis passez entièrement hors ligne.',
+    'hero.fine': 'Maryland disponible. D’autres États arrivent.',
+    'facts.a1': '0 barre', 'facts.a2': 'nécessaire après le téléchargement',
+    'facts.b1': '1 geste', 'facts.b2': 'pour l’itinéraire vers chez vous',
+    'facts.c1': '3 secondes', 'facts.c2': 'd’appui pour envoyer votre position',
+    'features.eyebrow': 'Conçu pour les jours difficiles',
+    'features.title': 'Tout ce qu’il faut quand le réseau a disparu',
+    'f1.t': 'Cartes et itinéraires hors ligne', 'f1.d': 'Recherchez adresses et lieux, et obtenez un guidage vocal en voiture ou à pied, entièrement calculé sur votre téléphone.',
+    'f2.t': 'L’aide la plus proche', 'f2.d': 'Hôpitaux, urgences, abris, pharmacies, eau potable, carburant, police et pompiers, triés par distance, avec un bouton d’appel quand le numéro est connu.',
+    'f3.t': 'Rentrer chez moi', 'f3.d': 'Un seul geste depuis l’accueil lance l’itinéraire vers chez vous. Si vous quittez la route, il recalcule hors ligne.',
+    'f4.t': 'SOS par SMS', 'f4.d': 'Maintenez 3 secondes pour envoyer votre position GPS et votre carte d’urgence à 3 contacts. Les SMS passent souvent quand les données mobiles ne passent plus.',
+    'f5.t': 'Fil d’Ariane', 'f5.d': 'Enregistrez votre trajet et revenez à votre point de départ.',
+    'f6.t': 'Carte d’urgence et outils', 'f6.d': 'Groupe sanguin, allergies et point de rendez-vous familial au même endroit, plus une lampe, une alarme sonore et les gestes de premiers secours.',
+    'screens.eyebrow': 'La vraie app, réseau coupé', 'screens.title': 'Calme, clair, à portée de main',
+    'screens.home': 'Rentrer chez moi, SOS et aide à proximité', 'screens.route': 'Itinéraires calculés sur votre téléphone',
+    'screens.help': 'Les hôpitaux les plus proches, triés par distance', 'screens.sos': 'SOS, carte d’urgence et outils',
+    'how.eyebrow': 'Fonctionnement', 'how.title': 'Prêt avant d’en avoir besoin',
+    'how.s1t': 'Téléchargez votre État', 'how.s1d': 'Choisissez votre État (l’app le suggère) et téléchargez en Wi-Fi. La taille s’affiche avant de commencer.',
+    'how.s2t': 'Testez en mode avion', 'how.s2d': 'Activez le mode avion et cherchez l’hôpital le plus proche. Tout fonctionne.',
+    'how.s3t': 'Comptez dessus le moment venu', 'how.s3d': 'Panne, tempête ou zone blanche : cartes, itinéraires, aide à proximité et SOS continuent de fonctionner. Les mises à jour arrivent en un geste quand vous êtes de nouveau en ligne.',
+    'privacy.title': 'Votre position ne quitte jamais votre téléphone',
+    'privacy.d': 'Pas de compte, pas de pistage, pas de publicité. Recherches, itinéraires, trajet, carte d’urgence et contacts restent sur votre appareil. L’app ne télécharge que des données cartographiques publiques d’OpenStreetMap.',
+    'pricing.eyebrow': 'Tarifs', 'pricing.title': 'Payez une fois. Ça marche hors ligne.',
+    'plan.price': 'Prix annoncé au lancement',
+    'plan.e.t': 'Essentiel', 'plan.e.type': 'Achat unique', 'plan.e.1': '1 à 2 États', 'plan.e.2': '5 lieux enregistrés avec itinéraire toujours prêt', 'plan.e.3': 'Mises à jour des cartes pendant 1 an',
+    'plan.f.t': 'Famille', 'plan.f.type': 'Pour les familles qui voyagent', 'plan.f.1': 'Tous les États', 'plan.f.2': 'Lieux enregistrés illimités', 'plan.f.3': 'Mises à jour mensuelles',
+    'free.t': 'Gratuit dans toutes les offres, jamais bloqué',
+    'free.d': 'SOS · Rentrer chez moi · Aide la plus proche · Carte d’urgence · Boussole',
+    'free.pledge': 'Nous n’augmentons jamais les prix à cause d’une catastrophe. Les cartes achetées fonctionnent hors ligne, même si la vérification de licence ne peut pas se connecter.',
+    'faq.eyebrow': 'FAQ', 'faq.title': 'Questions',
+    q1: 'Ça fonctionne vraiment sans internet ?', a1: 'Oui. Une fois votre État téléchargé, la carte, la recherche d’adresses, les itinéraires, l’aide la plus proche, le trajet et la carte d’urgence fonctionnent sur votre téléphone sans aucune connexion.',
+    q2: 'Le SOS a-t-il besoin de données mobiles ?', a2: 'Non. Le SOS utilise les SMS classiques, qui passent souvent quand les données ne passent plus. Sans aucun réseau mobile, aucun téléphone ne peut envoyer de SMS ; vos cartes, votre trajet et votre carte d’urgence restent utilisables, et vous pouvez toujours essayer d’appeler le 911.',
+    q3: 'Quels États sont disponibles ?', a3: 'Le Maryland aujourd’hui. D’autres États arrivent ; l’app affiche la liste et suggère votre État.',
+    q4: 'Quelle est la taille du téléchargement ?', a4: 'Cela dépend de l’État. Le Maryland fait environ 400 Mo. L’app affiche la taille avant de télécharger, et télécharge en Wi-Fi par défaut.',
+    q5: 'Comment se font les mises à jour ?', a5: 'Quand vous êtes en ligne, l’app vérifie s’il existe de nouvelles cartes et affiche un bouton Mettre à jour. La nouvelle carte se télécharge à côté de l’ancienne, est vérifiée, puis la remplace. Vous ne supprimez jamais rien vous-même.',
+    q6: 'Quels appareils sont pris en charge ?', a6: 'iPhone, iPad, téléphones et tablettes Android. Vous pouvez déjà installer l’app web sur votre écran d’accueil ; les apps des stores arrivent.',
+    q7: 'D’où viennent les données cartographiques ?', a7: 'D’OpenStreetMap, la carte libre construite par des bénévoles du monde entier. Nous n’utilisons jamais les données de Google Maps.',
+    'final.title': 'Préparez-vous tant que vous avez du réseau',
+    'foot.osm': 'Données cartographiques © les contributeurs d’OpenStreetMap', 'foot.privacy': 'Aucun pistage. Aucun cookie.',
+    'alt.nav': 'Guidage pas à pas hors ligne dans OffgridSure', 'alt.home': 'Accueil avec Rentrer chez moi, SOS et aide à proximité',
+    'alt.route': 'Itinéraire vers un hôpital calculé sur le téléphone', 'alt.help': 'Liste des hôpitaux les plus proches avec boutons appeler et itinéraire',
+    'alt.sos': 'Écran SOS avec carte d’urgence et outils'
+  };
+
+  var EN = {};
+  document.querySelectorAll('[data-i18n]').forEach(function (el) { EN[el.dataset.i18n] = el.textContent; });
+  document.querySelectorAll('[data-i18n-alt]').forEach(function (el) { EN[el.dataset.i18nAlt] = el.getAttribute('alt'); });
+  var TITLE = { en: document.title, fr: 'OffgridSure : cartes d’urgence hors ligne' };
+
+  function apply(lang) {
+    var dict = lang === 'fr' ? FR : EN;
+    document.documentElement.lang = lang;
+    document.title = TITLE[lang];
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var v = dict[el.dataset.i18n];
+      if (v) el.textContent = v;
+    });
+    document.querySelectorAll('[data-i18n-alt]').forEach(function (el) {
+      var v = dict[el.dataset.i18nAlt];
+      if (v) el.setAttribute('alt', v);
+    });
+    var btn = document.getElementById('lang');
+    btn.textContent = lang === 'fr' ? 'EN' : 'FR';
+    btn.setAttribute('aria-label', lang === 'fr' ? 'English' : 'Français');
+  }
+
+  var lang = 'en';
+  try { lang = localStorage.getItem('lang') || (navigator.language || '').slice(0, 2); } catch (e) { /* storage blocked */ }
+  if (lang !== 'fr') lang = 'en';
+  apply(lang);
+  document.getElementById('lang').addEventListener('click', function () {
+    lang = lang === 'fr' ? 'en' : 'fr';
+    try { localStorage.setItem('lang', lang); } catch (e) { /* storage blocked */ }
+    apply(lang);
+  });
+  document.getElementById('year').textContent = String(new Date().getFullYear());
+})();

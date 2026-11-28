@@ -1,0 +1,13 @@
+# OffgridSure on Replit: landing page at /, installable web app at /app/.
+# Map packs are NOT served from Replit (too large); set PACKS_BASE_URL to the CDN in Phase 3.
+modules = ["nodejs-20"]
+run = "bash scripts/start-web.sh"
+
+[deployment]
+build = ["bash", "scripts/build-web.sh"]
+run = ["bash", "scripts/start-web.sh"]
+deploymentTarget = "autoscale"
+
+[[ports]]
+localPort = 3000
+externalPort = 80

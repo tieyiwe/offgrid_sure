@@ -4,10 +4,9 @@
  * service worker or on-device storage; nothing may reach the network.
  * Also captures the four required layouts and checks a route survives rotation/resizing.
  */
-import { chromium, expect, type Page, test } from '@playwright/test';
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { phoneContext } from './phone';
 
 const SHOTS = 'test-results/layouts';
 const LAYOUTS = [
@@ -40,15 +39,7 @@ async function expectMapRendered(page: Page): Promise<void> {
 }
 
 test('installs the pack, then searches and routes with the network disabled', async ({ baseURL }) => {
-  // A real on-disk profile, like a phone: private (incognito) contexts keep storage in memory,
-  // which can't hold two versions of a 400 MB pack during an update.
-  const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'ogs-e2e-')), {
-    baseURL,
-    executablePath: process.env.CHROMIUM_PATH || undefined,
-    geolocation: { latitude: 39.2858, longitude: -76.6131 },
-    permissions: ['geolocation'],
-    locale: 'en-US',
-  });
+  const context = await phoneContext(baseURL);
   const page = context.pages()[0] ?? (await context.newPage());
   await page.setViewportSize({ width: 430, height: 932 });
   await page.goto('/?simulate=1'); // enables the simulated-GPS test drive in production builds

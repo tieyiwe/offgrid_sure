@@ -3,20 +3,24 @@
  * Real app, real Maryland pack, network off; saved at 2x to ../server/public/img/.
  */
 import { expect, test } from '@playwright/test';
+import { phoneContext } from './phone';
 
 const OUT = '../server/public/img';
 test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1 to capture landing-page screenshots');
-test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
-test('landing page screenshots', async ({ page, context }) => {
+test('landing page screenshots', async ({ baseURL }) => {
+  const context = await phoneContext(baseURL, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = context.pages()[0] ?? (await context.newPage());
   await page.goto('/?simulate=1');
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await page.reload();
   await page.getByTestId('install-pack').click();
-  // Hide test-only controls (simulated GPS) from marketing shots.
-  await page.addStyleTag({ content: '[data-testid=nav-simulate],[data-testid=sim-note]{display:none!important}' });
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
   await context.setOffline(true);
+  // Hide test-only controls (simulated GPS) from marketing shots; toggled around the one click that needs them.
+  await page.addStyleTag({ content: 'html.shots [data-testid=nav-simulate], html.shots [data-testid=sim-note] { display: none !important; }' });
+  const hideTestUi = (on: boolean) => page.evaluate((v) => document.documentElement.classList.toggle('shots', v), on);
+  await hideTestUi(true);
 
   // Home: map + Get me home / SOS / help tiles.
   await page.waitForTimeout(2500);
@@ -31,7 +35,9 @@ test('landing page screenshots', async ({ page, context }) => {
   await page.screenshot({ path: `${OUT}/route.png` });
 
   // Turn-by-turn (simulated GPS).
+  await hideTestUi(false);
   await page.getByTestId('nav-simulate').click();
+  await hideTestUi(true);
   await page.waitForTimeout(9000);
   await page.screenshot({ path: `${OUT}/navigation.png` });
   await page.getByTestId('nav-end').click();
@@ -52,4 +58,5 @@ test('landing page screenshots', async ({ page, context }) => {
   await page.getByTestId('tab-map').click();
   await page.getByTestId('open-sos').click();
   await page.screenshot({ path: `${OUT}/sos.png` });
+  await context.close();
 });

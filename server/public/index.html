@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OffgridSure: offline emergency maps</title>
+  <meta name="description" content="No signal. Still sure of the way home. Offline maps, directions, nearest help and SOS that work with zero internet." />
+  <meta name="theme-color" content="#0F1419" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta property="og:title" content="OffgridSure: offline emergency maps" />
+  <meta property="og:description" content="No signal. Still sure of the way home." />
+  <meta property="og:image" content="/img/navigation.webp" />
+  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/" aria-label="OffgridSure home">
+        <img src="/icon.svg" alt="" width="32" height="32" />
+        <span>OffgridSure</span>
+      </a>
+      <nav class="links" aria-label="Sections">
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#how" data-i18n="nav.how">How it works</a>
+        <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      </nav>
+      <div class="top-actions">
+        <button class="lang" type="button" id="lang" aria-label="Français">FR</button>
+        <a class="btn btn-accent btn-sm" href="/app/" data-i18n="cta.open">Open the app</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="pill"><span class="dot"></span><span data-i18n="hero.pill">Works with zero bars</span></p>
+          <h1 data-i18n="hero.title">No signal. Still sure of the way home.</h1>
+          <p class="lead" data-i18n="hero.lead">OffgridSure keeps maps, directions, the nearest hospitals and shelters, and an SOS text on your phone, so they work through blackouts, storms and dead zones. Download your state once, then go fully offline.</p>
+          <div class="cta-row">
+            <a class="btn btn-accent" href="/app/" data-i18n="cta.try">Try the web app</a>
+            <span class="soon" data-i18n="cta.stores">iPhone and Android apps coming soon</span>
+          </div>
+          <p class="fine" data-i18n="hero.fine">Maryland available now. More states on the way.</p>
+        </div>
+        <div class="hero-phone">
+          <figure class="phone">
+            <img src="/img/navigation.webp" width="390" height="844" alt="Turn-by-turn directions running offline in OffgridSure" data-i18n-alt="alt.nav" />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Facts -->
+    <section class="facts" aria-label="At a glance">
+      <div class="wrap facts-row">
+        <div><strong data-i18n="facts.a1">0 bars</strong><span data-i18n="facts.a2">needed after the download</span></div>
+        <div><strong data-i18n="facts.b1">1 tap</strong><span data-i18n="facts.b2">to get directions home</span></div>
+        <div><strong data-i18n="facts.c1">3 seconds</strong><span data-i18n="facts.c2">hold to text your location</span></div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="features.eyebrow">Built for the bad day</p>
+        <h2 data-i18n="features.title">Everything you need when the network is gone</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="ic ic-accent" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></span>
+            <h3 data-i18n="f1.t">Offline maps and directions</h3>
+            <p data-i18n="f1.d">Search addresses and places, and get turn-by-turn driving or walking directions with voice, all computed on your phone.</p>
+          </article>
+          <article class="card">
+            <span class="ic ic-danger" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v4M14 14h-4M14 18h-4M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/></svg></span>
+            <h3 data-i18n="f2.t">Nearest help</h3>
+            <p data-i18n="f2.d">Hospitals, urgent care, shelters, pharmacies, drinking water, fuel, police and fire stations, sorted by distance, with a call button when a number is known.</p>
+          </article>
+          <article class="card">
+            <span class="ic ic-accent" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>
+            <h3 data-i18n="f3.t">Get me home</h3>
+            <p data-i18n="f3.d">One tap from the home screen starts directions to home. If you leave the route, it reroutes offline.</p>
+          </article>
+          <article class="card">
+            <span class="ic ic-danger" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 15h.01"/></svg></span>
+            <h3 data-i18n="f4.t">SOS by text</h3>
+            <p data-i18n="f4.d">Hold for 3 seconds to text your GPS location and emergency card to up to 3 contacts. Text messages often get through when mobile data doesn't.</p>
+          </article>
+          <article class="card">
+            <span class="ic ic-info" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></span>
+            <h3 data-i18n="f5.t">Breadcrumb trail</h3>
+            <p data-i18n="f5.d">Record the path you take and backtrack to where you started.</p>
+          </article>
+          <article class="card">
+            <span class="ic ic-warn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12M12 12v0"/></svg></span>
+            <h3 data-i18n="f6.t">Emergency card and tools</h3>
+            <p data-i18n="f6.d">Blood type, allergies and your family meeting point in one place, plus a flashlight, a loud alarm and first-aid steps.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screens -->
+    <section class="section screens" aria-labelledby="screens-title">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="screens.eyebrow">The real app, network off</p>
+        <h2 id="screens-title" data-i18n="screens.title">Calm, clear, one tap away</h2>
+        <div class="shots">
+          <figure><div class="phone"><img src="/img/home.webp" width="390" height="844" loading="lazy" alt="Home screen with Get me home, SOS and help nearby" data-i18n-alt="alt.home" /></div><figcaption data-i18n="screens.home">Get me home, SOS and help nearby</figcaption></figure>
+          <figure><div class="phone"><img src="/img/route.webp" width="390" height="844" loading="lazy" alt="Route to a hospital computed on the phone" data-i18n-alt="alt.route" /></div><figcaption data-i18n="screens.route">Routes computed on your phone</figcaption></figure>
+          <figure><div class="phone"><img src="/img/help.webp" width="390" height="844" loading="lazy" alt="List of the nearest hospitals with call and route buttons" data-i18n-alt="alt.help" /></div><figcaption data-i18n="screens.help">The nearest hospitals, sorted by distance</figcaption></figure>
+          <figure><div class="phone"><img src="/img/sos.webp" width="390" height="844" loading="lazy" alt="SOS screen with emergency card and tools" data-i18n-alt="alt.sos" /></div><figcaption data-i18n="screens.sos">SOS, emergency card and tools</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- How -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="how.eyebrow">How it works</p>
+        <h2 data-i18n="how.title">Ready before you need it</h2>
+        <ol class="steps">
+          <li><span class="num">1</span><h3 data-i18n="how.s1t">Download your state</h3><p data-i18n="how.s1d">Pick your state (the app suggests it) and download over Wi-Fi. You see the size before it starts.</p></li>
+          <li><span class="num">2</span><h3 data-i18n="how.s2t">Test it in airplane mode</h3><p data-i18n="how.s2d">Turn on airplane mode and look up the nearest hospital. Everything still works.</p></li>
+          <li><span class="num">3</span><h3 data-i18n="how.s3t">Rely on it when it counts</h3><p data-i18n="how.s3d">Blackout, storm or dead zone: maps, directions, help nearby and SOS keep working. Map updates arrive with one tap when you're back online.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="section privacy">
+      <div class="wrap"><div class="privacy-box">
+        <span class="ic ic-success" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div>
+          <h2 data-i18n="privacy.title">Your location never leaves your phone</h2>
+          <p data-i18n="privacy.d">No account, no tracking, no ads. Searches, routes, your trail, emergency card and contacts stay on your device. The only data the app downloads is public map data from OpenStreetMap.</p>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section" id="pricing">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="pricing.eyebrow">Pricing</p>
+        <h2 data-i18n="pricing.title">Pay once. Keep it working offline.</h2>
+        <div class="plans">
+          <article class="plan">
+            <h3 data-i18n="plan.e.t">Essential</h3>
+            <p class="price" data-i18n="plan.price">Price announced at launch</p>
+            <p class="muted" data-i18n="plan.e.type">One-time purchase</p>
+            <ul>
+              <li data-i18n="plan.e.1">1 to 2 states</li>
+              <li data-i18n="plan.e.2">5 saved places with routes always ready</li>
+              <li data-i18n="plan.e.3">Map updates for 1 year</li>
+            </ul>
+          </article>
+          <article class="plan plan-hl">
+            <h3 data-i18n="plan.f.t">Family</h3>
+            <p class="price" data-i18n="plan.price">Price announced at launch</p>
+            <p class="muted" data-i18n="plan.f.type">For households who travel</p>
+            <ul>
+              <li data-i18n="plan.f.1">All states</li>
+              <li data-i18n="plan.f.2">Unlimited saved places</li>
+              <li data-i18n="plan.f.3">Monthly map updates</li>
+            </ul>
+          </article>
+        </div>
+        <div class="free">
+          <h3 data-i18n="free.t">Free in every plan, never locked</h3>
+          <p data-i18n="free.d">SOS · Get me home · Nearest help · Emergency card · Compass</p>
+          <p class="muted" data-i18n="free.pledge">We never raise prices because of a disaster. Maps you've bought keep working offline, even if a license check can't connect.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap narrow">
+        <p class="eyebrow" data-i18n="faq.eyebrow">FAQ</p>
+        <h2 data-i18n="faq.title">Questions</h2>
+        <details><summary data-i18n="q1">Does it really work without internet?</summary><p data-i18n="a1">Yes. After you download your state, the map, address search, directions, nearest help, trail and emergency card all run on your phone with no connection.</p></details>
+        <details><summary data-i18n="q2">Does SOS need mobile data?</summary><p data-i18n="a2">No. SOS uses regular text messaging, which often gets through when data doesn't. With no cell service at all, no phone can send a text; your maps, trail and emergency card still work, and you can always try calling 911.</p></details>
+        <details><summary data-i18n="q3">Which states are available?</summary><p data-i18n="a3">Maryland today. More states are being added; the app shows the list and suggests your state.</p></details>
+        <details><summary data-i18n="q4">How big is the download?</summary><p data-i18n="a4">It depends on the state. Maryland is about 400 MB. The app shows the size before downloading, and downloads over Wi-Fi by default.</p></details>
+        <details><summary data-i18n="q5">How do updates work?</summary><p data-i18n="a5">When you're online, the app checks for newer maps and shows an Update button. The new map downloads next to the old one, gets verified, and replaces it. You never delete anything yourself.</p></details>
+        <details><summary data-i18n="q6">Which devices are supported?</summary><p data-i18n="a6">iPhone, iPad and Android phones and tablets. You can install the web app on your home screen today; store apps are coming.</p></details>
+        <details><summary data-i18n="q7">Where does the map data come from?</summary><p data-i18n="a7">From OpenStreetMap, the free map built by volunteers worldwide. We never use Google Maps data.</p></details>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section final">
+      <div class="wrap"><div class="final-box">
+        <h2 data-i18n="final.title">Get ready while you still have signal</h2>
+        <a class="btn btn-accent" href="/app/" data-i18n="cta.try">Try the web app</a>
+      </div></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>© <span id="year">2026</span> OffgridSure · offgridsure.com</p>
+      <p data-i18n="foot.osm">Map data © OpenStreetMap contributors</p>
+      <p data-i18n="foot.privacy">No tracking. No cookies.</p>
+    </div>
+  </footer>
+
+  <script src="/i18n.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "offgridsure-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OffgridSure web server (Replit): landing page, web app, pack catalog. Stripe + licenses come in Phase 3.",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc && node dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
