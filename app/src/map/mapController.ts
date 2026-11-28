@@ -12,6 +12,7 @@ let map: MLMap | null = null;
 const ROUTE = 'route';
 const POSITION = 'position';
 const DEST = 'destination';
+const TRAIL = 'trail';
 const empty = { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection;
 
 export function attachMap(m: MLMap): void {
@@ -19,6 +20,10 @@ export function attachMap(m: MLMap): void {
   m.addSource(ROUTE, { type: 'geojson', data: empty });
   m.addSource(POSITION, { type: 'geojson', data: empty });
   m.addSource(DEST, { type: 'geojson', data: empty });
+  m.addSource(TRAIL, { type: 'geojson', data: empty });
+  // Breadcrumb trail: info colour, dotted, under the route.
+  m.addLayer({ id: 'trail-line', type: 'line', source: TRAIL, layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#4DA3FF', 'line-width': 4, 'line-dasharray': [0.1, 2] } });
   // Route line: accent, 8 px, round caps (with a dark casing for contrast over roads).
   m.addLayer({ id: 'route-casing', type: 'line', source: ROUTE, layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#1A0E04', 'line-width': 12 } });
@@ -28,11 +33,9 @@ export function attachMap(m: MLMap): void {
   m.addLayer({ id: 'dest-dot', type: 'circle', source: DEST,
     paint: { 'circle-radius': 7, 'circle-color': '#FF7A1A', 'circle-stroke-color': '#0F1419', 'circle-stroke-width': 3 } });
   m.addLayer({ id: 'position-halo', type: 'circle', source: POSITION, paint: { 'circle-radius': 18, 'circle-color': '#4DA3FF', 'circle-opacity': 0.2 } });
-  m.addLayer({ id: 'position-dot', type: 'circle', source: POSITION, filter: ['!', ['has', 'heading']],
-    paint: { 'circle-radius': 8, 'circle-color': '#4DA3FF', 'circle-stroke-color': '#E8EDF2', 'circle-stroke-width': 3 } });
-  // When moving, the dot becomes an arrow pointing in the direction of travel.
+  // The user's position is always an arrow pointing the way they are heading (GPS course or compass).
   m.addImage('puck-arrow', puckArrow(), { pixelRatio: 2 });
-  m.addLayer({ id: 'position-arrow', type: 'symbol', source: POSITION, filter: ['has', 'heading'],
+  m.addLayer({ id: 'position-arrow', type: 'symbol', source: POSITION,
     layout: { 'icon-image': 'puck-arrow', 'icon-rotate': ['get', 'heading'], 'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true, 'icon-ignore-placement': true } });
 }
@@ -69,8 +72,12 @@ const point = (p: LonLat): GeoJSON.Feature => ({ type: 'Feature', properties: {}
 export function showPosition(p: LonLat | null, heading: number | null = null): void {
   if (!p) return void setData(POSITION, empty);
   const f = point(p);
-  if (heading !== null) f.properties = { heading };
+  f.properties = { heading: heading ?? 0 };
   setData(POSITION, f);
+}
+
+export function showTrail(points: LonLat[]): void {
+  setData(TRAIL, points.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points } } : empty);
 }
 
 export function showDestination(p: LonLat | null): void {

@@ -1,5 +1,5 @@
 /** User actions that span search, routing and the map. Components call these; state lives in the store. */
-import { endNavigation } from '../nav/navigator';
+import { endNavigation, startNavigation } from '../nav/navigator';
 import { flyTo, showDestination, showRoute } from '../map/mapController';
 import { routing } from '../routing/routingClient';
 import type { TravelMode } from '../routing/snap';
@@ -15,11 +15,11 @@ export async function runSearch(text: string): Promise<void> {
   set({ query: text });
   const seq = ++searchSeq;
   if (text.trim().length < 2) {
-    set({ results: [] });
+    set({ results: [], searchNote: null });
     return;
   }
-  const { hits } = await search.query(text, position ?? mapCenter);
-  if (seq === searchSeq) set({ results: hits }); // drop stale answers
+  const { hits, corrected, close } = await search.query(text, position ?? mapCenter);
+  if (seq === searchSeq) set({ results: hits, searchNote: corrected || close ? { corrected, close } : null }); // drop stale answers
 }
 
 export function hitTitle(h: RankedHit): string {
@@ -35,6 +35,26 @@ export function chooseDestination(dest: Destination): void {
   showRoute(null);
   showDestination(dest.point);
   flyTo(dest.point, 15);
+}
+
+/** Route to a place from anywhere in the app: show it on the map tab and compute the route. */
+export function goToPlace(dest: Destination, mode?: TravelMode): void {
+  useApp.getState().set({ tab: 'map' });
+  chooseDestination(dest);
+  void computeRoute(mode);
+}
+
+/** "Get me home": one tap routes home and starts navigation (asks to set home first). */
+export async function getMeHome(): Promise<void> {
+  const { profile, set } = useApp.getState();
+  if (!profile.home) {
+    set({ tab: 'me' });
+    return;
+  }
+  set({ tab: 'map' });
+  chooseDestination({ name: profile.home.label, subtitle: '', point: profile.home.point });
+  await computeRoute();
+  if (useApp.getState().route.status === 'ready') startNavigation();
 }
 
 export async function computeRoute(mode?: TravelMode): Promise<void> {

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixturePackDir, gridPoint } from '../../tests/fixturePack';
-import { rankHits, SEARCH_SQL, type SearchHit, toFtsQuery } from './query';
+import { buildFtsQuery, correctToken, correctTokens, editDistance, rankHits, SEARCH_SQL, type SearchHit, toFtsQuery, tokenize, type Vocabulary } from './query';
 
 describe('toFtsQuery', () => {
   it('prefix-matches the last token and expands abbreviations', () => {
@@ -34,5 +34,43 @@ describe('search database (built by the Python pipeline)', () => {
   it('sorts by distance when relevance ties', () => {
     const hits = run('street');
     expect(hits[0].distance).toBeLessThanOrEqual(hits[hits.length - 1].distance!);
+  });
+});
+
+describe('typo tolerance', () => {
+  const vocab: Vocabulary = { terms: ['avenue', 'hopkins', 'hospital', 'johns', 'main', 'street'], docs: Uint32Array.from([9, 3, 5, 3, 7, 20]) };
+
+  it('measures edit distance with swaps', () => {
+    expect(editDistance('hopkins', 'hopkns', 2)).toBe(1);
+    expect(editDistance('street', 'stret', 2)).toBe(1);
+    expect(editDistance('hospital', 'hosiptal', 2)).toBe(1); // adjacent swap
+    expect(editDistance('main', 'avenue', 2)).toBe(3);
+  });
+
+  it('corrects misspelled words but leaves numbers and known words alone', () => {
+    expect(correctToken(vocab, 'hopkns')).toBe('hopkins');
+    expect(correctToken(vocab, '123')).toBeNull();
+    expect(correctTokens(vocab, ['123', 'main', 'stret'])).toEqual(['123', 'main', 'street']);
+    expect(correctTokens(vocab, ['johns', 'hop'])).toBeNull(); // "hop" is a prefix of a real word
+  });
+
+  it('builds any-word queries for close matches', () => {
+    expect(buildFtsQuery(['johns', 'hopkins'], true)).toBe('"johns" OR "hopkins"*');
+  });
+});
+
+describe('typo-tolerant search on the pipeline database', () => {
+  const db = new DatabaseSync(join(fixturePackDir(), 'search.sqlite'));
+  db.exec('CREATE VIRTUAL TABLE IF NOT EXISTS temp.vocab USING fts5vocab(main, feature_fts, row)');
+  const rows = db.prepare('SELECT term, doc FROM temp.vocab ORDER BY term').all() as { term: string; doc: number }[];
+  const vocab: Vocabulary = { terms: rows.map((r) => r.term), docs: Uint32Array.from(rows, (r) => r.doc) };
+  const run = (tokens: string[]) => db.prepare(SEARCH_SQL).all(buildFtsQuery(tokens)) as unknown as SearchHit[];
+
+  it('finds the hospital despite two typos', () => {
+    const tokens = tokenize('tset generl hospital');
+    expect(run(tokens)).toHaveLength(0);
+    const fixed = correctTokens(vocab, tokens)!;
+    expect(fixed).toEqual(['test', 'general', 'hospital']);
+    expect(run(fixed)[0]).toMatchObject({ name: 'Test General Hospital' });
   });
 });

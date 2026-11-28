@@ -9,10 +9,17 @@ export function SearchResults() {
   const { t, i18n } = useTranslation();
   const results = useApp((s) => s.results);
   const query = useApp((s) => s.query);
+  const note = useApp((s) => s.searchNote);
   if (results.length === 0) {
     return query.trim().length >= 2 ? <p className="px-1 py-6 text-center text-[13px] text-text-muted">{t('search.noResults')}</p> : null;
   }
   return (
+    <>
+    {note && (
+      <p className="mb-2 text-[13px] text-text-muted" data-testid="search-note">
+        {note.corrected ? t('search.showingFor', { text: note.corrected }) : t('search.closeMatches')}
+      </p>
+    )}
     <ul aria-label={t('search.resultsLabel')} className="flex flex-col gap-2" data-testid="search-results">
       {results.map((h) => {
         const { Icon, tile } = hitStyle(h);
@@ -40,5 +47,6 @@ export function SearchResults() {
         );
       })}
     </ul>
+    </>
   );
 }

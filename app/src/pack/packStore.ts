@@ -134,6 +134,18 @@ export const packStore = {
     }
   },
 
+  /** Deletes a region: its files, its search database and its entry in active.json. */
+  async remove(id: string): Promise<void> {
+    const active = await readActive();
+    const key = active[id];
+    if (!key) return;
+    const root = await packsDir();
+    delete active[id];
+    await writeJson(root, 'active.json', active);
+    await root.removeEntry(key, { recursive: true }).catch(() => undefined);
+    await search.remove(key).catch(() => undefined);
+  },
+
   async installedIds(): Promise<string[]> {
     return Object.keys(await readActive());
   },

@@ -10,15 +10,25 @@
   },
   "install": {
     "title": "Download your offline map",
-    "body": "{{region}} map, search and routes. About {{size}}. After this, everything works with no signal.",
-    "bodyNoSize": "{{region}} map, search and routes. After this, everything works with no signal.",
     "wifiHint": "Use Wi-Fi if you can.",
     "start": "Download {{region}}",
     "progress": "Downloading {{file}} · {{percent}}%",
     "verifying": "Checking files…",
     "failed": "Download failed: {{error}}",
-    "retry": "Try again",
-    "insecure": "This page needs a secure (https://) address to store maps and use GPS. On a phone, open the https:// address shown by `npm run dev:phone`."
+    "insecure": "This page needs a secure (https://) address to store maps and use GPS. On a phone, open the https:// address shown by `npm run dev:phone`.",
+    "intro": "Pick the state you need. After the download, maps, search and directions work with no signal.",
+    "locating": "Finding which state you're in…",
+    "youAreIn": "You're in {{region}}",
+    "confirmRegion": "Download the {{region}} map? Make sure it's the area you need.",
+    "chooseOther": "Choose a different state",
+    "outside": "Your location isn't covered by an available map yet. Choose a state:",
+    "pickState": "Choose a state",
+    "comingSoon": "Coming soon ({{count}} more)",
+    "sizeNote": "Download size: {{size}}. Use Wi-Fi if you can.",
+    "wifiOnlyBlocked": "You're on mobile data and downloads are set to Wi-Fi only. Connect to Wi-Fi, or turn off Wi-Fi only in Packs.",
+    "retryRegion": "Try again: {{region}}",
+    "pickFirst": "Choose a state first",
+    "openSos": "Emergency? Open SOS"
   },
   "search": {
     "placeholder": "Search address or place (works offline)",
@@ -30,7 +40,9 @@
       "address": "Address",
       "street": "Street",
       "place": "Town"
-    }
+    },
+    "showingFor": "Showing results for “{{text}}”",
+    "closeMatches": "Close matches"
   },
   "map": {
     "compass": "Reset map to north",
@@ -97,7 +109,6 @@
     "trail": "Trail",
     "packs": "Packs",
     "me": "Me",
-    "soon": "Coming in the next phase",
     "start": "Start",
     "simulate": "Simulate drive (test)",
     "simulatingNote": "Test mode: a simulated GPS is driving the route.",
@@ -115,5 +126,176 @@
   "recents": {
     "title": "Recent",
     "clear": "Clear"
+  },
+  "home": {
+    "getMeHome": "Get me home",
+    "setHome": "Set home",
+    "findHelp": "Find help near me"
+  },
+  "help": {
+    "title": "Nearest help",
+    "cat": {
+      "hospital": "Hospital",
+      "clinic": "Clinic / urgent care",
+      "shelter": "Shelter",
+      "pharmacy": "Pharmacy",
+      "water": "Water",
+      "fuel": "Fuel",
+      "police": "Police",
+      "fire": "Fire"
+    },
+    "noLocation": "Waiting for your location (or move the map) to find nearby help.",
+    "loading": "Searching your offline map…",
+    "none": "Nothing of this kind in your map.",
+    "call": "Call {{name}}",
+    "routeTo": "Route to {{name}}"
+  },
+  "trail": {
+    "title": "Breadcrumb trail",
+    "intro": "Record the path you take. If you get lost, backtrack to where you started.",
+    "start": "Start recording",
+    "resume": "Resume recording",
+    "stop": "Stop recording",
+    "recording": "Recording your path",
+    "waitingGps": "Recording; waiting for GPS…",
+    "distance": "Distance",
+    "time": "Time",
+    "backtrack": "Backtrack to start",
+    "startPoint": "Trail start",
+    "backtrackSub": "Where you started recording",
+    "clear": "Clear trail",
+    "clearConfirm": "Delete the recorded trail?",
+    "privacy": "Your trail stays on this phone."
+  },
+  "packs": {
+    "title": "Offline maps",
+    "storage": "Storage",
+    "used": "{{used}} used · {{free}} free",
+    "installed": "Installed",
+    "version": "Map data from {{date}}",
+    "updateAvailable": "Update available (data from {{date}}, {{size}}). Your current map keeps working until the update is verified.",
+    "update": "Update",
+    "updating": "Updating… {{percent}}%",
+    "upToDate": "Your map is up to date.",
+    "checkOffline": "Can't check for updates without internet. Your map still works.",
+    "checkUpdates": "Check for updates",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the {{region}} map from this phone? You'll need internet to download it again.",
+    "addRegion": "Add a state",
+    "addRegionSoon": "More states are coming. Buying extra states arrives with the store version.",
+    "settings": "Settings",
+    "wifiOnly": "Download over Wi-Fi only"
+  },
+  "me": {
+    "title": "Me",
+    "openSos": "Open SOS",
+    "home": "Home",
+    "homeNotSet": "Home not set",
+    "useMyLocation": "Use my location",
+    "useMapCenter": "Use map center",
+    "homeHint": "Tip: move the map so its center is on your home, then tap “Use map center”.",
+    "contacts": "SOS contacts",
+    "contactsHint": "Up to 3 people who get your SOS text with your location.",
+    "contactName": "Contact {{n}} name",
+    "contactPhone": "Phone number",
+    "card": "Emergency card",
+    "name": "Name",
+    "bloodType": "Blood type",
+    "allergies": "Allergies",
+    "medications": "Medications",
+    "conditions": "Medical conditions",
+    "meetingPoint": "Family meeting point",
+    "privacy": "All of this stays on this phone. Nothing is uploaded."
+  },
+  "sos": {
+    "title": "Emergency",
+    "hold": "Hold 3 seconds",
+    "holdLabel": "SOS: hold for 3 seconds to text your location",
+    "willText": "Texts your location to: {{names}}",
+    "noContactsShort": "Add SOS contacts in Me to text your location.",
+    "noContacts": "No SOS contacts yet.",
+    "addContacts": "Add contacts",
+    "opened": "Your messages app is open. Press Send.",
+    "noFix": "No GPS fix yet: the text will say your location is unknown.",
+    "call911": "Call 911",
+    "cardEmpty": "Fill in your emergency card in Me.",
+    "myLocation": "My location: {{lat}}, {{lon}}",
+    "tools": "Tools",
+    "flashlight": "Flashlight",
+    "alarm": "Loud alarm",
+    "alarmStop": "Stop alarm",
+    "firstAid": "First aid",
+    "screenLightOff": "Tap to turn the screen light off",
+    "close": "Close",
+    "message": "SOS from OffgridSure: I need help.",
+    "messageLocation": "My location: {{lat}}, {{lon}}",
+    "messageNoLocation": "My GPS location is not available."
+  },
+  "installApp": {
+    "title": "Install OffgridSure on your home screen",
+    "button": "Install app",
+    "installed": "Installed on this device",
+    "iosStep1": "In Safari, tap",
+    "iosStep2": "then “Add to Home Screen”.",
+    "manual": "Open your browser menu and choose “Install app” or “Add to Home screen”."
+  },
+  "firstAid": {
+    "disclaimer": "Basic first aid only. Call 911 first if you can.",
+    "items": [
+      {
+        "title": "Bleeding",
+        "steps": [
+          "Press firmly on the wound with a clean cloth or your hand.",
+          "Keep pressing without lifting to check. Add more cloth on top if it soaks through.",
+          "If bleeding from an arm or leg won't stop, apply a tourniquet 2–3 inches above the wound and note the time.",
+          "Keep the person warm and lying down."
+        ]
+      },
+      {
+        "title": "CPR",
+        "steps": [
+          "Check the person responds and breathes normally. If not, call 911.",
+          "Push hard and fast in the center of the chest: about 2 inches deep, 100–120 per minute.",
+          "Let the chest come back up between pushes. Don't stop until help arrives or they breathe.",
+          "If an AED is available, turn it on and follow its voice instructions."
+        ]
+      },
+      {
+        "title": "Choking",
+        "steps": [
+          "Ask “Are you choking?” If they can cough or speak, encourage coughing.",
+          "If they can't breathe: give 5 firm back blows between the shoulder blades.",
+          "Then 5 abdominal thrusts: fist above the navel, pull sharply in and up.",
+          "Repeat until the object comes out. If they collapse, start CPR."
+        ]
+      },
+      {
+        "title": "Burns",
+        "steps": [
+          "Cool the burn under cool running water for 20 minutes. No ice.",
+          "Remove rings or tight items near the burn before it swells.",
+          "Cover loosely with a clean, non-stick dressing or plastic wrap.",
+          "Seek care for large, deep, or face/hand/groin burns."
+        ]
+      },
+      {
+        "title": "Shock",
+        "steps": [
+          "Lay the person down and raise their legs slightly if there's no injury.",
+          "Keep them warm with a blanket or coat.",
+          "Don't give food or drink.",
+          "Watch breathing and be ready to start CPR."
+        ]
+      },
+      {
+        "title": "Hypothermia",
+        "steps": [
+          "Move the person out of the cold and wind.",
+          "Remove wet clothing; wrap in dry blankets, covering the head.",
+          "Give warm, sweet drinks if they're alert. No alcohol.",
+          "Warm the body core first (chest, neck), not hands and feet."
+        ]
+      }
+    ]
   }
 }

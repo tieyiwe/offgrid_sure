@@ -10,6 +10,10 @@ import type { RankedHit } from '../search/query';
 import type { PackManifest } from '../pack/manifest';
 import type { Progress } from '../nav/progress';
 import { loadRecents, type Recent } from '../lib/recents';
+import { loadProfile, type Profile } from '../lib/profile';
+import { loadTrail, type Trail } from '../lib/trail';
+
+export type Tab = 'map' | 'help' | 'trail' | 'packs' | 'me';
 
 export type PackState =
   | { status: 'checking' }
@@ -53,6 +57,8 @@ interface AppState {
   mapCenter: LonLat | null;
   query: string;
   results: RankedHit[];
+  /** Set when results come from typo correction (`corrected`) or any-word matching (`close`). */
+  searchNote: { corrected?: string; close?: boolean } | null;
   destination: Destination | null;
   mode: TravelMode;
   route: RouteState;
@@ -60,6 +66,13 @@ interface AppState {
   nav: NavState | null;
   /** Recently routed destinations, newest first (on-device only). */
   recents: Recent[];
+  tab: Tab;
+  profile: Profile;
+  trail: Trail;
+  /** Full-screen SOS + emergency card + tools. */
+  sosOpen: boolean;
+  /** Help list category chosen from a home-sheet tile. */
+  helpCategory: string;
   set: (patch: Partial<Omit<AppState, 'set'>>) => void;
 }
 
@@ -71,10 +84,16 @@ export const useApp = create<AppState>((set) => ({
   mapCenter: null,
   query: '',
   results: [],
+  searchNote: null,
   destination: null,
   mode: 'drive',
   route: { status: 'idle' },
   nav: null,
   recents: loadRecents(),
+  tab: 'map',
+  profile: loadProfile(),
+  trail: loadTrail(),
+  sosOpen: false,
+  helpCategory: 'hospital',
   set: (patch) => set(patch),
 }));

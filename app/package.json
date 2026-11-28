@@ -11,7 +11,8 @@
     "test": "vitest run",
     "e2e": "playwright test --trace off",
     "bench": "BENCH=1 vitest run bench",
-    "dev:phone": "HTTPS=1 vite --host"
+    "dev:phone": "HTTPS=1 vite --host",
+    "serve": "vite build && vite preview"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",

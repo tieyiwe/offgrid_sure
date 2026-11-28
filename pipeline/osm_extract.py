@@ -138,6 +138,12 @@ def address_of(tags: osmium.osm.TagList) -> tuple[str, str]:
     return addr, city
 
 
+def phone_of(tags: osmium.osm.TagList) -> str:
+    """First phone number of a POI (OSM allows several, separated by ';')."""
+    raw = tags.get("phone") or tags.get("contact:phone") or tags.get("emergency:phone") or ""
+    return raw.split(";")[0].strip()
+
+
 @dataclass
 class RoadWay:
     refs: array          # OSM node ids
@@ -157,7 +163,7 @@ class Collector(osmium.SimpleHandler):
         super().__init__()
         self.roads: list[RoadWay] = []
         self.node_use: dict[int, int] = {}
-        # rows: (kind, category, name, address, city, lat, lon)
+        # rows: (kind, category, name, address, city, lat, lon, phone)
         self.rows: list[tuple] = []
 
     # -- helpers ----------------------------------------------------------
@@ -167,17 +173,17 @@ class Collector(osmium.SimpleHandler):
         addr, city = address_of(tags)
         place = tags.get("place")
         if place in PLACE_TYPES and name:
-            self.rows.append(("place", place, name, "", tags.get("is_in", ""), lat, lon))
+            self.rows.append(("place", place, name, "", tags.get("is_in", ""), lat, lon, ""))
             return
         if cat:
-            self.rows.append(("poi", cat, name or cat.title(), addr, city, lat, lon))
+            self.rows.append(("poi", cat, name or cat.title(), addr, city, lat, lon, phone_of(tags)))
             return
         if name and any(k in tags for k in SEARCHABLE_KEYS):
             kind_tag = next(tags.get(k) for k in SEARCHABLE_KEYS if k in tags)
-            self.rows.append(("poi", kind_tag, name, addr, city, lat, lon))
+            self.rows.append(("poi", kind_tag, name, addr, city, lat, lon, phone_of(tags)))
             return
         if tags.get("addr:housenumber") and tags.get("addr:street"):
-            self.rows.append(("address", "", "", addr, city, lat, lon))
+            self.rows.append(("address", "", "", addr, city, lat, lon, ""))
 
     # -- osmium callbacks -------------------------------------------------
     def node(self, n) -> None:
@@ -391,7 +397,8 @@ def build_search(c: Collector, out_path: str) -> dict:
           address TEXT NOT NULL,
           city TEXT NOT NULL,
           lat REAL NOT NULL,
-          lon REAL NOT NULL
+          lon REAL NOT NULL,
+          phone TEXT NOT NULL DEFAULT ''  -- for "Call" in the Help list (POIs only)
         );
         CREATE INDEX feature_category ON feature(category, lat, lon);
         CREATE VIRTUAL TABLE feature_fts USING fts5(
@@ -411,8 +418,8 @@ def build_search(c: Collector, out_path: str) -> dict:
         key = (road.name, int(lat * 100), int(lon * 100))
         if key not in seen:
             seen.add(key)
-            rows.append(("street", "street", road.name, "", "", lat, lon))
-    db.executemany("INSERT INTO feature(kind, category, name, address, city, lat, lon) VALUES (?,?,?,?,?,?,?)",
+            rows.append(("street", "street", road.name, "", "", lat, lon, ""))
+    db.executemany("INSERT INTO feature(kind, category, name, address, city, lat, lon, phone) VALUES (?,?,?,?,?,?,?,?)",
                    rows)
     db.execute("INSERT INTO feature_fts(feature_fts) VALUES ('rebuild')")
     db.execute("INSERT INTO feature_fts(feature_fts) VALUES ('optimize')")

@@ -4,11 +4,13 @@
  * upcoming turns, reroutes when the user leaves the route, and detects arrival.
  * Everything runs on-device; rerouting uses the same offline router.
  */
+import { getCompassHeading } from '../hooks/useCompass';
 import i18n from '../i18n';
 import { addRecent } from '../lib/recents';
 import { formatDistance } from '../lib/format';
 import { stepText } from '../lib/stepText';
-import { followCamera, resetCamera, showPosition, showRoute } from '../map/mapController';
+import { addTrailPoint, saveTrail } from '../lib/trail';
+import { followCamera, resetCamera, showPosition, showRoute, showTrail } from '../map/mapController';
 import type { LonLat } from '../routing/geo';
 import { routing } from '../routing/routingClient';
 import { type NavState, useApp } from '../store/appStore';
@@ -23,6 +25,8 @@ const TUNING = {
 } as const;
 
 let index: RouteIndex | null = null;
+/** Last direction of travel, so the arrow keeps pointing sensibly when the car stops. */
+let lastHeading = 0;
 let spoken = new Set<string>();
 let offRouteFixes = 0;
 let wakeLock: WakeLockSentinel | null = null;
@@ -56,8 +60,14 @@ function say(text: string): void {
 export function onFix(p: LonLat, heading: number | null, source: 'gps' | 'sim' = 'gps'): void {
   const state = useApp.getState();
   if (source === 'gps' && state.nav?.simulating) return;
-  state.set({ position: p, heading });
-  showPosition(p, heading);
+  const trail = addTrailPoint(state.trail, p);
+  if (trail !== state.trail) {
+    saveTrail(trail);
+    showTrail(trail.points);
+  }
+  state.set({ position: p, heading, trail });
+  if (heading !== null) lastHeading = heading;
+  showPosition(p, heading ?? getCompassHeading() ?? lastHeading);
 
   const nav = state.nav;
   if (!nav || nav.status !== 'active' || !index || state.route.status !== 'ready') return;

@@ -10,4 +10,5 @@ export const search = {
   open: (packId: string) => call('open', packId),
   remove: (packId: string) => call('remove', packId),
   query: (text: string, near: [number, number] | null) => call('search', { text, near }),
+  nearby: (args: Parameters<typeof handlers.nearby>[0]) => call('nearby', args),
 };

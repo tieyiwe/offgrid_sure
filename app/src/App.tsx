@@ -11,31 +11,27 @@ import { NavCard } from './components/NavCard';
 import { PanelContent } from './components/PanelContent';
 import { SearchBar } from './components/SearchBar';
 import { StatusPill } from './components/StatusPill';
+import { SosScreen } from './components/SosScreen';
+import { useCompass } from './hooks/useCompass';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
 import { chooseDestination } from './lib/actions';
 import { MapView } from './map/MapView';
-import { registerPmtiles } from './map/pmtilesFile';
-import { DEFAULT_PACK } from './pack/config';
-import { type InstalledPack, packStore } from './pack/packStore';
-import { routing } from './routing/routingClient';
-import { search } from './search/searchClient';
+import { packStore } from './pack/packStore';
+import { installPack, openPack } from './lib/packActions';
+import type { CatalogEntry } from './pack/config';
 import { useApp } from './store/appStore';
-
-/** Wires an installed pack into the map, search and routing workers. */
-async function openPack(pack: InstalledPack): Promise<void> {
-  const tilesKey = registerPmtiles(pack.key, pack.tiles);
-  const graphBuffer = await pack.graph.arrayBuffer();
-  await Promise.all([routing.load(graphBuffer), search.open(pack.key)]);
-  useApp.getState().set({ pack: { status: 'ready', manifest: pack.manifest, tilesKey } });
-}
 
 const RAIL = 76;
 
 /** Boot once per page, even if React runs the effect twice (StrictMode) or remounts. */
 let boot: Promise<void> | null = null;
 function bootOnce(): Promise<void> {
-  boot ??= packStore.load(DEFAULT_PACK.id).then((p) => (p ? openPack(p) : useApp.getState().set({ pack: { status: 'missing' } })));
+  // Phase 2 opens the first installed region; multi-region switching comes with the Phase 3 catalog.
+  boot ??= packStore
+    .installedIds()
+    .then((ids) => (ids[0] ? packStore.load(ids[0]) : null))
+    .then((p) => (p ? openPack(p) : useApp.getState().set({ pack: { status: 'missing' } })));
   return boot;
 }
 
@@ -47,18 +43,18 @@ export default function App() {
   const navigating = useApp((s) => s.nav !== null);
   const [bearing, setBearing] = useState(0);
   useGeolocation();
+  useCompass();
+  const tab = useApp((s) => s.tab);
+  const sosOpen = useApp((s) => s.sosOpen);
 
   useEffect(() => {
     bootOnce().catch((err: unknown) => set({ pack: { status: 'error', error: String(err) } }));
   }, [set]);
 
-  const install = useCallback(async () => {
+  const install = useCallback(async (entry: CatalogEntry) => {
     set({ pack: { status: 'installing', file: '', percent: 0 } });
     try {
-      void packStore.requestPersistence();
-      const p = await packStore.install(DEFAULT_PACK.baseUrl, ({ file, overall }) =>
-        set({ pack: { status: 'installing', file, percent: Math.floor(overall * 100) } }));
-      await openPack(p);
+      await installPack(entry, (file, percent) => set({ pack: { status: 'installing', file, percent } }));
     } catch (err) {
       set({ pack: { status: 'error', error: err instanceof Error ? err.message : String(err) } });
     }
@@ -70,7 +66,13 @@ export default function App() {
   );
 
   if (pack.status !== 'ready') {
-    return pack.status === 'checking' ? <div className="h-full bg-bg" /> : <InstallScreen onInstall={() => void install()} />;
+    if (pack.status === 'checking') return <div className="h-full bg-bg" />;
+    return (
+      <>
+        <InstallScreen onInstall={(entry) => void install(entry)} />
+        {sosOpen && <SosScreen />}
+      </>
+    );
   }
 
   const split = layout !== 'phone';
@@ -102,7 +104,7 @@ export default function App() {
             </div>
           )}
           <div className="safe-top flex min-w-0 flex-1 flex-col">
-            <div className="px-4 pb-3">{navigating ? <NavCard /> : <SearchBar />}</div>
+            {tab === 'map' && <div className="px-4 pb-3">{navigating ? <NavCard /> : <SearchBar />}</div>}
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4"><PanelContent /></div>
             {layout === 'landscape' && <div className="safe-bottom border-t border-border"><NavBar variant="inline" /></div>}
           </div>
@@ -119,15 +121,21 @@ export default function App() {
               </>
             )}
           </header>
+          {tab !== 'map' && (
+            <section aria-label="Panel" className="safe-top absolute inset-x-0 top-0 bottom-[72px] z-10 overflow-y-auto bg-bg px-4 pb-6">
+              <PanelContent />
+            </section>
+          )}
           <div className="absolute inset-x-0 bottom-0 flex flex-col">
-            <section aria-label="Sheet" className="rounded-t-sheet border-t border-border bg-bg px-4 pb-3 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
+            {tab === 'map' && <section aria-label="Sheet" className="rounded-t-sheet border-t border-border bg-bg px-4 pb-3 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
               <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-chip bg-border" />
               <div className="max-h-[42vh] overflow-y-auto"><PanelContent /></div>
-            </section>
+            </section>}
             {!navigating && <NavBar variant="bottom" />}
           </div>
         </>
       )}
+      {sosOpen && <SosScreen />}
     </div>
   );
 }

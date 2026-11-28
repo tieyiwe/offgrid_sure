@@ -97,6 +97,21 @@ npm run dev:phone
 Open the `https://` "Network" address it prints (e.g. `https://10.0.0.162:5173`). The certificate is self-signed, so
 accept the warning once (Chrome: **Advanced → Proceed**; Safari: **Show Details → visit this website**).
 
+**Install it on your phone like an app (real HTTPS, no warning):** serve the production build and open a free
+Cloudflare quick tunnel to it (no account needed; install once with `brew install cloudflared`):
+
+```bash
+npm run serve
+```
+
+```bash
+cloudflared tunnel --url http://localhost:4173
+```
+
+Open the `https://….trycloudflare.com` address it prints on your phone. Android Chrome: tap **Install app** (Packs
+tab or home sheet). iPhone Safari: **Share → Add to Home Screen**. The app then opens full-screen from its own icon
+and works offline. The tunnel address changes each time you start it; stop it with Ctrl+C.
+
 **Test navigation without driving:** after a route is shown, tap **Simulate drive (test)** (dev builds, or add
 `?simulate=1` to the URL). A fake GPS drives the route so you can watch the turn card, voice and camera. The dev server serves `packs/` at `/packs/` as a
 stand-in for the CDN. After the download the app needs no network at all.

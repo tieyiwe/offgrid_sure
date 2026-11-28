@@ -1,40 +1,123 @@
 /**
- * First run with no pack: download the region once (size shown up front). Phase 2 adds the
- * airplane-mode test; Phase 3 adds the catalog and region choice.
+ * First run: choose which state to download before anything is fetched.
+ * With location on, the state covering the user is suggested and must be confirmed;
+ * otherwise (or if they want another one) they pick from the list. Size is always shown.
  */
-import { Download } from 'lucide-react';
+import { Check, Download, MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { blockedByWifiOnly, fetchLatestManifest } from '../lib/packActions';
 import { formatBytes } from '../lib/format';
-import { DEFAULT_PACK } from '../pack/config';
-import { type PackManifest, packSize } from '../pack/manifest';
+import { CATALOG, type CatalogEntry, COMING_SOON } from '../pack/config';
+import { bboxContains, type PackManifest, packSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
 
-export function InstallScreen({ onInstall }: { onInstall: () => void }) {
+type Detect = 'locating' | 'inside' | 'outside' | 'unknown';
+
+export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) => void }) {
   const { t } = useTranslation();
   const pack = useApp((s) => s.pack);
-  const [size, setSize] = useState<string | null>(null);
+  const [manifests, setManifests] = useState<Record<string, PackManifest>>({});
+  const [selected, setSelected] = useState<string | null>(null);
+  const [detect, setDetect] = useState<Detect>('locating');
+  const [picking, setPicking] = useState(false);
+  const [wifiWarning, setWifiWarning] = useState(false);
 
+  // Sizes and coverage of the available regions.
   useEffect(() => {
-    fetch(`${DEFAULT_PACK.baseUrl}manifest.json`, { cache: 'no-store' })
-      .then((r) => r.json() as Promise<PackManifest>)
-      .then((m) => setSize(formatBytes(packSize(m))))
-      .catch(() => setSize(null)); // size unknown (offline or no catalog yet)
+    void Promise.all(CATALOG.map(async (c) => [c.id, await fetchLatestManifest(c)] as const)).then((list) =>
+      setManifests(Object.fromEntries(list.filter((x): x is [string, PackManifest] => x[1] !== null))));
   }, []);
 
+  // One location fix to suggest the right state (never sent anywhere).
+  useEffect(() => {
+    if (!('geolocation' in navigator) || !window.isSecureContext) return void setDetect('unknown');
+    navigator.geolocation.getCurrentPosition(
+      (p) => useApp.getState().set({ position: [p.coords.longitude, p.coords.latitude] }),
+      () => setDetect('unknown'),
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
+    );
+  }, []);
+
+  const position = useApp((s) => s.position);
+  useEffect(() => {
+    if (!position || Object.keys(manifests).length === 0) return;
+    const hit = CATALOG.find((c) => manifests[c.id] && bboxContains(manifests[c.id], position[0], position[1]));
+    setDetect(hit ? 'inside' : 'outside');
+    if (hit) setSelected((s) => s ?? hit.id);
+  }, [position, manifests]);
+
+  const entry = CATALOG.find((c) => c.id === selected) ?? null;
+  const size = entry && manifests[entry.id] ? formatBytes(packSize(manifests[entry.id])) : null;
   const busy = pack.status === 'installing';
+  const showPicker = picking || detect === 'outside' || detect === 'unknown';
+
+  const start = () => {
+    if (!entry) return;
+    if (blockedByWifiOnly()) return setWifiWarning(true);
+    onInstall(entry);
+  };
+
   return (
-    <main className="safe-top safe-bottom flex min-h-full items-center justify-center bg-bg px-4">
-      <div className="flex w-full max-w-[420px] flex-col gap-5">
+    <main className="safe-top safe-bottom flex min-h-full justify-center overflow-y-auto bg-bg px-4 py-8">
+      <div className="flex w-full max-w-[460px] flex-col gap-5">
         <div>
           <p className="label-caps">{t('app.name')}</p>
           <h1 className="mt-2 font-display text-[28px] font-bold leading-tight text-text">{t('install.title')}</h1>
-          <p className="mt-3 text-[15px] text-text-2">{size ? t('install.body', { region: DEFAULT_PACK.name, size }) : t('install.bodyNoSize', { region: DEFAULT_PACK.name })}</p>
-          <p className="mt-2 text-[13px] text-text-muted">{t('install.wifiHint')}</p>
+          <p className="mt-3 text-[15px] text-text-2">{t('install.intro')}</p>
         </div>
+
         {!window.isSecureContext && (
           <p role="alert" className="rounded-[12px] border border-info-soft-border bg-info-soft p-3 text-[13px] text-info-soft-text">
             {t('install.insecure')}
+          </p>
+        )}
+
+        {/* Location-based suggestion, to confirm. */}
+        {detect === 'locating' && <p role="status" className="text-[13px] text-text-muted">{t('install.locating')}</p>}
+        {detect === 'inside' && entry && !picking && (
+          <div className="flex items-start gap-3 rounded-card border border-accent-soft-border bg-accent-soft p-[14px]" data-testid="install-suggestion">
+            <MapPin size={22} strokeWidth={2.2} className="mt-0.5 shrink-0 text-accent-text" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold text-text">{t('install.youAreIn', { region: entry.name })}</p>
+              <p className="mt-1 text-[13px] text-accent-soft-text">{t('install.confirmRegion', { region: entry.name })}</p>
+              <button type="button" onClick={() => setPicking(true)} className="mt-2 h-11 text-[13px] font-semibold text-accent-text underline">
+                {t('install.chooseOther')}
+              </button>
+            </div>
+          </div>
+        )}
+        {detect === 'outside' && <p className="text-[13px] text-text-2">{t('install.outside')}</p>}
+
+        {/* State picker. */}
+        {showPicker && (
+          <section aria-label={t('install.pickState')} className="flex flex-col gap-2" data-testid="state-picker">
+            <h2 className="label-caps">{t('install.pickState')}</h2>
+            <div role="radiogroup" className="flex flex-col gap-2">
+              {CATALOG.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={selected === c.id} onClick={() => setSelected(c.id)}
+                  className={`flex min-h-[56px] items-center gap-3 rounded-card border p-[14px] text-left ${
+                    selected === c.id ? 'border-accent-soft-border bg-accent-soft' : 'border-border bg-surface'}`}>
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${selected === c.id ? 'border-accent bg-accent text-on-accent' : 'border-border'}`} aria-hidden>
+                    {selected === c.id && <Check size={14} strokeWidth={3} />}
+                  </span>
+                  <span className="flex-1 text-[15px] font-semibold text-text">{c.name}</span>
+                  <span className="text-[13px] text-text-muted">{manifests[c.id] ? formatBytes(packSize(manifests[c.id])) : ''}</span>
+                </button>
+              ))}
+            </div>
+            <details className="rounded-card border border-border bg-surface p-[14px]">
+              <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
+              <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
+            </details>
+          </section>
+        )}
+
+        {entry && <p className="text-[13px] text-text-muted">{size ? t('install.sizeNote', { size }) : t('install.wifiHint')}</p>}
+
+        {wifiWarning && (
+          <p role="alert" className="rounded-[12px] border border-info-soft-border bg-info-soft p-3 text-[13px] text-info-soft-text">
+            {t('install.wifiOnlyBlocked')}
           </p>
         )}
         {pack.status === 'error' && window.isSecureContext && (
@@ -42,6 +125,7 @@ export function InstallScreen({ onInstall }: { onInstall: () => void }) {
             {t('install.failed', { error: pack.error })}
           </p>
         )}
+
         {busy ? (
           <div role="status" className="flex flex-col gap-2">
             <div className="h-3 overflow-hidden rounded-chip bg-surface-2">
@@ -52,12 +136,16 @@ export function InstallScreen({ onInstall }: { onInstall: () => void }) {
             </p>
           </div>
         ) : (
-          <button type="button" onClick={onInstall} data-testid="install-pack"
-            className="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-accent text-[16px] font-bold text-on-accent">
+          <button type="button" onClick={start} disabled={!entry} data-testid="install-pack"
+            className="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-accent text-[16px] font-bold text-on-accent disabled:opacity-40">
             <Download size={22} strokeWidth={2.4} aria-hidden />
-            {pack.status === 'error' ? t('install.retry') : t('install.start', { region: DEFAULT_PACK.name })}
+            {entry ? t(pack.status === 'error' ? 'install.retryRegion' : 'install.start', { region: entry.name }) : t('install.pickFirst')}
           </button>
         )}
+        <button type="button" onClick={() => useApp.getState().set({ sosOpen: true })}
+          className="h-12 rounded-[12px] border border-danger-soft-border bg-danger-soft text-[15px] font-semibold text-danger-soft-text">
+          {t('install.openSos')}
+        </button>
         <p className="text-[12px] text-text-muted">{t('map.attribution')}</p>
       </div>
     </main>

@@ -103,5 +103,42 @@ test('installs the pack, then searches and routes with the network disabled', as
   // 7. The destination is now in the recent list.
   await expect(page.getByTestId('recents')).toContainText('Johns Hopkins Hospital');
 
+  // 8. Help tab: nearest hospitals from the offline map, routable in one tap.
+  await page.getByTestId('tab-help').click();
+  const help = page.getByTestId('help-panel');
+  await expect(help.locator('li').first()).toBeVisible();
+  expect(await help.locator('li').count()).toBeGreaterThan(3);
+  await page.screenshot({ path: `${SHOTS}/help-phone-430x932.png` });
+  await help.getByRole('tab', { name: 'Pharmacy' }).click();
+  await expect(help.locator('li').first()).toBeVisible();
+
+  // 9. Me tab: an SOS contact and home; Get me home then routes and navigates.
+  await page.getByTestId('tab-me').click();
+  await page.getByPlaceholder('Contact 1 name').fill('Alex');
+  await page.getByPlaceholder('Phone number').first().fill('+1 410 555 0100');
+  await page.getByRole('button', { name: 'Use map center' }).click();
+  await page.getByTestId('tab-map').click();
+  await expect(page.getByTestId('get-me-home')).toHaveText(/Get me home/);
+
+  // 10. SOS screen: contact listed, emergency tools present.
+  await page.getByTestId('open-sos').click();
+  await expect(page.getByTestId('sos-screen')).toContainText('Alex');
+  await expect(page.getByRole('link', { name: 'Call 911' })).toHaveAttribute('href', 'tel:911');
+  await page.screenshot({ path: `${SHOTS}/sos-phone-430x932.png` });
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  // 11. Trail and Packs tabs render.
+  await page.getByTestId('tab-trail').click();
+  await page.getByTestId('trail-toggle').click();
+  await expect(page.getByTestId('trail-toggle')).toHaveText(/Stop recording/);
+  await page.getByTestId('tab-packs').click();
+  await expect(page.getByTestId('packs-panel')).toContainText('Maryland');
+
+  // 12. Typo-tolerant search.
+  await page.getByTestId('tab-map').click();
+  await page.getByRole('searchbox').fill('johns hopkns hospitl');
+  await expect(page.getByTestId('search-note')).toContainText('johns hopkins hospital');
+  await expect(page.getByTestId('search-results')).toContainText('Johns Hopkins Hospital');
+
   expect(networkHits, 'no request may reach the network while offline').toEqual([]);
 });

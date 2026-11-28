@@ -10,15 +10,25 @@
   },
   "install": {
     "title": "Téléchargez votre carte hors ligne",
-    "body": "Carte, recherche et itinéraires : {{region}}. Environ {{size}}. Ensuite, tout fonctionne sans réseau.",
-    "bodyNoSize": "Carte, recherche et itinéraires : {{region}}. Ensuite, tout fonctionne sans réseau.",
     "wifiHint": "Utilisez le Wi-Fi si possible.",
     "start": "Télécharger {{region}}",
     "progress": "Téléchargement de {{file}} · {{percent}} %",
     "verifying": "Vérification des fichiers…",
     "failed": "Échec du téléchargement : {{error}}",
-    "retry": "Réessayer",
-    "insecure": "Cette page doit être ouverte en https:// pour enregistrer les cartes et utiliser le GPS. Sur un téléphone, ouvrez l’adresse https:// affichée par `npm run dev:phone`."
+    "insecure": "Cette page doit être ouverte en https:// pour enregistrer les cartes et utiliser le GPS. Sur un téléphone, ouvrez l’adresse https:// affichée par `npm run dev:phone`.",
+    "intro": "Choisissez l’État dont vous avez besoin. Après le téléchargement, cartes, recherche et itinéraires fonctionnent sans réseau.",
+    "locating": "Recherche de votre État…",
+    "youAreIn": "Vous êtes dans l’État : {{region}}",
+    "confirmRegion": "Télécharger la carte {{region}} ? Vérifiez que c’est la zone dont vous avez besoin.",
+    "chooseOther": "Choisir un autre État",
+    "outside": "Votre position n’est pas encore couverte par une carte disponible. Choisissez un État :",
+    "pickState": "Choisir un État",
+    "comingSoon": "Bientôt disponibles ({{count}} de plus)",
+    "sizeNote": "Taille du téléchargement : {{size}}. Utilisez le Wi-Fi si possible.",
+    "wifiOnlyBlocked": "Vous êtes en données mobiles et les téléchargements sont limités au Wi-Fi. Connectez-vous au Wi-Fi ou désactivez « Wi-Fi uniquement » dans Cartes.",
+    "retryRegion": "Réessayer : {{region}}",
+    "pickFirst": "Choisissez d’abord un État",
+    "openSos": "Urgence ? Ouvrir SOS"
   },
   "search": {
     "placeholder": "Adresse ou lieu (fonctionne hors ligne)",
@@ -30,7 +40,9 @@
       "address": "Adresse",
       "street": "Rue",
       "place": "Ville"
-    }
+    },
+    "showingFor": "Résultats pour « {{text}} »",
+    "closeMatches": "Résultats approchants"
   },
   "map": {
     "compass": "Orienter la carte au nord",
@@ -97,7 +109,6 @@
     "trail": "Trace",
     "packs": "Cartes",
     "me": "Moi",
-    "soon": "Arrive à la prochaine étape",
     "start": "Démarrer",
     "simulate": "Simuler le trajet (test)",
     "simulatingNote": "Mode test : un GPS simulé suit l’itinéraire.",
@@ -115,5 +126,176 @@
   "recents": {
     "title": "Récents",
     "clear": "Effacer"
+  },
+  "home": {
+    "getMeHome": "Rentrer chez moi",
+    "setHome": "Définir mon domicile",
+    "findHelp": "Trouver de l’aide près de moi"
+  },
+  "help": {
+    "title": "Aide la plus proche",
+    "cat": {
+      "hospital": "Hôpital",
+      "clinic": "Clinique / urgences",
+      "shelter": "Abri",
+      "pharmacy": "Pharmacie",
+      "water": "Eau",
+      "fuel": "Carburant",
+      "police": "Police",
+      "fire": "Pompiers"
+    },
+    "noLocation": "En attente de votre position (ou déplacez la carte) pour trouver de l’aide.",
+    "loading": "Recherche dans votre carte hors ligne…",
+    "none": "Rien de ce type dans votre carte.",
+    "call": "Appeler {{name}}",
+    "routeTo": "Itinéraire vers {{name}}"
+  },
+  "trail": {
+    "title": "Fil d’Ariane",
+    "intro": "Enregistrez votre trajet. Si vous êtes perdu, revenez à votre point de départ.",
+    "start": "Démarrer l’enregistrement",
+    "resume": "Reprendre l’enregistrement",
+    "stop": "Arrêter l’enregistrement",
+    "recording": "Enregistrement du trajet",
+    "waitingGps": "Enregistrement ; en attente du GPS…",
+    "distance": "Distance",
+    "time": "Durée",
+    "backtrack": "Revenir au départ",
+    "startPoint": "Départ du trajet",
+    "backtrackSub": "Là où l’enregistrement a commencé",
+    "clear": "Effacer le trajet",
+    "clearConfirm": "Supprimer le trajet enregistré ?",
+    "privacy": "Votre trajet reste sur ce téléphone."
+  },
+  "packs": {
+    "title": "Cartes hors ligne",
+    "storage": "Stockage",
+    "used": "{{used}} utilisés · {{free}} libres",
+    "installed": "Installées",
+    "version": "Données du {{date}}",
+    "updateAvailable": "Mise à jour disponible (données du {{date}}, {{size}}). Votre carte actuelle reste utilisable jusqu’à la vérification.",
+    "update": "Mettre à jour",
+    "updating": "Mise à jour… {{percent}} %",
+    "upToDate": "Votre carte est à jour.",
+    "checkOffline": "Impossible de vérifier sans internet. Votre carte fonctionne toujours.",
+    "checkUpdates": "Rechercher des mises à jour",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer la carte {{region}} de ce téléphone ? Il faudra internet pour la retélécharger.",
+    "addRegion": "Ajouter un État",
+    "addRegionSoon": "D’autres États arrivent. L’achat d’États supplémentaires viendra avec la version store.",
+    "settings": "Réglages",
+    "wifiOnly": "Télécharger en Wi-Fi uniquement"
+  },
+  "me": {
+    "title": "Moi",
+    "openSos": "Ouvrir SOS",
+    "home": "Domicile",
+    "homeNotSet": "Domicile non défini",
+    "useMyLocation": "Utiliser ma position",
+    "useMapCenter": "Utiliser le centre de la carte",
+    "homeHint": "Astuce : centrez la carte sur votre domicile, puis touchez « Utiliser le centre de la carte ».",
+    "contacts": "Contacts SOS",
+    "contactsHint": "Jusqu’à 3 personnes qui reçoivent votre SMS SOS avec votre position.",
+    "contactName": "Nom du contact {{n}}",
+    "contactPhone": "Numéro de téléphone",
+    "card": "Carte d’urgence",
+    "name": "Nom",
+    "bloodType": "Groupe sanguin",
+    "allergies": "Allergies",
+    "medications": "Médicaments",
+    "conditions": "Problèmes de santé",
+    "meetingPoint": "Point de rendez-vous familial",
+    "privacy": "Tout reste sur ce téléphone. Rien n’est envoyé."
+  },
+  "sos": {
+    "title": "Urgence",
+    "hold": "Maintenir 3 secondes",
+    "holdLabel": "SOS : maintenir 3 secondes pour envoyer votre position par SMS",
+    "willText": "Envoie votre position à : {{names}}",
+    "noContactsShort": "Ajoutez des contacts SOS dans Moi pour envoyer votre position.",
+    "noContacts": "Aucun contact SOS.",
+    "addContacts": "Ajouter des contacts",
+    "opened": "Votre application Messages est ouverte. Appuyez sur Envoyer.",
+    "noFix": "Pas encore de GPS : le SMS indiquera que votre position est inconnue.",
+    "call911": "Appeler le 911",
+    "cardEmpty": "Remplissez votre carte d’urgence dans Moi.",
+    "myLocation": "Ma position : {{lat}}, {{lon}}",
+    "tools": "Outils",
+    "flashlight": "Lampe",
+    "alarm": "Alarme sonore",
+    "alarmStop": "Arrêter l’alarme",
+    "firstAid": "Premiers secours",
+    "screenLightOff": "Touchez pour éteindre la lumière de l’écran",
+    "close": "Fermer",
+    "message": "SOS depuis OffgridSure : j’ai besoin d’aide.",
+    "messageLocation": "Ma position : {{lat}}, {{lon}}",
+    "messageNoLocation": "Ma position GPS n’est pas disponible."
+  },
+  "installApp": {
+    "title": "Installer OffgridSure sur l’écran d’accueil",
+    "button": "Installer l’app",
+    "installed": "Installée sur cet appareil",
+    "iosStep1": "Dans Safari, touchez",
+    "iosStep2": "puis « Sur l’écran d’accueil ».",
+    "manual": "Ouvrez le menu du navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil »."
+  },
+  "firstAid": {
+    "disclaimer": "Premiers secours de base uniquement. Appelez d’abord le 911 si possible.",
+    "items": [
+      {
+        "title": "Saignement",
+        "steps": [
+          "Appuyez fermement sur la plaie avec un tissu propre ou la main.",
+          "Maintenez la pression sans relâcher. Ajoutez du tissu par-dessus s’il est imbibé.",
+          "Si un saignement au bras ou à la jambe ne s’arrête pas, posez un garrot 5 à 8 cm au-dessus de la plaie et notez l’heure.",
+          "Gardez la personne au chaud et allongée."
+        ]
+      },
+      {
+        "title": "RCP",
+        "steps": [
+          "Vérifiez si la personne réagit et respire normalement. Sinon, appelez le 911.",
+          "Appuyez fort et vite au centre de la poitrine : environ 5 cm, 100 à 120 fois par minute.",
+          "Laissez la poitrine remonter entre chaque compression. Continuez jusqu’à l’arrivée des secours ou la reprise de la respiration.",
+          "Si un DEA est disponible, allumez-le et suivez ses instructions vocales."
+        ]
+      },
+      {
+        "title": "Étouffement",
+        "steps": [
+          "Demandez « Vous vous étouffez ? ». Si la personne tousse ou parle, encouragez-la à tousser.",
+          "Si elle ne respire pas : 5 claques fermes dans le dos, entre les omoplates.",
+          "Puis 5 compressions abdominales : poing au-dessus du nombril, tirez vers l’intérieur et le haut.",
+          "Répétez jusqu’à l’expulsion. Si elle perd connaissance, commencez la RCP."
+        ]
+      },
+      {
+        "title": "Brûlures",
+        "steps": [
+          "Refroidissez sous l’eau fraîche courante pendant 20 minutes. Pas de glace.",
+          "Retirez bagues et objets serrés près de la brûlure avant le gonflement.",
+          "Couvrez sans serrer avec un pansement propre non adhésif ou du film plastique.",
+          "Consultez pour les brûlures étendues, profondes, ou au visage, aux mains, aux parties intimes."
+        ]
+      },
+      {
+        "title": "État de choc",
+        "steps": [
+          "Allongez la personne et surélevez légèrement les jambes en l’absence de blessure.",
+          "Gardez-la au chaud avec une couverture ou un manteau.",
+          "Ne donnez ni à manger ni à boire.",
+          "Surveillez la respiration et soyez prêt à faire une RCP."
+        ]
+      },
+      {
+        "title": "Hypothermie",
+        "steps": [
+          "Mettez la personne à l’abri du froid et du vent.",
+          "Retirez les vêtements mouillés ; enveloppez-la dans des couvertures sèches, tête comprise.",
+          "Donnez des boissons chaudes et sucrées si elle est consciente. Pas d’alcool.",
+          "Réchauffez d’abord le tronc (poitrine, cou), pas les mains et les pieds."
+        ]
+      }
+    ]
   }
 }

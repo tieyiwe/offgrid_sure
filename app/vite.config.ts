@@ -28,10 +28,20 @@ export default defineConfig({
         background_color: '#0F1419',
         display: 'standalone',
         orientation: 'any',
-        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        id: '/',
+        start_url: '/',
+        scope: '/',
+        lang: 'en',
+        categories: ['navigation', 'travel', 'utilities'],
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2,wasm,pbf,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,pbf,json}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/packs\//],
@@ -42,5 +52,7 @@ export default defineConfig({
   worker: { format: 'es' },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
   server: { host: true },
+  // `npm run serve` + a Cloudflare quick tunnel gives phones a real HTTPS address (installable, no warning).
+  preview: { host: true, port: 4173, allowedHosts: ['.trycloudflare.com'] },
   test: { include: ['src/**/*.test.ts', 'bench/**/*.bench.test.ts'], environment: 'node' },
 });

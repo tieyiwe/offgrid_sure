@@ -31,15 +31,22 @@ const SYNONYMS: Record<string, string> = {
   n: 'north', s: 'south', e: 'east', w: 'west', mt: 'mount', ft: 'fort', hosp: 'hospital',
 };
 
-/** Free text -> FTS5 MATCH expression. Returns null when there is nothing searchable. */
-export function toFtsQuery(input: string): string | null {
-  const tokens = input
+/** Lower-case, accent-free word tokens (max 8). */
+export function tokenize(input: string): string[] {
+  return input
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
     .slice(0, 8);
+}
+
+/**
+ * Tokens -> FTS5 MATCH expression. Returns null when there is nothing searchable.
+ * `any` joins with OR instead of AND (used for "close matches" when nothing matches all words).
+ */
+export function buildFtsQuery(tokens: string[], any = false): string | null {
   if (tokens.length === 0) return null;
   const parts = tokens.map((t, i) => {
     const isLast = i === tokens.length - 1;
@@ -48,7 +55,94 @@ export function toFtsQuery(input: string): string | null {
     const term = isLast || t.length < 3 ? `"${t}"*` : `"${t}"`;
     return syn ? `(${term} OR "${syn}")` : term;
   });
-  return parts.join(' AND ');
+  return parts.join(any ? ' OR ' : ' AND ');
+}
+
+/** Free text -> FTS5 MATCH expression. Returns null when there is nothing searchable. */
+export function toFtsQuery(input: string): string | null {
+  return buildFtsQuery(tokenize(input));
+}
+
+// ---------------------------------------------------------------------------
+// Typo tolerance: when nothing matches, words not found in the index are replaced with
+// the closest indexed word (edit distance 1 for short words, 2 for longer ones).
+// ---------------------------------------------------------------------------
+
+/** Sorted index vocabulary with document counts (from SQLite's fts5vocab). */
+export interface Vocabulary {
+  terms: string[];
+  docs: Uint32Array;
+}
+
+/** Optimal string alignment distance (Levenshtein + adjacent swaps), stopping early past `max`. */
+export function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const rows = a.length + 1;
+  const cols = b.length + 1;
+  const d: number[][] = Array.from({ length: rows }, (_, i) => [i, ...new Array<number>(b.length).fill(0)]);
+  for (let j = 1; j < cols; j++) d[0][j] = j;
+  for (let i = 1; i < rows; i++) {
+    let rowMin = Infinity;
+    for (let j = 1; j < cols; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+      d[i][j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+  }
+  return d[a.length][b.length];
+}
+
+function lowerBound(terms: string[], key: string): number {
+  let lo = 0;
+  let hi = terms.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (terms[mid] < key) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Is `token` (or, for the word being typed, some indexed word starting with it) in the index? */
+export function inVocabulary(v: Vocabulary, token: string, asPrefix: boolean): boolean {
+  const i = lowerBound(v.terms, token);
+  const t = v.terms[i];
+  return t !== undefined && (t === token || (asPrefix && t.startsWith(token)));
+}
+
+/** Closest indexed word to `token`, preferring common words on ties; null if none is close. */
+export function correctToken(v: Vocabulary, token: string): string | null {
+  if (token.length < 3 || /^\d+$/.test(token)) return null; // house numbers and tiny words stay as typed
+  const max = token.length <= 4 ? 1 : 2;
+  let best: string | null = null;
+  let bestDist = max + 1;
+  let bestDocs = -1;
+  for (let i = 0; i < v.terms.length; i++) {
+    const term = v.terms[i];
+    if (Math.abs(term.length - token.length) > max) continue;
+    const dist = editDistance(token, term, max);
+    if (dist < bestDist || (dist === bestDist && v.docs[i] > bestDocs)) {
+      best = term;
+      bestDist = dist;
+      bestDocs = v.docs[i];
+    }
+  }
+  return best;
+}
+
+/** Replaces unknown words with their closest indexed word. Returns null if nothing changed. */
+export function correctTokens(v: Vocabulary, tokens: string[]): string[] | null {
+  let changed = false;
+  const out = tokens.map((t, i) => {
+    if (SYNONYMS[t] || inVocabulary(v, t, i === tokens.length - 1)) return t;
+    const fix = correctToken(v, t);
+    if (fix && fix !== t) changed = true;
+    return fix ?? t;
+  });
+  return changed ? out : null;
 }
 
 const KIND_BONUS: Record<FeatureKind, number> = { place: 3, poi: 2, street: 1, address: 1 };

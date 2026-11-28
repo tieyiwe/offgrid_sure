@@ -8,7 +8,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { useEffect, useRef } from 'react';
 import { pauseFollowing } from '../nav/navigator';
 import { useApp } from '../store/appStore';
-import { attachMap, detachMap, resize, showPosition } from './mapController';
+import { attachMap, detachMap, resize, showPosition, showTrail } from './mapController';
 import { buildStyle } from './style';
 
 interface Props {
@@ -49,6 +49,7 @@ export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
     map.on('load', () => {
       attachMap(map);
       showPosition(useApp.getState().position, useApp.getState().heading);
+      showTrail(useApp.getState().trail.points);
       setState({ mapCenter: map.getCenter().toArray() as [number, number] });
     });
     map.on('moveend', () => setState({ mapCenter: map.getCenter().toArray() as [number, number] }));
