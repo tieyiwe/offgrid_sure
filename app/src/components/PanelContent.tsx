@@ -14,6 +14,8 @@ export function PanelContent() {
   const destination = useApp((s) => s.destination);
   const hasResults = useApp((s) => s.results.length > 0 || s.query.trim().length >= 2);
   const navigating = useApp((s) => s.nav !== null);
+  // On phones the full-screen search view shows the results; don't render them twice.
+  const searchOpen = useApp((s) => s.searchOpen);
 
   if (tab === 'help') return <HelpPanel />;
   if (tab === 'trail') return <TrailPanel />;
@@ -21,6 +23,6 @@ export function PanelContent() {
   if (tab === 'me') return <MePanel />;
   if (navigating) return <NavSheet />;
   if (destination) return <RoutePanel />;
-  if (hasResults) return <SearchResults />;
+  if (hasResults && !searchOpen) return <SearchResults />;
   return <HomeSheet />;
 }

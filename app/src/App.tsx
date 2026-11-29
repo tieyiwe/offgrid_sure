@@ -173,6 +173,7 @@ export default function App() {
       ) : (
         <>
           {searchOpen && tab === 'map' && <SearchScreen />}
+          {tab === 'map' && (
           <header className="safe-top pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-col gap-3 px-4">
             {navigating ? (
               <div className="pointer-events-auto"><NavCard /></div>
@@ -183,6 +184,7 @@ export default function App() {
               </>
             )}
           </header>
+          )}
           {tab !== 'map' && (
             <section key={tab} aria-label="Panel" className="anim-slide safe-top absolute inset-x-0 top-0 bottom-[72px] z-10 overflow-y-auto overscroll-contain bg-bg px-4 pb-6">
               <PanelContent />
