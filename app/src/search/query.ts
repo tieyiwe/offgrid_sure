@@ -15,6 +15,8 @@ export interface SearchHit {
   city: string;
   lat: number;
   lon: number;
+  /** Extra facts, e.g. EV charging network, chargers and plugs ('' if none). */
+  details?: string;
   /** FTS5 bm25 score (lower is better). */
   rank: number;
 }
@@ -29,6 +31,7 @@ const SYNONYMS: Record<string, string> = {
   st: 'street', ave: 'avenue', av: 'avenue', rd: 'road', dr: 'drive', blvd: 'boulevard', ln: 'lane',
   ct: 'court', pl: 'place', hwy: 'highway', pkwy: 'parkway', cir: 'circle', ter: 'terrace', sq: 'square',
   n: 'north', s: 'south', e: 'east', w: 'west', mt: 'mount', ft: 'fort', hosp: 'hospital',
+  ev: 'charging', charger: 'charging', chargers: 'charging', tesla: 'nacs',
 };
 
 /** Lower-case, accent-free word tokens (max 8). */
@@ -169,9 +172,14 @@ export function rankHits(hits: SearchHit[], near: LonLat | null, limit = 12): Ra
   return out;
 }
 
-export const SEARCH_SQL = `
-  SELECT f.id, f.kind, f.category, f.name, f.address, f.city, f.lat, f.lon, bm25(feature_fts, 4.0, 3.0, 1.0) AS rank
+/** Search query; packs built before Dec 2026 have no `details` column. */
+export function searchSql(hasDetails: boolean): string {
+  return `
+  SELECT f.id, f.kind, f.category, f.name, f.address, f.city, f.lat, f.lon,${hasDetails ? ' f.details,' : ''} bm25(feature_fts, 4.0, 3.0, 1.0, 2.0) AS rank
   FROM feature_fts JOIN feature f ON f.id = feature_fts.rowid
   WHERE feature_fts MATCH ?
   ORDER BY rank
   LIMIT 300`;
+}
+
+export const SEARCH_SQL = searchSql(false);

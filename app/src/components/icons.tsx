@@ -1,6 +1,6 @@
 /** Icon choices shared across components (Lucide stroke icons, no emoji). */
 import {
-  ArrowUp, ArrowUpLeft, ArrowUpRight, Building2, CornerUpLeft, CornerUpRight, Droplet, Flag, Fuel, Hospital,
+  ArrowUp, ArrowUpLeft, Zap, ArrowUpRight, Building2, CornerUpLeft, CornerUpRight, Droplet, Flag, Fuel, Hospital,
   type LucideIcon, MapPin, Navigation, Pill, Shield, Siren, Stethoscope, Tent, Undo2, Home as HomeIcon, Signpost,
 } from 'lucide-react';
 import type { Modifier, Maneuver } from '../routing/instructions';
@@ -26,6 +26,8 @@ export function hitStyle(h: RankedHit): { Icon: LucideIcon; tile: string } {
     case 'clinic': return { Icon: Stethoscope, tile: 'bg-danger-soft text-hospital' };
     case 'pharmacy': return { Icon: Pill, tile: 'bg-accent-soft text-warning' };
     case 'fuel': return { Icon: Fuel, tile: 'bg-accent-soft text-warning' };
+    case 'charging':
+    case 'charging_station': return { Icon: Zap, tile: 'bg-success-soft text-[#2DD4BF]' };
     case 'water': return { Icon: Droplet, tile: 'bg-info-soft text-info' };
     case 'shelter': return { Icon: Tent, tile: 'bg-success-soft text-success' };
     case 'police': return { Icon: Shield, tile: 'bg-info-soft text-info' };

@@ -44,7 +44,8 @@
       "place": "Town"
     },
     "showingFor": "Showing results for “{{text}}”",
-    "closeMatches": "Close matches"
+    "closeMatches": "Close matches",
+    "hint": "Search addresses, places, towns or streets. Works offline."
   },
   "map": {
     "compass": "Reset map to north",
@@ -145,7 +146,8 @@
       "water": "Water",
       "fuel": "Fuel",
       "police": "Police",
-      "fire": "Fire"
+      "fire": "Fire",
+      "charging": "EV charging"
     },
     "noLocation": "Waiting for your location (or move the map) to find nearby help.",
     "loading": "Searching your offline map…",

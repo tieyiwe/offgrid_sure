@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixturePackDir, gridPoint } from '../../tests/fixturePack';
-import { buildFtsQuery, correctToken, correctTokens, editDistance, rankHits, SEARCH_SQL, type SearchHit, toFtsQuery, tokenize, type Vocabulary } from './query';
+import { buildFtsQuery, correctToken, correctTokens, editDistance, rankHits, SEARCH_SQL, type SearchHit, searchSql, toFtsQuery, tokenize, type Vocabulary } from './query';
 
 describe('toFtsQuery', () => {
   it('prefix-matches the last token and expands abbreviations', () => {
@@ -72,5 +72,22 @@ describe('typo-tolerant search on the pipeline database', () => {
     const fixed = correctTokens(vocab, tokens)!;
     expect(fixed).toEqual(['test', 'general', 'hospital']);
     expect(run(fixed)[0]).toMatchObject({ name: 'Test General Hospital' });
+  });
+});
+
+describe('EV charging stations (pipeline + search)', () => {
+  const db = new DatabaseSync(join(fixturePackDir(), 'search.sqlite'), { readOnly: true });
+  const run = (text: string) => rankHits(db.prepare(searchSql(true)).all(toFtsQuery(text)) as unknown as SearchHit[], gridPoint(0, 0));
+
+  it('names unnamed stations after their operator and lists chargers and plugs', () => {
+    const [hit] = run('chargepoint');
+    expect(hit).toMatchObject({ category: 'charging', name: 'ChargePoint' });
+    expect(hit.details).toBe('EV charging · ChargePoint · 4 chargers · CCS, J1772');
+  });
+
+  it('finds stations by "ev charging", network and plug type', () => {
+    expect(run('ev charging').map((h) => h.name).sort()).toEqual(['ChargePoint', 'Testville Supercharger']);
+    expect(run('tesla')[0]).toMatchObject({ name: 'Testville Supercharger' });
+    expect(run('ccs')[0]).toMatchObject({ name: 'ChargePoint' });
   });
 });

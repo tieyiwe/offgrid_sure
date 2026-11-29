@@ -21,6 +21,7 @@ export const HELP_CHIPS: { id: string; categories: HelpCategory[] }[] = [
   { id: 'pharmacy', categories: ['pharmacy'] },
   { id: 'water', categories: ['water'] },
   { id: 'fuel', categories: ['fuel'] },
+  { id: 'charging', categories: ['charging'] },
   { id: 'police', categories: ['police'] },
   { id: 'fire', categories: ['fire'] },
 ];
@@ -66,7 +67,8 @@ export function HelpPanel() {
       <ul className="flex flex-col gap-2">
         {places?.map((p) => {
           const { Icon, tile } = hitStyle({ ...p, rank: 0 });
-          const subtitle = [t(`help.cat.${p.category}`), p.address, p.city].filter(Boolean).join(' · ');
+          // EV charging shows network, chargers and plugs; others their address.
+          const subtitle = p.details || [t(`help.cat.${p.category}`), p.address, p.city].filter(Boolean).join(' · ');
           return (
             <li key={p.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-[14px]">
               <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[12px] ${tile}`} aria-hidden>

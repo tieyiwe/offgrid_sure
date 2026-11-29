@@ -18,6 +18,8 @@ import { SosScreen } from './components/SosScreen';
 import { useCompass } from './hooks/useCompass';
 import { useUpdates } from './hooks/useUpdates';
 import { useOnline } from './hooks/useOnline';
+import { useVisualViewport } from './hooks/useVisualViewport';
+import { SearchScreen } from './components/SearchScreen';
 import { installBackHandler } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
@@ -93,6 +95,8 @@ export default function App() {
   useEffect(installBackHandler, []);
   const tab = useApp((s) => s.tab);
   const sosOpen = useApp((s) => s.sosOpen);
+  const searchOpen = useApp((s) => s.searchOpen);
+  useVisualViewport();
 
   useEffect(() => {
     bootOnce().catch((err: unknown) => set({ pack: { status: 'error', error: String(err) } }));
@@ -168,13 +172,14 @@ export default function App() {
         </aside>
       ) : (
         <>
-          <header className="safe-top pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-3 px-4">
+          {searchOpen && tab === 'map' && <SearchScreen />}
+          <header className="safe-top pointer-events-none absolute inset-x-0 top-0 z-40 flex flex-col gap-3 px-4">
             {navigating ? (
               <div className="pointer-events-auto"><NavCard /></div>
             ) : (
               <>
-                <div className="pointer-events-auto"><SearchBar /></div>
-                <div className="pointer-events-auto self-end"><StatusPill /></div>
+                <div className="pointer-events-auto"><SearchBar fullScreenOnFocus /></div>
+                {!searchOpen && <div className="pointer-events-auto self-end"><StatusPill /></div>}
               </>
             )}
           </header>

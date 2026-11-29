@@ -10,13 +10,14 @@ import { packFileChunks } from '../pack/resumable';
 import { type Progress, serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { distance } from '../routing/geo';
-import { buildFtsQuery, correctTokens, rankHits, SEARCH_SQL, type SearchHit, tokenize, type Vocabulary } from './query';
+import { buildFtsQuery, correctTokens, rankHits, type SearchHit, searchSql, tokenize, type Vocabulary } from './query';
 
 let pool: Promise<SAHPoolUtil> | null = null;
 let db: Database | null = null;
 let openKey: string | null = null;
 let vocab: Vocabulary | null = null;
 let hasPhone = false;
+let hasDetails = false;
 
 /** Index vocabulary for typo correction, loaded on first need (~80k words for a state). */
 function vocabulary(): Vocabulary {
@@ -30,15 +31,27 @@ function vocabulary(): Vocabulary {
 
 function run(tokens: string[], any = false): SearchHit[] {
   const match = buildFtsQuery(tokens, any);
-  return match ? (db!.selectObjects(SEARCH_SQL, [match]) as unknown as SearchHit[]) : [];
+  return match ? (db!.selectObjects(searchSql(hasDetails), [match]) as unknown as SearchHit[]) : [];
 }
 
 /** Help categories as stored by the pipeline (osm_extract.emergency_category). */
-export type HelpCategory = 'hospital' | 'clinic' | 'pharmacy' | 'shelter' | 'water' | 'fuel' | 'police' | 'fire';
+export type HelpCategory = 'hospital' | 'clinic' | 'pharmacy' | 'shelter' | 'water' | 'fuel' | 'charging' | 'police' | 'fire';
+export const HELP_CATEGORIES: HelpCategory[] = ['hospital', 'clinic', 'pharmacy', 'shelter', 'water', 'fuel', 'charging', 'police', 'fire'];
 
 export interface HelpPlace extends SearchHit {
   phone: string;
+  details: string;
   distance: number;
+}
+
+/** A help place drawn on the map. */
+export interface MapPlace {
+  id: number;
+  category: HelpCategory;
+  name: string;
+  details: string;
+  lon: number;
+  lat: number;
 }
 
 /** One shared init: two concurrent installs of the VFS would fight over the OPFS file locks. */
@@ -84,7 +97,9 @@ export const handlers = {
       openKey = packId;
       vocab = null;
       // Packs built before phone numbers were added have no phone column.
-      hasPhone = (db.selectArrays('PRAGMA table_info(feature)') as unknown[][]).some((c) => c[1] === 'phone');
+      const cols = (db.selectArrays('PRAGMA table_info(feature)') as unknown[][]).map((c) => c[1]);
+      hasPhone = cols.includes('phone');
+      hasDetails = cols.includes('details');
     }
     const count = db!.selectValue('SELECT count(*) FROM feature') as number;
     return { features: count };
@@ -125,10 +140,20 @@ export const handlers = {
     return words.length > 1 ? done(run(words, true), { close: true }) : done([]);
   },
 
+  /** Every help place in the pack, for the map layer (a few thousand points per state). */
+  mapPlaces(): MapPlace[] {
+    if (!db) throw new Error('Search database not open');
+    const marks = HELP_CATEGORIES.map(() => '?').join(',');
+    return db.selectObjects(
+      `SELECT id, category, name, ${hasDetails ? 'details' : "'' AS details"}, lon, lat FROM feature WHERE kind = 'poi' AND category IN (${marks})`,
+      HELP_CATEGORIES,
+    ) as unknown as MapPlace[];
+  },
+
   /** Nearest emergency places of the given categories, growing the search radius as needed. */
   nearby({ categories, near, limit = 25 }: { categories: HelpCategory[]; near: LonLat; limit?: number }) {
     if (!db) throw new Error('Search database not open');
-    const cols = `id, kind, category, name, address, city, lat, lon${hasPhone ? ', phone' : ", '' AS phone"}`;
+    const cols = `id, kind, category, name, address, city, lat, lon${hasPhone ? ', phone' : ", '' AS phone"}${hasDetails ? ', details' : ", '' AS details"}`;
     const marks = categories.map(() => '?').join(',');
     let rows: HelpPlace[] = [];
     for (const km of [5, 20, 60, 200]) {

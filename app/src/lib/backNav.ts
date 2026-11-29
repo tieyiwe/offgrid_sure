@@ -25,6 +25,7 @@ interface Snapshot {
   query: string;
   results: RankedHit[];
   searchNote: AppState['searchNote'];
+  searchOpen: boolean;
   navigating: boolean;
 }
 
@@ -35,6 +36,7 @@ let restoring = false;
 /** Identifies the screen the user is looking at; a change of key = navigation. */
 function screenKey(s: AppState): string {
   if (s.sosOpen) return 'sos';
+  if (s.searchOpen) return 'searching';
   if (s.tab !== 'map') return `tab:${s.tab}`;
   if (s.nav) return 'nav';
   if (s.destination) return `place:${s.destination.point.join(',')}`;
@@ -44,7 +46,7 @@ function screenKey(s: AppState): string {
 
 const snapshot = (s: AppState): Snapshot => ({
   tab: s.tab, sosOpen: s.sosOpen, destination: s.destination, route: s.route,
-  query: s.query, results: s.results, searchNote: s.searchNote, navigating: s.nav !== null,
+  query: s.query, results: s.results, searchNote: s.searchNote, searchOpen: s.searchOpen, navigating: s.nav !== null,
 });
 
 function restore(snap: Snapshot): void {
@@ -54,8 +56,10 @@ function restore(snap: Snapshot): void {
     if (s.nav && !snap.navigating) endNavigation(); // leaving navigation -> its route preview
     s.set({
       tab: snap.tab, sosOpen: snap.sosOpen, destination: snap.destination, route: snap.route,
-      query: snap.query, results: snap.results, searchNote: snap.searchNote,
+      query: snap.query, results: snap.results, searchNote: snap.searchNote, searchOpen: snap.searchOpen,
     });
+    // Going back never leaves the keyboard covering the screen (e.g. back into the results list).
+    (document.activeElement as HTMLElement | null)?.blur?.();
     // Keep the map overlays in step with the restored screen.
     showDestination(snap.destination?.point ?? null);
     showRoute(snap.route.status === 'ready' ? snap.route.route.coordinates : null, false);
@@ -74,7 +78,7 @@ export function goBack(): boolean {
   const s = useApp.getState();
   if (screenKey(s) === 'home') return false;
   // No recorded history (e.g. just after start-up): fall back to the home map.
-  restore({ tab: 'map', sosOpen: false, destination: null, route: { status: 'idle' }, query: '', results: [], searchNote: null, navigating: false });
+  restore({ tab: 'map', sosOpen: false, destination: null, route: { status: 'idle' }, query: '', results: [], searchNote: null, searchOpen: false, navigating: false });
   return true;
 }
 

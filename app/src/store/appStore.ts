@@ -82,6 +82,8 @@ interface AppState {
   trail: Trail;
   /** Full-screen SOS + emergency card + tools. */
   sosOpen: boolean;
+  /** Phone full-screen search view (results above the keyboard). */
+  searchOpen: boolean;
   /** Transient message (toast). */
   toast: string | null;
   /** Device has a network connection. */
@@ -113,6 +115,7 @@ export const useApp = create<AppState>((set) => ({
   profile: loadProfile(),
   trail: loadTrail(),
   sosOpen: false,
+  searchOpen: false,
   toast: null,
   online: navigator.onLine,
   helpCategory: 'hospital',

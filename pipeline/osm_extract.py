@@ -118,11 +118,54 @@ def emergency_category(tags: osmium.osm.TagList) -> str | None:
         return "water"
     if a == "fuel":
         return "fuel"
+    if a == "charging_station" and tags.get("motorcar") != "no":
+        return "charging"
     if a == "police":
         return "police"
     if a == "fire_station":
         return "fire"
     return None
+
+
+# OSM socket:* keys -> the plug names drivers know.
+SOCKETS = {
+    "socket:type1_combo": "CCS", "socket:type2_combo": "CCS", "socket:nacs": "NACS (Tesla)",
+    "socket:tesla_supercharger": "NACS (Tesla)", "socket:tesla_destination": "NACS (Tesla)",
+    "socket:chademo": "CHAdeMO", "socket:type1": "J1772", "socket:type2": "Type 2",
+}
+
+
+def poi_name(tags: osmium.osm.TagList, cat: str) -> str:
+    """Proper display name; unnamed charging stations use their network/brand/operator."""
+    name = tags.get("name") or ""
+    if name:
+        return name
+    if cat == "charging":
+        return tags.get("brand") or tags.get("network") or tags.get("operator") or "EV charging"
+    return tags.get("brand") or tags.get("operator") or cat.title()
+
+
+def poi_details(tags: osmium.osm.TagList, cat: str) -> str:
+    """Extra searchable/displayed facts: for EV charging the network, charger count and plugs."""
+    if cat != "charging":
+        return ""
+    parts = ["EV charging"]
+    network = tags.get("network") or tags.get("brand") or tags.get("operator")
+    if network and network != tags.get("name"):
+        parts.append(network)
+    cap = tags.get("capacity")
+    if cap and cap.isdigit():
+        parts.append(f"{cap} chargers" if cap != "1" else "1 charger")
+    plugs = []
+    for key, label in SOCKETS.items():
+        v = tags.get(key)
+        if v and v != "no" and label not in plugs:
+            plugs.append(label)
+    if plugs:
+        parts.append(", ".join(plugs))
+    if tags.get("fee") == "no":
+        parts.append("free")
+    return " · ".join(parts)
 
 
 SEARCHABLE_KEYS = ("amenity", "shop", "tourism", "leisure", "office", "healthcare", "craft", "public_transport")
@@ -173,17 +216,17 @@ class Collector(osmium.SimpleHandler):
         addr, city = address_of(tags)
         place = tags.get("place")
         if place in PLACE_TYPES and name:
-            self.rows.append(("place", place, name, "", tags.get("is_in", ""), lat, lon, ""))
+            self.rows.append(("place", place, name, "", tags.get("is_in", ""), lat, lon, "", ""))
             return
         if cat:
-            self.rows.append(("poi", cat, name or cat.title(), addr, city, lat, lon, phone_of(tags)))
+            self.rows.append(("poi", cat, poi_name(tags, cat), addr, city, lat, lon, phone_of(tags), poi_details(tags, cat)))
             return
         if name and any(k in tags for k in SEARCHABLE_KEYS):
             kind_tag = next(tags.get(k) for k in SEARCHABLE_KEYS if k in tags)
-            self.rows.append(("poi", kind_tag, name, addr, city, lat, lon, phone_of(tags)))
+            self.rows.append(("poi", kind_tag, name, addr, city, lat, lon, phone_of(tags), ""))
             return
         if tags.get("addr:housenumber") and tags.get("addr:street"):
-            self.rows.append(("address", "", "", addr, city, lat, lon, ""))
+            self.rows.append(("address", "", "", addr, city, lat, lon, "", ""))
 
     # -- osmium callbacks -------------------------------------------------
     def node(self, n) -> None:
@@ -398,11 +441,12 @@ def build_search(c: Collector, out_path: str) -> dict:
           city TEXT NOT NULL,
           lat REAL NOT NULL,
           lon REAL NOT NULL,
-          phone TEXT NOT NULL DEFAULT ''  -- for "Call" in the Help list (POIs only)
+          phone TEXT NOT NULL DEFAULT '',  -- for "Call" in the Help list (POIs only)
+          details TEXT NOT NULL DEFAULT '' -- e.g. EV charging network, chargers, plugs
         );
         CREATE INDEX feature_category ON feature(category, lat, lon);
         CREATE VIRTUAL TABLE feature_fts USING fts5(
-          name, address, city, content='feature', content_rowid='id',
+          name, address, city, details, content='feature', content_rowid='id',
           tokenize='unicode61 remove_diacritics 2'
           -- no prefix indexes: saves ~25% of the DB; prefix queries stay < 100 ms
         );
@@ -418,8 +462,8 @@ def build_search(c: Collector, out_path: str) -> dict:
         key = (road.name, int(lat * 100), int(lon * 100))
         if key not in seen:
             seen.add(key)
-            rows.append(("street", "street", road.name, "", "", lat, lon, ""))
-    db.executemany("INSERT INTO feature(kind, category, name, address, city, lat, lon, phone) VALUES (?,?,?,?,?,?,?,?)",
+            rows.append(("street", "street", road.name, "", "", lat, lon, "", ""))
+    db.executemany("INSERT INTO feature(kind, category, name, address, city, lat, lon, phone, details) VALUES (?,?,?,?,?,?,?,?,?)",
                    rows)
     db.execute("INSERT INTO feature_fts(feature_fts) VALUES ('rebuild')")
     db.execute("INSERT INTO feature_fts(feature_fts) VALUES ('optimize')")

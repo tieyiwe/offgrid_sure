@@ -44,7 +44,8 @@
       "place": "Ville"
     },
     "showingFor": "Résultats pour « {{text}} »",
-    "closeMatches": "Résultats approchants"
+    "closeMatches": "Résultats approchants",
+    "hint": "Cherchez une adresse, un lieu, une ville ou une rue. Fonctionne hors ligne."
   },
   "map": {
     "compass": "Orienter la carte au nord",
@@ -145,7 +146,8 @@
       "water": "Eau",
       "fuel": "Carburant",
       "police": "Police",
-      "fire": "Pompiers"
+      "fire": "Pompiers",
+      "charging": "Recharge VE"
     },
     "noLocation": "En attente de votre position (ou déplacez la carte) pour trouver de l’aide.",
     "loading": "Recherche dans votre carte hors ligne…",

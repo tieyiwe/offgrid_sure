@@ -21,6 +21,7 @@
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
     "hash-wasm": "^4.13.0",
     "i18next": "^27.2.9",
+    "lucide": "^1.81.0",
     "lucide-react": "^1.81.0",
     "maplibre-gl": "^6.19.0",
     "pmtiles": "^4.5.0",

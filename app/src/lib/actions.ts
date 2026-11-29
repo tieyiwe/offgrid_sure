@@ -27,11 +27,12 @@ export function hitTitle(h: RankedHit): string {
 }
 
 export function hitSubtitle(h: RankedHit): string {
+  if (h.details) return h.details; // e.g. "EV charging · ChargePoint · 4 chargers · CCS, J1772"
   return [h.name ? h.address : '', h.city].filter(Boolean).join(', ');
 }
 
 export function chooseDestination(dest: Destination): void {
-  useApp.getState().set({ destination: dest, results: [], query: dest.name, route: { status: 'idle' } });
+  useApp.getState().set({ destination: dest, results: [], query: dest.name, route: { status: 'idle' }, searchOpen: false });
   showRoute(null);
   showDestination(dest.point);
   flyTo(dest.point, 15);
@@ -81,7 +82,7 @@ export async function computeRoute(mode?: TravelMode): Promise<void> {
 
 export function clearAll(): void {
   if (useApp.getState().nav) endNavigation();
-  useApp.getState().set({ destination: null, results: [], query: '', route: { status: 'idle' } });
+  useApp.getState().set({ destination: null, results: [], query: '', route: { status: 'idle' }, searchOpen: false });
   showRoute(null);
   showDestination(null);
 }

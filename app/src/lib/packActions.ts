@@ -1,5 +1,7 @@
 /** Pack lifecycle used by the install screen and the Packs tab: install/update, open, delete. */
+import { showPlaces } from '../map/mapController';
 import { registerPmtiles } from '../map/pmtilesFile';
+import { chooseDestination } from './actions';
 import { CATALOG, type CatalogEntry } from '../pack/config';
 import type { PackManifest } from '../pack/manifest';
 import { type InstalledPack, NotEnoughSpaceError, packStore } from '../pack/packStore';
@@ -14,6 +16,10 @@ export async function openPack(pack: InstalledPack): Promise<void> {
   const tilesKey = registerPmtiles(pack.key, pack.tiles);
   const graphBuffer = await pack.graph.arrayBuffer();
   await Promise.all([routing.load(graphBuffer), search.open(pack.key)]);
+  // Help places on the map; tap one to route there.
+  void search.mapPlaces().then((places) => showPlaces(places, (p) => chooseDestination({
+    name: p.name, subtitle: p.details || i18n.t(`help.cat.${p.category}`), point: p.point,
+  }))).catch(() => undefined);
   useApp.getState().set({ pack: { status: 'ready', manifest: pack.manifest, tilesKey } });
 }
 

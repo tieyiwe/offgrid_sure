@@ -74,6 +74,9 @@ test('installs the pack, then searches and routes with the network disabled', as
 
   // 3. Offline search.
   const box = page.getByRole('searchbox');
+  await box.click();
+  // Phone: the full-screen search view opens so results sit above the keyboard.
+  await expect(page.getByTestId('search-screen')).toBeVisible();
   await box.fill('johns hopkins hosp');
   const results = page.getByTestId('search-results');
   await expect(results).toContainText('Johns Hopkins Hospital');
@@ -116,6 +119,12 @@ test('installs the pack, then searches and routes with the network disabled', as
 
   // 7. The destination is now in the recent list.
   await expect(page.getByTestId('recents')).toContainText('Johns Hopkins Hospital');
+
+  // 7b. EV charging stations are on the map data, with proper names, in Help.
+  await page.getByTestId('tab-help').click();
+  await page.getByTestId('help-panel').getByRole('tab', { name: 'EV charging' }).click();
+  await expect(page.getByTestId('help-panel').locator('li').first()).toContainText('EV charging');
+  await page.getByTestId('tab-map').click();
 
   // 8. Help tab: nearest hospitals from the offline map, routable in one tap.
   await page.getByTestId('tab-help').click();

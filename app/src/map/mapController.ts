@@ -6,6 +6,8 @@ import type * as GeoJSON from 'geojson';
 import { type GeoJSONSource, LngLatBounds, type Map as MLMap } from 'maplibre-gl';
 import type { LonLat } from '../routing/geo';
 import type { TravelMode } from '../routing/snap';
+import type { HelpCategory, MapPlace } from '../search/search.worker';
+import { PLACE_STYLE, placeIconImage } from './placeIcons';
 
 let map: MLMap | null = null;
 
@@ -13,6 +15,10 @@ const ROUTE = 'route';
 const POSITION = 'position';
 const DEST = 'destination';
 const TRAIL = 'trail';
+const PLACES = 'places';
+/** Kept so places loaded before the map is ready still appear. */
+let placesData: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+let onPlaceTap: ((p: { name: string; category: HelpCategory; details: string; point: LonLat }) => void) | null = null;
 const empty = { type: 'FeatureCollection', features: [] } as GeoJSON.FeatureCollection;
 
 export function attachMap(m: MLMap): void {
@@ -29,6 +35,33 @@ export function attachMap(m: MLMap): void {
     paint: { 'line-color': '#1A0E04', 'line-width': 12 } });
   m.addLayer({ id: 'route-line', type: 'line', source: ROUTE, layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': '#FF7A1A', 'line-width': 8 } });
+  // Help places (hospitals, shelters, water, fuel, EV charging, ...): category marker + name.
+  m.addSource(PLACES, { type: 'geojson', data: placesData });
+  for (const cat of Object.keys(PLACE_STYLE) as HelpCategory[]) m.addImage(`place-${cat}`, placeIconImage(cat), { pixelRatio: 2 });
+  m.addLayer({
+    id: 'places', type: 'symbol', source: PLACES, minzoom: 11,
+    layout: {
+      'icon-image': ['concat', 'place-', ['get', 'category']],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 15, 1],
+      'symbol-sort-key': ['get', 'priority'],
+      'text-field': ['step', ['zoom'], '', 13, ['get', 'name']],
+      'text-font': ['Inter Regular'],
+      'text-size': 11,
+      'text-offset': [0, 1.6],
+      'text-anchor': 'top',
+      'text-optional': true,
+      'text-max-width': 9,
+    },
+    paint: { 'text-color': '#E8EDF2', 'text-halo-color': '#0F1419', 'text-halo-width': 1.6 },
+  });
+  m.on('click', 'places', (e) => {
+    const f = e.features?.[0];
+    if (!f || !onPlaceTap) return;
+    const p = f.properties as { name: string; category: HelpCategory; details: string };
+    onPlaceTap({ ...p, point: (f.geometry as GeoJSON.Point).coordinates as LonLat });
+  });
+  m.on('mouseenter', 'places', () => (m.getCanvas().style.cursor = 'pointer'));
+  m.on('mouseleave', 'places', () => (m.getCanvas().style.cursor = ''));
   m.addLayer({ id: 'dest-halo', type: 'circle', source: DEST, paint: { 'circle-radius': 14, 'circle-color': '#FF7A1A', 'circle-opacity': 0.25 } });
   m.addLayer({ id: 'dest-dot', type: 'circle', source: DEST,
     paint: { 'circle-radius': 7, 'circle-color': '#FF7A1A', 'circle-stroke-color': '#0F1419', 'circle-stroke-width': 3 } });
@@ -74,6 +107,22 @@ export function showPosition(p: LonLat | null, heading: number | null = null): v
   const f = point(p);
   f.properties = { heading: heading ?? 0 };
   setData(POSITION, f);
+}
+
+/** Order on the map when markers collide: most critical first. */
+const PRIORITY: Record<HelpCategory, number> = { hospital: 0, fire: 1, police: 2, shelter: 3, clinic: 4, pharmacy: 5, water: 6, charging: 7, fuel: 8 };
+
+export function showPlaces(places: MapPlace[], onTap: typeof onPlaceTap): void {
+  onPlaceTap = onTap;
+  placesData = {
+    type: 'FeatureCollection',
+    features: places.map((p) => ({
+      type: 'Feature', id: p.id,
+      properties: { name: p.name, category: p.category, details: p.details, priority: PRIORITY[p.category] },
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+    })),
+  };
+  setData(PLACES, placesData);
 }
 
 export function showTrail(points: LonLat[]): void {
