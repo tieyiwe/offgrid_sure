@@ -21,6 +21,7 @@ import { useOnline } from './hooks/useOnline';
 import { useVisualViewport } from './hooks/useVisualViewport';
 import { SearchScreen } from './components/SearchScreen';
 import { installBackHandler } from './lib/backNav';
+import { setKeepAwake } from './lib/keepAwake';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
 import { chooseDestination } from './lib/actions';
@@ -95,6 +96,9 @@ export default function App() {
   useUpdates();
   useOnline();
   useEffect(installBackHandler, []);
+  // Screen stays on like a GPS app: always while open, or only while navigating (setting).
+  const keepOn = useApp((s) => s.profile.keepScreenOn === 'always' || s.nav !== null);
+  useEffect(() => setKeepAwake(keepOn), [keepOn]);
   // Private info relocks when the app has been in the background for 2 minutes.
   useEffect(() => {
     let hiddenAt = 0;

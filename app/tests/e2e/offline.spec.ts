@@ -40,6 +40,13 @@ async function expectMapRendered(page: Page): Promise<void> {
 
 test('installs the pack, then searches and routes with the network disabled', async ({ baseURL }) => {
   const context = await phoneContext(baseURL);
+  // Record screen wake-lock requests (keep-screen-on like a GPS app).
+  await context.addInitScript(() => {
+    const w = window as unknown as { __wakeLocks: number };
+    w.__wakeLocks = 0;
+    const real = navigator.wakeLock?.request.bind(navigator.wakeLock);
+    if (real) navigator.wakeLock.request = (type?: 'screen') => { w.__wakeLocks++; return real(type); };
+  });
   const page = context.pages()[0] ?? (await context.newPage());
   await page.setViewportSize({ width: 430, height: 932 });
   await page.goto('/?simulate=1'); // enables the simulated-GPS test drive in production builds
@@ -69,6 +76,8 @@ test('installs the pack, then searches and routes with the network disabled', as
   });
   await page.reload();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready · Maryland');
+  await page.mouse.click(5, 300); // a tap, as some browsers grant the lock only after one
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __wakeLocks: number }).__wakeLocks)).toBeGreaterThan(0);
   await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap');
   await expectMapRendered(page);
 

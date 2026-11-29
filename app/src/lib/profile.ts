@@ -26,6 +26,8 @@ export interface Profile {
   publicFields: CardField[];
   /** Put the first SOS contact in the emergency QR (helps responders call family). */
   qrIncludesContact: boolean;
+  /** Keep the screen on: whenever the app is open (like GPS apps) or only while navigating. */
+  keepScreenOn: 'always' | 'navigating';
   /** Phone-lock protection (WebAuthn platform credential id, base64url), or null. */
   lock: { credentialId: string } | null;
 }
@@ -37,6 +39,7 @@ export const EMPTY_PROFILE: Profile = {
   wifiOnly: true,
   publicFields: ['name', 'bloodType', 'allergies', 'medications', 'conditions'],
   qrIncludesContact: true,
+  keepScreenOn: 'always',
   lock: null,
 };
 

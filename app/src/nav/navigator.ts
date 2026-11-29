@@ -32,7 +32,6 @@ let enteredFollowView = false;
 let lastHeading = 0;
 let spoken = new Set<string>();
 let offRouteFixes = 0;
-let wakeLock: WakeLockSentinel | null = null;
 let reroutedTimer: ReturnType<typeof setTimeout> | undefined;
 
 const t = (key: string, opts: Record<string, unknown> = {}) => i18n.t(key, opts);
@@ -42,18 +41,6 @@ function patchNav(patch: Partial<NavState>): void {
   if (nav) useApp.getState().set({ nav: { ...nav, ...patch } });
 }
 
-/** Keep the screen on while navigating (best effort; not every browser supports it). */
-async function keepAwake(on: boolean): Promise<void> {
-  try {
-    if (on && !wakeLock && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-    if (!on && wakeLock) {
-      await wakeLock.release();
-      wakeLock = null;
-    }
-  } catch {
-    wakeLock = null;
-  }
-}
 
 function say(text: string): void {
   if (!useApp.getState().nav?.muted) speak(text);
@@ -89,7 +76,6 @@ export function onFix(p: LonLat, heading: number | null, source: 'gps' | 'sim' =
   if (progress.remaining <= tune.arrive) {
     patchNav({ status: 'arrived', progress });
     say(t('nav.arrived'));
-    void keepAwake(false);
     stopSimulation();
     return;
   }
@@ -161,7 +147,6 @@ export function startNavigation(simulate = false): void {
     nav: { status: 'active', progress: null, following: true, rerouting: false, rerouted: false, muted: state.nav?.muted ?? false, simulating: simulate },
     recents: addRecent(state.recents, state.destination),
   });
-  void keepAwake(true);
   say(stepText(state.route.route.steps[0], i18n.t));
   if (simulate) {
     startSimulation(index, TUNING[state.mode].simSpeed, (p, h) => onFix(p, h, 'sim'));
@@ -174,7 +159,6 @@ export function startNavigation(simulate = false): void {
 export function endNavigation(): void {
   stopSimulation();
   stopSpeaking();
-  void keepAwake(false);
   clearTimeout(reroutedTimer);
   index = null;
   useApp.getState().set({ nav: null });

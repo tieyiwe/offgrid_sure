@@ -192,7 +192,11 @@
     "offlineSize": "Connect to the internet to download",
     "downloadState": "Download {{region}}",
     "deleteState": "Delete {{region}}",
-    "allInstalled": "All available states are installed."
+    "allInstalled": "All available states are installed.",
+    "keepScreenOn": "Keep screen on",
+    "keepScreenOn_always": "While app is open",
+    "keepScreenOn_navigating": "Only navigating",
+    "keepScreenOnHint": "Like GPS apps, the screen won't dim or lock while OffgridSure is on screen. Choose \"Only navigating\" to save battery."
   },
   "me": {
     "title": "Me",

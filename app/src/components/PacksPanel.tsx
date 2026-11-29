@@ -155,6 +155,20 @@ export function PacksPanel() {
         <span className="text-[15px] text-text">{t('packs.wifiOnly')}</span>
         <input type="checkbox" checked={profile.wifiOnly} onChange={(e) => setWifiOnly(e.target.checked)} className="h-6 w-6 accent-[#FF7A1A]" />
       </label>
+      <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-[14px]">
+        <span className="text-[15px] text-text">{t('packs.keepScreenOn')}</span>
+        <div role="radiogroup" className="grid grid-cols-2 gap-1">
+          {(['always', 'navigating'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={profile.keepScreenOn === v}
+              onClick={() => { const next = { ...profile, keepScreenOn: v }; saveProfile(next); useApp.getState().set({ profile: next }); }}
+              className={`h-11 rounded-[10px] border text-[13px] font-semibold ${
+                profile.keepScreenOn === v ? 'border-accent-soft-border bg-accent-soft text-accent-soft-text' : 'border-border bg-bg text-text-muted'}`}>
+              {t(`packs.keepScreenOn_${v}`)}
+            </button>
+          ))}
+        </div>
+        <p className="text-[12px] text-text-muted">{t('packs.keepScreenOnHint')}</p>
+      </div>
       <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-card border border-border bg-surface px-[14px]">
         <span className="text-[15px] text-text">{t('language')}</span>
         <div className="flex gap-1">

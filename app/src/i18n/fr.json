@@ -192,7 +192,11 @@
     "offlineSize": "Connectez-vous à internet pour télécharger",
     "downloadState": "Télécharger {{region}}",
     "deleteState": "Supprimer {{region}}",
-    "allInstalled": "Tous les États disponibles sont installés."
+    "allInstalled": "Tous les États disponibles sont installés.",
+    "keepScreenOn": "Garder l’écran allumé",
+    "keepScreenOn_always": "App ouverte",
+    "keepScreenOn_navigating": "En navigation",
+    "keepScreenOnHint": "Comme les apps GPS, l’écran ne s’assombrit pas et ne se verrouille pas tant qu’OffgridSure est affiché. Choisissez « En navigation » pour économiser la batterie."
   },
   "me": {
     "title": "Moi",
