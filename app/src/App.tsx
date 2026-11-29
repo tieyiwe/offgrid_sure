@@ -32,11 +32,17 @@ let boot: Promise<void> | null = null;
 /** Opens the installed region, or reports that none is installed. */
 async function openInstalled(): Promise<void> {
   // Phase 2 opens the first installed region; multi-region switching comes with the Phase 3 catalog.
+  await packStore.cleanup().catch(() => undefined);
   const ids = await packStore.installedIds();
   if (!ids[0]) return useApp.getState().set({ pack: { status: 'missing' } });
   try {
     const p = await packStore.load(ids[0]);
-    if (!p) throw new Error('map files missing');
+    if (!p) {
+      // The record exists but the files are gone (interrupted install, or storage cleared):
+      // forget it and offer a normal download instead of a dead end.
+      await packStore.forget(ids[0]);
+      return useApp.getState().set({ pack: { status: 'missing' } });
+    }
     await openPack(p);
   } catch (err) {
     useApp.getState().set({ pack: { status: 'openError', error: err instanceof Error ? err.message : String(err) } });

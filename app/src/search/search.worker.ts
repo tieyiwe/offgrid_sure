@@ -88,6 +88,13 @@ export const handlers = {
     const count = db!.selectValue('SELECT count(*) FROM feature') as number;
     return { features: count };
   },
+  /** Removes search DBs not in `keep` (leftovers of interrupted installs). */
+  async prune(keep: string[]) {
+    const p = await getPool();
+    const wanted = new Set(keep.map(dbName));
+    for (const name of p.getFileNames()) if (!wanted.has(name) && name !== dbName(openKey ?? '')) p.unlink(name);
+    return true;
+  },
   async remove(packId: string) {
     const p = await getPool();
     db?.close();

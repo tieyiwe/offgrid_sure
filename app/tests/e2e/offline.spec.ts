@@ -163,5 +163,16 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(second.getByTestId('blocked-screen')).toContainText('open in another window');
   await page.close();
   await expect(second.getByTestId('status-pill')).toContainText('Offline ready · Maryland', { timeout: 30_000 });
+
+  // 14. Self-repair: map files gone but still recorded as installed (seen on a real phone after an
+  //     interrupted retry) -> a normal download screen, not a dead end.
+  await second.evaluate(async () => {
+    const packs = await (await navigator.storage.getDirectory()).getDirectoryHandle('packs');
+    for await (const [name, h] of packs as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+      if (h.kind === 'directory') await packs.removeEntry(name, { recursive: true });
+    }
+  });
+  await second.reload();
+  await expect(second.getByTestId('install-pack')).toBeVisible();
   await context.close();
 });

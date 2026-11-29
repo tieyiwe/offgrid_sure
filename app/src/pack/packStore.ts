@@ -98,13 +98,14 @@ export const packStore = {
     const manifestRes = await fetch(`${base}manifest.json`, { cache: 'no-store' });
     if (!manifestRes.ok) throw new Error(`Pack manifest not found (${manifestRes.status})`);
     const manifest = (await manifestRes.json()) as PackManifest;
-    const key = `${manifest.id}@${manifest.version}`;
+    // A fresh folder for every attempt (even the same version), so a retry can never touch the
+    // map that is currently working; the old folder goes only after the new one is verified.
+    const key = `${manifest.id}@${manifest.version}~${Date.now().toString(36)}`;
     const total = manifest.files.reduce((s, f) => s + f.size, 0);
     let overall = 0;
     await ensureSpace(total);
 
     const root = await packsDir();
-    await root.removeEntry(key, { recursive: true }).catch(() => undefined); // leftovers of a failed try
     const dir = await root.getDirectoryHandle(key, { create: true });
     try {
       for (const f of manifest.files) {
@@ -166,6 +167,25 @@ export const packStore = {
     await writeJson(root, 'active.json', active);
     await root.removeEntry(key, { recursive: true }).catch(() => undefined);
     await search.remove(key).catch(() => undefined);
+  },
+
+  /** Forgets a region whose files are gone (e.g. storage cleared by the OS) so it can be re-downloaded. */
+  async forget(id: string): Promise<void> {
+    const active = await readActive();
+    delete active[id];
+    await writeJson(await packsDir(), 'active.json', active);
+  },
+
+  /** Deletes leftovers of interrupted downloads: folders and search DBs no region points to. */
+  async cleanup(): Promise<void> {
+    const keep = new Set(Object.values(await readActive()));
+    const root = await packsDir();
+    const stale: string[] = [];
+    for await (const [name, handle] of root as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+      if (handle.kind === 'directory' && !keep.has(name)) stale.push(name);
+    }
+    await Promise.all(stale.map((name) => root.removeEntry(name, { recursive: true }).catch(() => undefined)));
+    await search.prune([...keep]).catch(() => undefined);
   },
 
   async installedIds(): Promise<string[]> {
