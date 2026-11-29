@@ -12,9 +12,13 @@ import { PanelContent } from './components/PanelContent';
 import { SearchBar } from './components/SearchBar';
 import { StatusPill } from './components/StatusPill';
 import { BlockedScreen } from './components/BlockedScreen';
+import { BottomSheet } from './components/BottomSheet';
+import { Toast } from './components/Toast';
 import { SosScreen } from './components/SosScreen';
 import { useCompass } from './hooks/useCompass';
 import { useUpdates } from './hooks/useUpdates';
+import { useOnline } from './hooks/useOnline';
+import { installBackHandler } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
 import { chooseDestination } from './lib/actions';
@@ -85,6 +89,8 @@ export default function App() {
   useGeolocation();
   useCompass();
   useUpdates();
+  useOnline();
+  useEffect(installBackHandler, []);
   const tab = useApp((s) => s.tab);
   const sosOpen = useApp((s) => s.sosOpen);
 
@@ -113,6 +119,7 @@ export default function App() {
         <>
           <BlockedScreen />
           {sosOpen && <SosScreen />}
+          <Toast />
         </>
       );
     }
@@ -120,6 +127,7 @@ export default function App() {
       <>
         <InstallScreen onInstall={(entry) => void install(entry)} />
         {sosOpen && <SosScreen />}
+        <Toast />
       </>
     );
   }
@@ -171,20 +179,18 @@ export default function App() {
             )}
           </header>
           {tab !== 'map' && (
-            <section aria-label="Panel" className="safe-top absolute inset-x-0 top-0 bottom-[72px] z-10 overflow-y-auto bg-bg px-4 pb-6">
+            <section key={tab} aria-label="Panel" className="anim-slide safe-top absolute inset-x-0 top-0 bottom-[72px] z-10 overflow-y-auto overscroll-contain bg-bg px-4 pb-6">
               <PanelContent />
             </section>
           )}
           <div className="absolute inset-x-0 bottom-0 flex flex-col">
-            {tab === 'map' && <section aria-label="Sheet" className="rounded-t-sheet border-t border-border bg-bg px-4 pb-3 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
-              <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-chip bg-border" />
-              <div className="max-h-[42vh] overflow-y-auto"><PanelContent /></div>
-            </section>}
+            {tab === 'map' && <BottomSheet><PanelContent /></BottomSheet>}
             {!navigating && <NavBar variant="bottom" />}
           </div>
         </>
       )}
       {sosOpen && <SosScreen />}
+      <Toast />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { formatDistance } from '../lib/format';
 import { search } from '../search/searchClient';
 import type { HelpCategory, HelpPlace } from '../search/search.worker';
 import { useApp } from '../store/appStore';
+import { PanelHeader } from './PanelHeader';
 import { hitStyle } from './icons';
 
 /** Chips in SPEC order, plus clinics / urgent care right after hospitals. */
@@ -48,7 +49,7 @@ export function HelpPanel() {
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('nav.help')} data-testid="help-panel">
-      <h2 className="font-display text-[22px] font-bold text-text">{t('help.title')}</h2>
+      <PanelHeader title={t('help.title')} />
       <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {HELP_CHIPS.map((c) => (
           <button key={c.id} type="button" role="tab" aria-selected={chip === c.id}

@@ -5,6 +5,7 @@ import { clearAll } from '../lib/actions';
 import { formatDistance, formatDuration } from '../lib/format';
 import { recenter, toggleMute } from '../nav/navigator';
 import { useApp } from '../store/appStore';
+import { LocationPrompt } from './LocationPrompt';
 
 export function NavSheet() {
   const { t, i18n } = useTranslation();
@@ -20,6 +21,7 @@ export function NavSheet() {
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('route.title')} data-testid="nav-sheet">
+      <LocationPrompt />
       {nav.status === 'arrived' ? (
         <p className="font-display text-[24px] font-bold text-text">{t('nav.arrived')}</p>
       ) : (

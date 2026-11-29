@@ -13,6 +13,7 @@ import { saveProfile } from '../lib/profile';
 import { COMING_SOON } from '../pack/config';
 import { packSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
+import { PanelHeader } from './PanelHeader';
 import { InstallAppCard } from './InstallAppCard';
 import { UpdateBars } from './UpdateBars';
 
@@ -44,7 +45,7 @@ export function PacksPanel() {
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('nav.packs')} data-testid="packs-panel">
-      <h2 className="font-display text-[22px] font-bold text-text">{t('packs.title')}</h2>
+      <PanelHeader title={t('packs.title')} />
 
       {storage && storage.quota > 0 && (
         <div className="rounded-card border border-border bg-surface p-[14px]">

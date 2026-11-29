@@ -9,6 +9,7 @@ import { formatDistance, formatDuration } from '../lib/format';
 import { EMPTY_TRAIL, saveTrail, type Trail } from '../lib/trail';
 import { showTrail } from '../map/mapController';
 import { useApp } from '../store/appStore';
+import { PanelHeader } from './PanelHeader';
 
 function setTrail(trail: Trail): void {
   saveTrail(trail);
@@ -30,7 +31,7 @@ export function TrailPanel() {
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('nav.trail')} data-testid="trail-panel">
-      <h2 className="font-display text-[22px] font-bold text-text">{t('trail.title')}</h2>
+      <PanelHeader title={t('trail.title')} />
       <p className="text-[13px] text-text-2">{t('trail.intro')}</p>
       <button type="button" onClick={toggle} data-testid="trail-toggle"
         className={`flex h-14 items-center justify-center gap-2 rounded-[14px] text-[16px] font-bold ${

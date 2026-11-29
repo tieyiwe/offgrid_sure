@@ -82,3 +82,30 @@ body,
 
 /* On phones the sheet covers the bottom of the map, so the attribution sits under the search bar and status pill. */
 [data-layout='phone'] .maplibregl-ctrl-bottom-left { top: calc(max(env(safe-area-inset-top), 12px) + 108px); bottom: auto; }
+
+/* ---- Native-app feel ------------------------------------------------------------------- */
+html {
+  touch-action: manipulation; /* no double-tap zoom delay */
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none; /* no accidental text selection on long-press */
+  -webkit-touch-callout: none; /* no "save image / copy" pop-ups */
+}
+input, textarea, [contenteditable], dd, .selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Buttons press in slightly, like native controls. */
+button, a[href] { transition: transform 90ms ease-out, opacity 90ms ease-out; }
+button:not(:disabled):active, a[href]:active { transform: scale(0.97); opacity: 0.9; }
+/* Screen transitions (off when the user asks for reduced motion). */
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.anim-slide { animation: slide-in 180ms ease-out; }
+.anim-fade { animation: fade-in 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-slide, .anim-fade { animation: none; }
+  button, a[href] { transition: none; }
+}

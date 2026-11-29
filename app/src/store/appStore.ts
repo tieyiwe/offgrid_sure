@@ -82,6 +82,10 @@ interface AppState {
   trail: Trail;
   /** Full-screen SOS + emergency card + tools. */
   sosOpen: boolean;
+  /** Transient message (toast). */
+  toast: string | null;
+  /** Device has a network connection. */
+  online: boolean;
   /** Help list category chosen from a home-sheet tile. */
   helpCategory: string;
   /** Newer map data on the server, or an update in progress. */
@@ -109,6 +113,8 @@ export const useApp = create<AppState>((set) => ({
   profile: loadProfile(),
   trail: loadTrail(),
   sosOpen: false,
+  toast: null,
+  online: navigator.onLine,
   helpCategory: 'hospital',
   packUpdate: null,
   appUpdateReady: false,

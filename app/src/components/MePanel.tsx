@@ -6,6 +6,7 @@ import { Home, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { type Profile, saveProfile } from '../lib/profile';
 import { useApp } from '../store/appStore';
+import { PanelHeader } from './PanelHeader';
 
 function update(patch: Partial<Profile>): void {
   const next = { ...useApp.getState().profile, ...patch };
@@ -30,7 +31,7 @@ export function MePanel() {
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('nav.me')} data-testid="me-panel">
-      <h2 className="font-display text-[22px] font-bold text-text">{t('me.title')}</h2>
+      <PanelHeader title={t('me.title')} />
 
       <button type="button" onClick={() => useApp.getState().set({ sosOpen: true })}
         className="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-danger text-[16px] font-bold text-white">

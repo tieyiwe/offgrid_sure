@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { getMeHome } from '../lib/actions';
 import { useApp } from '../store/appStore';
 import { InstallAppCard } from './InstallAppCard';
+import { LocationPrompt } from './LocationPrompt';
 import { Recents } from './Recents';
 import { UpdateBars } from './UpdateBars';
 
@@ -21,8 +22,10 @@ export function HomeSheet() {
   const { t } = useTranslation();
   const hasHome = useApp((s) => s.profile.home !== null);
   const positionError = useApp((s) => s.positionError);
+  const online = useApp((s) => s.online);
   return (
     <div className="flex flex-col gap-3">
+      <LocationPrompt />
       <UpdateBars />
       <div className="flex gap-2">
         <button type="button" onClick={() => void getMeHome()} data-testid="get-me-home"
@@ -44,7 +47,7 @@ export function HomeSheet() {
           </button>
         ))}
       </div>
-      {positionError && (
+      {positionError && online && (
         <p className="rounded-[12px] border border-info-soft-border bg-info-soft p-3 text-[13px] text-info-soft-text">{t(`location.${positionError}`)}</p>
       )}
       <Recents />

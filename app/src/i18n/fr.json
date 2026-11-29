@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "OffgridSure",
-    "slogan": "Sans réseau, toujours sûr du chemin."
+    "slogan": "Sans réseau, toujours sûr du chemin.",
+    "backToExit": "Appuyez à nouveau sur retour pour quitter"
   },
   "status": {
     "ready": "Prêt hors ligne · {{region}}",
@@ -121,7 +122,8 @@
     "mute": "Couper le son",
     "unmute": "Activer le son",
     "recenter": "Recentrer",
-    "eta": "arrivée {{time}}"
+    "eta": "arrivée {{time}}",
+    "back": "Retour"
   },
   "language": "Langue",
   "recents": {
@@ -311,5 +313,16 @@
     "errorTitle": "Impossible d’ouvrir votre carte hors ligne",
     "errorBody": "Votre carte est toujours enregistrée sur cet appareil. Fermez les autres fenêtres ou onglets OffgridSure, puis touchez Réessayer.",
     "retry": "Réessayer"
+  },
+  "locationPrompt": {
+    "title": "Activez la localisation",
+    "body": "Vous êtes hors ligne et OffgridSure ne voit pas où vous êtes. Le GPS fonctionne sans internet, mais le mode avion désactive souvent la localisation.",
+    "android": "Android : balayez depuis le haut de l’écran et touchez Localisation.",
+    "ios": "iPhone : Réglages → Confidentialité et sécurité → Service de localisation → activé, puis autorisez OffgridSure (ou Safari).",
+    "denied": "La localisation est bloquée pour cette app. Autorisez-la dans les réglages du téléphone pour ce site ou cette app.",
+    "retry": "Réessayer"
+  },
+  "sheet": {
+    "resize": "Redimensionner le panneau"
   }
 }

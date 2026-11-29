@@ -12,6 +12,7 @@ import { useApp } from '../store/appStore';
 import { stepText } from '../lib/stepText';
 import { maneuverIcon } from './icons';
 import { ModeToggle } from './ModeToggle';
+import { PanelHeader } from './PanelHeader';
 
 export function RoutePanel() {
   const { t, i18n } = useTranslation();
@@ -23,6 +24,7 @@ export function RoutePanel() {
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('route.title')} data-testid="route-panel">
+      <PanelHeader />
       <div className="flex items-center gap-3 rounded-card border border-accent-soft-border bg-accent-soft p-[14px]">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-accent text-on-accent" aria-hidden>
           <MapPin size={22} strokeWidth={2.4} />

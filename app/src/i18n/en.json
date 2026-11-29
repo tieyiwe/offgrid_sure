@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "OffgridSure",
-    "slogan": "No signal. Still sure of the way home."
+    "slogan": "No signal. Still sure of the way home.",
+    "backToExit": "Press back again to exit"
   },
   "status": {
     "ready": "Offline ready · {{region}}",
@@ -121,7 +122,8 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "recenter": "Re-center",
-    "eta": "arrive {{time}}"
+    "eta": "arrive {{time}}",
+    "back": "Back"
   },
   "language": "Language",
   "recents": {
@@ -311,5 +313,16 @@
     "errorTitle": "Couldn't open your offline map",
     "errorBody": "Your map is still saved on this device. Close other OffgridSure windows or tabs, then tap Retry.",
     "retry": "Retry"
+  },
+  "locationPrompt": {
+    "title": "Turn on Location",
+    "body": "You're offline, and OffgridSure can't see where you are. GPS works without internet, but airplane mode often turns Location off.",
+    "android": "Android: swipe down from the top of the screen and tap Location.",
+    "ios": "iPhone: Settings → Privacy & Security → Location Services → on, then allow OffgridSure (or Safari).",
+    "denied": "Location permission is blocked for this app. Allow it in your phone's settings for this site or app.",
+    "retry": "Try again"
+  },
+  "sheet": {
+    "resize": "Resize panel"
   }
 }

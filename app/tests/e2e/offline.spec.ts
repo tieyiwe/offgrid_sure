@@ -148,6 +148,18 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.getByTestId('tab-packs').click();
   await expect(page.getByTestId('packs-panel')).toContainText('Maryland');
 
+  // 11b. Phone Back button behaves like a native app: closes layers, then asks before exiting.
+  await page.getByTestId('tab-help').click();
+  await page.goBack();
+  await expect(page.getByTestId('help-panel')).toHaveCount(0);
+  await expect(page.getByTestId('get-me-home')).toBeVisible();
+  await page.getByTestId('open-sos').click();
+  await page.goBack();
+  await expect(page.getByTestId('sos-screen')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByText('Press back again to exit')).toBeVisible();
+  await page.waitForTimeout(2300); // re-arms the guard
+
   // 12. Typo-tolerant search.
   await page.getByTestId('tab-map').click();
   await page.getByRole('searchbox').fill('johns hopkns hospitl');
