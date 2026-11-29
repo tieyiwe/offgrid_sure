@@ -10,6 +10,7 @@
  * version is deleted afterwards. A failed or interrupted download never touches the old pack.
  */
 import { createSHA256 } from 'hash-wasm';
+import { resumableChunks } from './resumable';
 import { search } from '../search/searchClient';
 import type { PackManifest } from './manifest';
 
@@ -48,19 +49,15 @@ async function writeJson(dir: FileSystemDirectoryHandle, name: string, value: un
 /** Streams a URL into an OPFS file while hashing it. Returns the hex SHA-256. */
 async function downloadTo(url: string, dir: FileSystemDirectoryHandle, name: string,
   onBytes: (n: number) => void): Promise<string> {
-  const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok || !res.body) throw new Error(`Download failed (${res.status}) for ${name}`);
   const hasher = await createSHA256();
   hasher.init();
   const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
-  const reader = res.body.getReader();
   try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      hasher.update(value);
-      await out.write(value);
-      onBytes(value.byteLength);
+    // Survives dropped connections: resumes from the last byte received (pack/resumable.ts).
+    for await (const chunk of resumableChunks(url)) {
+      hasher.update(chunk);
+      await out.write(chunk);
+      onBytes(chunk.byteLength);
     }
     await out.close();
   } catch (err) {

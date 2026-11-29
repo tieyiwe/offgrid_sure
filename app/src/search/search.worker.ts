@@ -5,6 +5,7 @@
  */
 import sqlite3InitModule, { type Database, type SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import { createSHA256 } from 'hash-wasm';
+import { resumableChunks } from '../pack/resumable';
 import { type Progress, serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { distance } from '../routing/geo';
@@ -58,13 +59,11 @@ export const handlers = {
     db?.close();
     db = null;
     openKey = null;
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok || !res.body) throw new Error(`Download failed (${res.status}) for search.sqlite`);
     const hasher = await createSHA256();
     hasher.init();
-    const reader = res.body.getReader();
+    const chunks = resumableChunks(url); // reconnects and resumes on a dropped connection
     await p.importDb(dbName(packId), async () => {
-      const { value, done } = await reader.read();
+      const { value, done } = await chunks.next();
       if (done) return undefined;
       hasher.update(value);
       progress(value.byteLength);

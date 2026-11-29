@@ -20,10 +20,18 @@ function servePack(req: IncomingMessage, res: ServerResponse, next: () => void):
   }
   try {
     const { size } = statSync(file);
-    res.setHeader('Content-Length', size);
     res.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : 'application/octet-stream');
     res.setHeader('Cache-Control', 'no-store');
-    createReadStream(file).pipe(res);
+    res.setHeader('Accept-Ranges', 'bytes');
+    // Range support so interrupted downloads resume (like a CDN does).
+    const range = /^bytes=(\d+)-$/.exec(req.headers.range ?? '');
+    const start = range ? Number(range[1]) : 0;
+    if (range && start < size) {
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${size - 1}/${size}`);
+    }
+    res.setHeader('Content-Length', size - start);
+    createReadStream(file, { start }).pipe(res);
   } catch {
     res.statusCode = 404;
     res.end();
