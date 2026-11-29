@@ -22,6 +22,8 @@ export interface SearchHit {
 }
 
 export interface RankedHit extends SearchHit {
+  /** Nearest town/neighbourhood, to tell apart places with the same name (e.g. a chain store). */
+  locality?: string;
   /** Metres from the reference point, when one is given. */
   distance?: number;
 }
@@ -155,11 +157,14 @@ const KIND_BONUS: Record<FeatureKind, number> = { place: 3, poi: 2, street: 1, a
  * then feature kind. Also removes duplicate street rows that are close together.
  */
 export function rankHits(hits: SearchHit[], near: LonLat | null, limit = 12): RankedHit[] {
+  // Text relevance relative to the best match (bm25: lower is better), so results that match the
+  // words about equally well (e.g. every "Walmart") are ordered by distance instead.
+  const best = Math.min(...hits.map((h) => h.rank));
   const scored = hits.map((h) => {
     const d = near ? distance(near, [h.lon, h.lat]) : undefined;
-    // bm25 is negative-is-better; log distance so 1 km vs 2 km matters more than 80 vs 81 km.
+    // Log distance: 1 vs 3 km matters more than 80 vs 82 km.
     const proximity = d === undefined ? 0 : Math.log10(1 + d / 100);
-    return { hit: { ...h, distance: d } as RankedHit, score: h.rank + proximity * 1.5 - KIND_BONUS[h.kind] };
+    return { hit: { ...h, distance: d } as RankedHit, score: (h.rank - best) * 0.6 + proximity * 2.5 - KIND_BONUS[h.kind] };
   });
   scored.sort((a, b) => a.score - b.score);
   const out: RankedHit[] = [];

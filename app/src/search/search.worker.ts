@@ -10,7 +10,7 @@ import { packFileChunks } from '../pack/resumable';
 import { type Progress, serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { distance } from '../routing/geo';
-import { buildFtsQuery, correctTokens, rankHits, type SearchHit, searchSql, tokenize, type Vocabulary } from './query';
+import { buildFtsQuery, correctTokens, type RankedHit, rankHits, type SearchHit, searchSql, tokenize, type Vocabulary } from './query';
 
 let pool: Promise<SAHPoolUtil> | null = null;
 let db: Database | null = null;
@@ -27,6 +27,35 @@ function vocabulary(): Vocabulary {
     vocab = { terms: rows.map((r) => r[0]), docs: Uint32Array.from(rows, (r) => r[1]) };
   }
   return vocab;
+}
+
+const PLACE_TYPES = ['city', 'town', 'village', 'suburb', 'neighbourhood', 'quarter', 'hamlet', 'locality'];
+const localityCache = new Map<string, string>();
+
+/** Nearest named town/neighbourhood (within ~12 km), cached per ~1 km cell. */
+function nearestLocality(lat: number, lon: number): string {
+  const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const hit = localityCache.get(key);
+  if (hit !== undefined) return hit;
+  const d = 0.11;
+  const rows = db!.selectObjects(
+    `SELECT name, lat, lon FROM feature WHERE category IN (${PLACE_TYPES.map(() => '?').join(',')})
+       AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?`,
+    [...PLACE_TYPES, lat - d, lat + d, lon - d, lon + d],
+  ) as { name: string; lat: number; lon: number }[];
+  let best = '';
+  let bestD = Infinity;
+  for (const r of rows) {
+    const dist = distance([lon, lat], [r.lon, r.lat]);
+    if (dist < bestD) [best, bestD] = [r.name, dist];
+  }
+  localityCache.set(key, best);
+  return best;
+}
+
+/** Adds the nearest town to results that have no town of their own. */
+function withLocality(hits: RankedHit[]): RankedHit[] {
+  return hits.map((h) => (h.city || h.kind === 'place' ? h : { ...h, locality: nearestLocality(h.lat, h.lon) }));
 }
 
 function run(tokens: string[], any = false): SearchHit[] {
@@ -96,6 +125,7 @@ export const handlers = {
       db = new p.OpfsSAHPoolDb(dbName(packId));
       openKey = packId;
       vocab = null;
+      localityCache.clear();
       // Packs built before phone numbers were added have no phone column.
       const cols = (db.selectArrays('PRAGMA table_info(feature)') as unknown[][]).map((c) => c[1]);
       hasPhone = cols.includes('phone');
@@ -127,7 +157,7 @@ export const handlers = {
     const t0 = performance.now();
     const tokens = tokenize(text);
     const done = (rows: SearchHit[], extra: { corrected?: string; close?: boolean } = {}) =>
-      ({ hits: rankHits(rows, near), ms: performance.now() - t0, ...extra });
+      ({ hits: withLocality(rankHits(rows, near)), ms: performance.now() - t0, ...extra });
     if (tokens.length === 0) return done([]);
     const exact = run(tokens);
     if (exact.length > 0) return done(exact);

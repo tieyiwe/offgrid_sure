@@ -91,3 +91,16 @@ describe('EV charging stations (pipeline + search)', () => {
     expect(run('ccs')[0]).toMatchObject({ name: 'ChargePoint' });
   });
 });
+
+describe('ranking', () => {
+  const hit = (id: number, name: string, rank: number, lon: number): SearchHit =>
+    ({ id, kind: 'poi', category: 'shop', name, address: '', city: '', lat: 39, lon, rank });
+  it('puts the nearest of several equally good matches first', () => {
+    const hits = [hit(1, 'Walmart', -6.0, -76.5), hit(2, 'Walmart Supercenter', -5.4, -76.0)];
+    expect(rankHits(hits, [-76.01, 39])[0].id).toBe(2); // 1 km away beats 43 km away
+  });
+  it('still prefers a much better text match', () => {
+    const hits = [hit(1, 'Johns Hopkins Hospital', -14, -76.3), hit(2, 'Hopkins Road', -4, -76.0)];
+    expect(rankHits(hits, [-76.01, 39])[0].id).toBe(1);
+  });
+});

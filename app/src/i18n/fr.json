@@ -45,7 +45,8 @@
     },
     "showingFor": "Résultats pour « {{text}} »",
     "closeMatches": "Résultats approchants",
-    "hint": "Cherchez une adresse, un lieu, une ville ou une rue. Fonctionne hors ligne."
+    "hint": "Cherchez une adresse, un lieu, une ville ou une rue. Fonctionne hors ligne.",
+    "near": "près de {{place}}"
   },
   "map": {
     "compass": "Orienter la carte au nord",

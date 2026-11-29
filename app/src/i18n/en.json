@@ -45,7 +45,8 @@
     },
     "showingFor": "Showing results for “{{text}}”",
     "closeMatches": "Close matches",
-    "hint": "Search addresses, places, towns or streets. Works offline."
+    "hint": "Search addresses, places, towns or streets. Works offline.",
+    "near": "near {{place}}"
   },
   "map": {
     "compass": "Reset map to north",

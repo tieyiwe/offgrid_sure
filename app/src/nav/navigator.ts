@@ -10,7 +10,8 @@ import { addRecent } from '../lib/recents';
 import { formatDistance } from '../lib/format';
 import { stepText } from '../lib/stepText';
 import { addTrailPoint, saveTrail } from '../lib/trail';
-import { followCamera, resetCamera, showPosition, showRoute, showTrail } from '../map/mapController';
+import { followCamera, resetCamera, showRoute, showTrail } from '../map/mapController';
+import { animatePuck } from './puck';
 import type { LonLat } from '../routing/geo';
 import { routing } from '../routing/routingClient';
 import { type NavState, useApp } from '../store/appStore';
@@ -25,6 +26,8 @@ const TUNING = {
 } as const;
 
 let index: RouteIndex | null = null;
+/** Whether the camera has made its one transition into the navigation view. */
+let enteredFollowView = false;
 /** Last direction of travel, so the arrow keeps pointing sensibly when the car stops. */
 let lastHeading = 0;
 let spoken = new Set<string>();
@@ -67,10 +70,12 @@ export function onFix(p: LonLat, heading: number | null, source: 'gps' | 'sim' =
   }
   state.set({ position: p, heading, trail });
   if (heading !== null) lastHeading = heading;
-  showPosition(p, heading ?? getCompassHeading() ?? lastHeading);
 
   const nav = state.nav;
-  if (!nav || nav.status !== 'active' || !index || state.route.status !== 'ready') return;
+  if (!nav || nav.status !== 'active' || !index || state.route.status !== 'ready') {
+    animatePuck(p, heading ?? getCompassHeading() ?? lastHeading, () => false);
+    return;
+  }
   const tune = TUNING[state.mode];
   const progress = locate(index, p, nav.progress?.along ?? 0);
 
@@ -90,10 +95,16 @@ export function onFix(p: LonLat, heading: number | null, source: 'gps' | 'sim' =
   }
   patchNav({ progress });
   announce(progress.nextStep, progress.toNext);
-  if (nav.following) {
-    const onRoute = progress.offRoute <= tune.offRoute;
-    followCamera(onRoute ? progress.snapped : p, heading ?? progress.routeBearing, state.mode);
+  // On the route: draw the arrow ON the route line, pointing along the road (GPS is often a few
+  // metres off to the side). Off the route: show the true position.
+  const onRoute = progress.offRoute <= tune.offRoute;
+  const shownAt = onRoute ? progress.snapped : p;
+  const shownHeading = onRoute ? progress.routeBearing : (heading ?? lastHeading);
+  if (nav.following && !enteredFollowView) {
+    followCamera(shownAt, shownHeading, state.mode); // one transition into the navigation view
+    enteredFollowView = true;
   }
+  animatePuck(shownAt, shownHeading, () => useApp.getState().nav?.following === true);
 }
 
 /** Two prompts per maneuver: "In 0.2 mi, turn left onto X", then "Turn left onto X". */
@@ -143,6 +154,7 @@ export function startNavigation(simulate = false): void {
   const state = useApp.getState();
   if (state.route.status !== 'ready' || !state.destination) return;
   index = indexRoute(state.route.route.coordinates, state.route.route.steps);
+  enteredFollowView = false;
   spoken = new Set(['0f', '0n']);
   offRouteFixes = 0;
   state.set({
@@ -175,6 +187,7 @@ export function pauseFollowing(): void {
 }
 
 export function recenter(): void {
+  enteredFollowView = false; // ease back into the navigation view
   patchNav({ following: true });
   const { position, heading } = useApp.getState();
   if (position) onFix(position, heading, useApp.getState().nav?.simulating ? 'sim' : 'gps');

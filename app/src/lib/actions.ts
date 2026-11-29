@@ -7,6 +7,7 @@ import type { RankedHit } from '../search/query';
 import { search } from '../search/searchClient';
 import { type Destination, useApp } from '../store/appStore';
 import { addRecent } from './recents';
+import i18n from '../i18n';
 
 let searchSeq = 0;
 
@@ -27,8 +28,11 @@ export function hitTitle(h: RankedHit): string {
 }
 
 export function hitSubtitle(h: RankedHit): string {
-  if (h.details) return h.details; // e.g. "EV charging · ChargePoint · 4 chargers · CCS, J1772"
-  return [h.name ? h.address : '', h.city].filter(Boolean).join(', ');
+  // Where it is, so same-named places (e.g. a chain store) can be told apart.
+  const where = h.city || (h.locality ? i18n.t('search.near', { place: h.locality }) : '');
+  const line = [h.name ? h.address : '', where].filter(Boolean).join(', ');
+  if (h.details) return [h.details, where].filter(Boolean).join(' · '); // e.g. EV charging details
+  return line;
 }
 
 export function chooseDestination(dest: Destination): void {

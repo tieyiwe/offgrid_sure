@@ -156,9 +156,17 @@ export function resetNorth(): void {
   map?.easeTo({ bearing: 0, pitch: 0, duration: 400 });
 }
 
-/** Navigation camera: street level, heading-up, the user placed low on screen to show the road ahead. */
+/**
+ * Enters the navigation view once (street level, tilted, user low on screen to show the road
+ * ahead). After that the camera only moves with the arrow (moveCamera), every frame.
+ */
+/** True while the camera eases into the navigation view (per-frame moves wait for it). */
+let entering = false;
+
 export function followCamera(p: LonLat, heading: number, mode: TravelMode): void {
   if (!map) return;
+  entering = true;
+  map.once('moveend', () => (entering = false));
   const phone = window.innerWidth < 600;
   const h = map.getContainer().clientHeight;
   map.easeTo({
@@ -166,10 +174,15 @@ export function followCamera(p: LonLat, heading: number, mode: TravelMode): void
     bearing: heading,
     zoom: mode === 'walk' ? 18 : 17,
     pitch: 45,
-    duration: 900,
-    easing: (x) => x,
+    duration: 600,
     padding: { top: Math.round(h * (phone ? 0.42 : 0.35)), bottom: phone ? 220 : 40, left: 0, right: 0 },
   });
+}
+
+/** Per-frame camera update while following: no animation of its own, so it stays locked to the arrow. */
+export function moveCamera(p: LonLat, heading: number): void {
+  if (!map || entering) return; // let the entry transition finish first
+  map.jumpTo({ center: p, bearing: heading });
 }
 
 export function resetCamera(): void {
