@@ -148,14 +148,22 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.getByTestId('tab-packs').click();
   await expect(page.getByTestId('packs-panel')).toContainText('Maryland');
 
-  // 11b. Phone Back button behaves like a native app: closes layers, then asks before exiting.
+  // 11b. Phone Back goes to the previous screen (like a native app), then asks before exiting.
+  await page.goBack();
+  await expect(page.getByTestId('trail-panel')).toBeVisible(); // Packs -> Trail (the real previous screen)
+  await page.getByTestId('tab-map').click(); // home map: history starts over
   await page.getByTestId('tab-help').click();
+  await page.getByTestId('tab-me').click();
   await page.goBack();
-  await expect(page.getByTestId('help-panel')).toHaveCount(0);
-  await expect(page.getByTestId('get-me-home')).toBeVisible();
-  await page.getByTestId('open-sos').click();
+  await expect(page.getByTestId('help-panel')).toBeVisible(); // Me -> Help
+  await page.getByTestId('tab-me').click();
+  await page.getByRole('button', { name: 'Open SOS' }).click();
   await page.goBack();
-  await expect(page.getByTestId('sos-screen')).toHaveCount(0);
+  await expect(page.getByTestId('me-panel')).toBeVisible(); // SOS -> Me
+  await page.getByTestId('back').click(); // on-screen arrow uses the same history
+  await expect(page.getByTestId('help-panel')).toBeVisible(); // Me -> Help
+  await page.goBack();
+  await expect(page.getByTestId('get-me-home')).toBeVisible(); // Help -> home map
   await page.goBack();
   await expect(page.getByText('Press back again to exit')).toBeVisible();
   await page.waitForTimeout(2300); // re-arms the guard
@@ -164,6 +172,11 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.getByTestId('tab-map').click();
   await page.getByRole('searchbox').fill('johns hopkns hospitl');
   await expect(page.getByTestId('search-note')).toContainText('johns hopkins hospital');
+  await expect(page.getByTestId('search-results')).toContainText('Johns Hopkins Hospital');
+  // Back from a place returns to the same results.
+  await page.getByTestId('search-results').getByRole('button').first().click();
+  await expect(page.getByTestId('route-panel')).toBeVisible();
+  await page.goBack();
   await expect(page.getByTestId('search-results')).toContainText('Johns Hopkins Hospital');
 
   expect(networkHits, 'no request may reach the network while offline').toEqual([]);
