@@ -16,7 +16,8 @@ export interface RouteRequest {
   blocked?: number[];
 }
 
-export type RouteError = 'no-road-near-start' | 'no-road-near-end' | 'no-route';
+/** `other-state`: the trip leaves the installed states' coverage (cross-state routing comes later). */
+export type RouteError = 'no-road-near-start' | 'no-road-near-end' | 'no-route' | 'other-state';
 
 export interface RouteResponse {
   ok: true;

@@ -7,7 +7,8 @@
   "status": {
     "ready": "Prêt hors ligne · {{region}}",
     "noPack": "Aucune carte installée",
-    "loading": "Chargement de la carte…"
+    "loading": "Chargement de la carte…",
+    "noMapHere": "Pas de carte pour cette zone"
   },
   "install": {
     "title": "Téléchargez votre carte hors ligne",
@@ -72,7 +73,8 @@
       "no-road-near-start": "Aucune route près du point de départ.",
       "no-road-near-end": "Aucune route près de cette destination.",
       "no-route": "Aucun itinéraire trouvé. Essayez à pied ou une autre destination.",
-      "generic": "Échec du calcul : {{error}}"
+      "generic": "Échec du calcul : {{error}}",
+      "other-state": "Ce trajet sort des États téléchargés. Téléchargez l’autre État dans Cartes. Les itinéraires entre États arrivent dans la prochaine mise à jour."
     },
     "maneuver": {
       "depart": "Partez sur {{name}}",
@@ -185,9 +187,12 @@
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer la carte {{region}} de ce téléphone ? Il faudra internet pour la retélécharger.",
     "addRegion": "Ajouter un État",
-    "addRegionSoon": "D’autres États arrivent. L’achat d’États supplémentaires viendra avec la version store.",
     "settings": "Réglages",
-    "wifiOnly": "Télécharger en Wi-Fi uniquement"
+    "wifiOnly": "Télécharger en Wi-Fi uniquement",
+    "offlineSize": "Connectez-vous à internet pour télécharger",
+    "downloadState": "Télécharger {{region}}",
+    "deleteState": "Supprimer {{region}}",
+    "allInstalled": "Tous les États disponibles sont installés."
   },
   "me": {
     "title": "Moi",

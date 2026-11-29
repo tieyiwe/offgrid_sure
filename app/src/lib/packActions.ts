@@ -1,5 +1,5 @@
 /** Pack lifecycle used by the install screen and the Packs tab: install/update, open, delete. */
-import { showPlaces } from '../map/mapController';
+import { addRegionToMap, removeRegionFromMap, showPlaces } from '../map/mapController';
 import { registerPmtiles } from '../map/pmtilesFile';
 import { chooseDestination } from './actions';
 import { CATALOG, type CatalogEntry } from '../pack/config';
@@ -9,18 +9,33 @@ import i18n from '../i18n';
 import { formatBytes } from './format';
 import { routing } from '../routing/routingClient';
 import { search } from '../search/searchClient';
-import { useApp } from '../store/appStore';
+import { type Region, useApp } from '../store/appStore';
 
-/** Wires an installed pack into the map, search and routing workers. */
-export async function openPack(pack: InstalledPack): Promise<void> {
-  const tilesKey = registerPmtiles(pack.key, pack.tiles);
-  const graphBuffer = await pack.graph.arrayBuffer();
-  await Promise.all([routing.load(graphBuffer), search.open(pack.key)]);
-  // Help places on the map; tap one to route there.
+/** Help places of all installed states on the map; tap one to route there. */
+function refreshPlaces(): void {
   void search.mapPlaces().then((places) => showPlaces(places, (p) => chooseDestination({
     name: p.name, subtitle: p.details || i18n.t(`help.cat.${p.category}`), point: p.point,
   }))).catch(() => undefined);
-  useApp.getState().set({ pack: { status: 'ready', manifest: pack.manifest, tilesKey } });
+}
+
+const currentRegions = (): Region[] => {
+  const pack = useApp.getState().pack;
+  return pack.status === 'ready' ? pack.regions : [];
+};
+
+/**
+ * Adds an installed state to the map and search (or swaps in its new version after an
+ * update). Its road graph is loaded later, only when a route needs it.
+ */
+export async function openPack(pack: InstalledPack): Promise<void> {
+  const tilesKey = registerPmtiles(pack.key, pack.tiles);
+  await search.open(pack.key);
+  const region: Region = { manifest: pack.manifest, tilesKey, key: pack.key, graph: pack.graph };
+  const previous = currentRegions().find((r) => r.manifest.id === region.manifest.id);
+  useApp.getState().set({ pack: { status: 'ready', regions: [...currentRegions().filter((r) => r !== previous), region] } });
+  addRegionToMap(region.manifest.id, tilesKey);
+  if (previous && previous.key !== region.key) await routing.forget(previous.key);
+  refreshPlaces();
 }
 
 /** On a metered (cellular) connection, when the user asked for Wi-Fi-only downloads. */
@@ -60,7 +75,13 @@ export async function fetchLatestManifest(entry: CatalogEntry): Promise<PackMani
   }
 }
 
+/** Deletes one state from the phone: files, search data, map layers and road graph. */
 export async function deletePack(id: string): Promise<void> {
+  const region = currentRegions().find((r) => r.manifest.id === id);
   await packStore.remove(id);
-  location.reload(); // simplest way to drop the map, workers and caches cleanly
+  if (region) await routing.forget(region.key);
+  removeRegionFromMap(id);
+  const left = currentRegions().filter((r) => r.manifest.id !== id);
+  useApp.getState().set({ pack: left.length ? { status: 'ready', regions: left } : { status: 'missing' } });
+  refreshPlaces();
 }

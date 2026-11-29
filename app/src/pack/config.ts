@@ -1,6 +1,7 @@
 /**
- * Region catalog. Phase 1-2: packs built locally and served by the dev/demo server at
- * /packs/<id>/. Phase 3 replaces this list with catalog.json from the Replit server + CDN.
+ * Region catalog. Packs are served from PACKS_BASE: the CDN in production (set
+ * VITE_PACKS_BASE_URL at build time, e.g. the Cloudflare R2 public URL), or /packs on the
+ * dev/demo server, which serves locally built packs.
  */
 export interface CatalogEntry {
   id: string;
@@ -8,15 +9,22 @@ export interface CatalogEntry {
   baseUrl: string;
 }
 
-/** Regions that can be downloaded today. */
-export const CATALOG: CatalogEntry[] = [{ id: 'us-md', name: 'Maryland', baseUrl: '/packs/us-md/' }];
+const PACKS_BASE = (import.meta.env.VITE_PACKS_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '/packs';
+const entry = (id: string, name: string): CatalogEntry => ({ id, name, baseUrl: `${PACKS_BASE}/${id}/` });
+
+/** Regions that can be downloaded today (Mid-Atlantic launch). */
+export const CATALOG: CatalogEntry[] = [
+  entry('us-md', 'Maryland'),
+  entry('us-dc', 'District of Columbia'),
+  entry('us-va', 'Virginia'),
+  entry('us-de', 'Delaware'),
+  entry('us-pa', 'Pennsylvania'),
+];
 
 /** Shown in the state picker as "coming soon" until their packs are built. */
 export const COMING_SOON = [
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'District of Columbia',
-  'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine',
+  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine',
   'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire',
-  'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania',
-  'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington',
+  'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Washington',
   'West Virginia', 'Wisconsin', 'Wyoming',
 ];

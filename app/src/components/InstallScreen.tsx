@@ -42,7 +42,10 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   const position = useApp((s) => s.position);
   useEffect(() => {
     if (!position || Object.keys(manifests).length === 0) return;
-    const hit = CATALOG.find((c) => manifests[c.id] && bboxContains(manifests[c.id], position[0], position[1]));
+    // Smallest state box containing the user (boxes overlap: D.C. sits inside Maryland's).
+    const area = (m: PackManifest) => (m.bbox[2] - m.bbox[0]) * (m.bbox[3] - m.bbox[1]);
+    const hit = CATALOG.filter((c) => manifests[c.id] && bboxContains(manifests[c.id], position[0], position[1]))
+      .sort((a, b) => area(manifests[a.id]) - area(manifests[b.id]))[0];
     setDetect(hit ? 'inside' : 'outside');
     if (hit) setSelected((s) => s ?? hit.id);
   }, [position, manifests]);

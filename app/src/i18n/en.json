@@ -7,7 +7,8 @@
   "status": {
     "ready": "Offline ready · {{region}}",
     "noPack": "No map installed",
-    "loading": "Loading map…"
+    "loading": "Loading map…",
+    "noMapHere": "No map for this area"
   },
   "install": {
     "title": "Download your offline map",
@@ -72,7 +73,8 @@
       "no-road-near-start": "No road near your start point.",
       "no-road-near-end": "No road near this destination.",
       "no-route": "No route found. Try walking or another destination.",
-      "generic": "Routing failed: {{error}}"
+      "generic": "Routing failed: {{error}}",
+      "other-state": "This trip leaves the states you've downloaded. Download the other state in Packs. Routes across state lines are coming in the next update."
     },
     "maneuver": {
       "depart": "Head out on {{name}}",
@@ -185,9 +187,12 @@
     "delete": "Delete",
     "deleteConfirm": "Delete the {{region}} map from this phone? You'll need internet to download it again.",
     "addRegion": "Add a state",
-    "addRegionSoon": "More states are coming. Buying extra states arrives with the store version.",
     "settings": "Settings",
-    "wifiOnly": "Download over Wi-Fi only"
+    "wifiOnly": "Download over Wi-Fi only",
+    "offlineSize": "Connect to the internet to download",
+    "downloadState": "Download {{region}}",
+    "deleteState": "Delete {{region}}",
+    "allInstalled": "All available states are installed."
   },
   "me": {
     "title": "Me",

@@ -15,6 +15,17 @@ import { loadTrail, type Trail } from '../lib/trail';
 
 export type Tab = 'map' | 'help' | 'trail' | 'packs' | 'me';
 
+/** One installed, opened state pack. */
+export interface Region {
+  manifest: PackManifest;
+  /** pmtiles:// URL registered for the map. */
+  tilesKey: string;
+  /** Storage key (id@version~nonce) of the installed files and search DB. */
+  key: string;
+  /** Road graph file, loaded into the routing worker only when a route needs it. */
+  graph: File;
+}
+
 export type PackState =
   | { status: 'checking' }
   | { status: 'missing' }
@@ -24,7 +35,7 @@ export type PackState =
   | { status: 'elsewhere' }
   /** A map is installed but could not be opened (never shown as "download again"). */
   | { status: 'openError'; error: string }
-  | { status: 'ready'; manifest: PackManifest; tilesKey: string };
+  | { status: 'ready'; regions: Region[] };
 
 export interface Destination {
   name: string;
@@ -92,8 +103,8 @@ interface AppState {
   online: boolean;
   /** Help list category chosen from a home-sheet tile. */
   helpCategory: string;
-  /** Newer map data on the server, or an update in progress. */
-  packUpdate: PackUpdate | null;
+  /** Per state id: newer map data on the server, or an update in progress. */
+  packUpdates: Record<string, PackUpdate>;
   /** A new app version is downloaded and waiting for one tap. */
   appUpdateReady: boolean;
   set: (patch: Partial<Omit<AppState, 'set'>>) => void;
@@ -122,7 +133,7 @@ export const useApp = create<AppState>((set) => ({
   toast: null,
   online: navigator.onLine,
   helpCategory: 'hospital',
-  packUpdate: null,
+  packUpdates: {},
   appUpdateReady: false,
   set: (patch) => set(patch),
 }));

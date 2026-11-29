@@ -1,21 +1,87 @@
 /**
- * Offline map packs: the installed region, storage meter, updates (verified, atomic),
- * delete, Wi-Fi-only downloads, language, and the app-install shortcut.
+ * Offline map packs: installed states (update / delete each), add more states, storage meter,
+ * Wi-Fi-only downloads, language, and the app-install shortcut.
  */
-import { RefreshCw, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Download, RefreshCw, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../i18n';
 import { formatBytes } from '../lib/format';
-import { deletePack } from '../lib/packActions';
+import { blockedByWifiOnly, deletePack, fetchLatestManifest, installErrorText, installPack } from '../lib/packActions';
 import { checkPackUpdate } from '../lib/updates';
 import { saveProfile } from '../lib/profile';
-import { COMING_SOON } from '../pack/config';
-import { packSize } from '../pack/manifest';
+import { CATALOG, type CatalogEntry, COMING_SOON } from '../pack/config';
+import { downloadSize, packSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
 import { PanelHeader } from './PanelHeader';
 import { InstallAppCard } from './InstallAppCard';
 import { UpdateBars } from './UpdateBars';
+
+/** Available states not installed yet: size shown before downloading, one download at a time. */
+function AddStates() {
+  const { t } = useTranslation();
+  const pack = useApp((s) => s.pack); // select stable state, derive below (no new arrays in selectors)
+  const installed = pack.status === 'ready' ? pack.regions.map((r) => r.manifest.id) : [];
+  const [sizes, setSizes] = useState<Record<string, number | null>>({});
+  const [busy, setBusy] = useState<{ id: string; percent: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const available = CATALOG.filter((c) => !installed.includes(c.id));
+  const requested = useRef(new Set<string>());
+  const availableIds = available.map((c) => c.id).join(',');
+
+  // Download sizes, fetched once per state.
+  useEffect(() => {
+    for (const c of CATALOG) {
+      if (!availableIds.split(',').includes(c.id) || requested.current.has(c.id)) continue;
+      requested.current.add(c.id);
+      void fetchLatestManifest(c).then((m) => setSizes((s) => ({ ...s, [c.id]: m ? downloadSize(m) : null })));
+    }
+  }, [availableIds]);
+
+  const add = async (entry: CatalogEntry) => {
+    setError(null);
+    if (blockedByWifiOnly()) return setError(t('install.wifiOnlyBlocked'));
+    setBusy({ id: entry.id, percent: 0 });
+    try {
+      await installPack(entry, (_f, percent) => setBusy({ id: entry.id, percent }));
+    } catch (err) {
+      setError(installErrorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="flex flex-col gap-2" aria-label={t('packs.addRegion')} data-testid="add-states">
+      <h3 className="label-caps mt-1">{t('packs.addRegion')}</h3>
+      {available.map((c) => (
+        <div key={c.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-[14px]">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-text">{c.name}</p>
+            <p className="text-[13px] text-text-2">
+              {busy?.id === c.id ? t('install.progress', { file: '', percent: busy.percent })
+                : sizes[c.id] === undefined ? '…' : sizes[c.id] === null ? t('packs.offlineSize') : formatBytes(sizes[c.id]!)}
+            </p>
+            {busy?.id === c.id && (
+              <div className="mt-2 h-1.5 overflow-hidden rounded-chip bg-surface-2"><div className="h-full bg-accent" style={{ width: `${busy.percent}%` }} /></div>
+            )}
+          </div>
+          <button type="button" disabled={busy !== null || sizes[c.id] === null} onClick={() => void add(c)}
+            aria-label={t('packs.downloadState', { region: c.name })}
+            className="grid h-11 w-11 place-items-center rounded-[12px] bg-accent text-on-accent disabled:opacity-40">
+            <Download size={20} strokeWidth={2.4} />
+          </button>
+        </div>
+      ))}
+      {available.length === 0 && <p className="text-[13px] text-text-muted">{t('packs.allInstalled')}</p>}
+      {error && <p role="alert" className="text-[13px] text-danger-soft-text">{error}</p>}
+      <details className="rounded-card border border-border bg-surface p-[14px]">
+        <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
+        <p className="mt-2 text-[12px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
+      </details>
+    </section>
+  );
+}
 
 export function PacksPanel() {
   const { t, i18n } = useTranslation();
@@ -23,14 +89,13 @@ export function PacksPanel() {
   const profile = useApp((s) => s.profile);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
   const [check, setCheck] = useState<'idle' | 'checking' | 'current' | 'offline'>('idle');
-  const updateStatus = useApp((s) => s.packUpdate?.status);
+  const regionCount = pack.status === 'ready' ? pack.regions.length : 0;
 
   useEffect(() => {
     void navigator.storage?.estimate?.().then((e) => setStorage({ usage: e.usage ?? 0, quota: e.quota ?? 0 }));
-  }, [updateStatus]);
+  }, [regionCount]);
 
   if (pack.status !== 'ready') return null;
-  const m = pack.manifest;
 
   const runCheck = async () => {
     setCheck('checking');
@@ -60,35 +125,30 @@ export function PacksPanel() {
       )}
 
       <h3 className="label-caps mt-1">{t('packs.installed')}</h3>
-      <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-[14px]">
-        <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-text">{m.name}</p>
-          <p className="text-[13px] text-text-2">{t('packs.version', { date: m.version.slice(0, 10) })}</p>
+      {pack.regions.map(({ manifest: m }) => (
+        <div key={m.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-[14px]" data-testid={`installed-${m.id}`}>
+          <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-text">{m.name}</p>
+            <p className="text-[13px] text-text-2">{t('packs.version', { date: m.version.slice(0, 10) })} · {formatBytes(packSize(m))}</p>
+          </div>
+          <button type="button" aria-label={t('packs.deleteState', { region: m.name })}
+            onClick={() => window.confirm(t('packs.deleteConfirm', { region: m.name })) && void deletePack(m.id)}
+            className="grid h-11 w-11 place-items-center rounded-[12px] border border-danger-soft-border bg-danger-soft text-danger-soft-text">
+            <Trash2 size={18} strokeWidth={2.2} />
+          </button>
         </div>
-        <span className="text-[13px] font-semibold text-text-2">{formatBytes(packSize(m))}</span>
-      </div>
+      ))}
 
       <UpdateBars />
       {check === 'current' && <p role="status" className="text-[13px] text-success-soft-text">{t('packs.upToDate')}</p>}
       {check === 'offline' && <p role="status" className="text-[13px] text-text-muted">{t('packs.checkOffline')}</p>}
+      <button type="button" onClick={() => void runCheck()} disabled={check === 'checking'}
+        className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-border bg-surface text-[13px] font-semibold text-text-2">
+        <RefreshCw size={18} strokeWidth={2.2} aria-hidden /> {t('packs.checkUpdates')}
+      </button>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => void runCheck()} disabled={check === 'checking' || updateStatus === 'updating'}
-          className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-border bg-surface text-[13px] font-semibold text-text-2">
-          <RefreshCw size={18} strokeWidth={2.2} aria-hidden /> {t('packs.checkUpdates')}
-        </button>
-        <button type="button" onClick={() => window.confirm(t('packs.deleteConfirm', { region: m.name })) && void deletePack(m.id)}
-          className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-danger-soft-border bg-danger-soft text-[13px] font-semibold text-danger-soft-text">
-          <Trash2 size={18} strokeWidth={2.2} aria-hidden /> {t('packs.delete')}
-        </button>
-      </div>
-
-      <details className="rounded-card border border-border bg-surface p-[14px]">
-        <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('packs.addRegion')}</summary>
-        <p className="mt-2 text-[13px] text-text-muted">{t('packs.addRegionSoon')}</p>
-        <p className="mt-2 text-[12px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
-      </details>
+      <AddStates />
 
       <h3 className="label-caps mt-1">{t('packs.settings')}</h3>
       <label className="flex min-h-[52px] items-center justify-between gap-3 rounded-card border border-border bg-surface px-[14px]">

@@ -8,6 +8,7 @@ import type { LonLat } from '../routing/geo';
 import type { TravelMode } from '../routing/snap';
 import type { HelpCategory, MapPlace } from '../search/search.worker';
 import { PLACE_STYLE, placeIconImage } from './placeIcons';
+import { regionLayers, regionSource, regionSourceId } from './style';
 
 let map: MLMap | null = null;
 
@@ -123,6 +124,20 @@ export function showPlaces(places: MapPlace[], onTap: typeof onPlaceTap): void {
     })),
   };
   setData(PLACES, placesData);
+}
+
+/** Adds (or replaces) a state's tiles on the live map, under our overlays (trail, route, places). */
+export function addRegionToMap(id: string, url: string): void {
+  if (!map) return; // not created yet: MapView builds the style with the installed regions
+  removeRegionFromMap(id);
+  map.addSource(regionSourceId(id), regionSource(url));
+  for (const layer of regionLayers(id)) map.addLayer(layer, 'trail-line');
+}
+
+export function removeRegionFromMap(id: string): void {
+  if (!map?.getSource(regionSourceId(id))) return;
+  for (const layer of regionLayers(id)) if (map.getLayer(layer.id)) map.removeLayer(layer.id);
+  map.removeSource(regionSourceId(id));
 }
 
 export function showTrail(points: LonLat[]): void {

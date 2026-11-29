@@ -1,36 +1,50 @@
 /**
- * One-tap map updates. When online, the app asks the pack server for the region's latest
- * manifest; if it is newer, an "Update" bar appears. Updating downloads into a new folder
- * while the current map keeps working, verifies every checksum, switches over, and only
- * then deletes the old version (packStore.install). Nothing to delete by hand.
+ * One-tap map updates, per state. When online, the app asks the pack server for each
+ * installed state's latest manifest; newer ones get an "Update" bar. Updating downloads into a
+ * new folder while the current map keeps working, verifies every checksum, switches over, and
+ * only then deletes the old version (packStore.install). Nothing to delete by hand.
  */
-import { useApp } from '../store/appStore';
+import { type PackUpdate, useApp } from '../store/appStore';
 import { blockedByWifiOnly, catalogEntry, fetchLatestManifest, installErrorText, installPack } from './packActions';
 
-export async function checkPackUpdate(): Promise<'available' | 'current' | 'offline'> {
-  const { pack, set } = useApp.getState();
-  if (pack.status !== 'ready') return 'current';
-  const entry = catalogEntry(pack.manifest.id);
-  const latest = entry ? await fetchLatestManifest(entry) : null;
-  if (!latest) return 'offline';
-  if (latest.version > pack.manifest.version) {
-    set({ packUpdate: { status: 'available', manifest: latest } });
-    return 'available';
-  }
-  set({ packUpdate: null });
-  return 'current';
+function setUpdate(id: string, u: PackUpdate | null): void {
+  const next = { ...useApp.getState().packUpdates };
+  if (u) next[id] = u;
+  else delete next[id];
+  useApp.getState().set({ packUpdates: next });
 }
 
-export async function runPackUpdate(): Promise<void> {
-  const { pack, set } = useApp.getState();
-  const entry = pack.status === 'ready' ? catalogEntry(pack.manifest.id) : undefined;
+/** Checks every installed state. */
+export async function checkPackUpdate(): Promise<'available' | 'current' | 'offline'> {
+  const { pack } = useApp.getState();
+  if (pack.status !== 'ready') return 'current';
+  let result: 'available' | 'current' | 'offline' = 'current';
+  for (const r of pack.regions) {
+    const entry = catalogEntry(r.manifest.id);
+    const latest = entry ? await fetchLatestManifest(entry) : null;
+    if (!latest) {
+      result = result === 'available' ? result : 'offline';
+      continue;
+    }
+    if (latest.version > r.manifest.version) {
+      setUpdate(r.manifest.id, { status: 'available', manifest: latest });
+      result = 'available';
+    } else if (useApp.getState().packUpdates[r.manifest.id]?.status !== 'updating') {
+      setUpdate(r.manifest.id, null);
+    }
+  }
+  return result;
+}
+
+export async function runPackUpdate(id: string): Promise<void> {
+  const entry = catalogEntry(id);
   if (!entry) return;
-  if (blockedByWifiOnly()) return set({ packUpdate: { status: 'wifi' } });
+  if (blockedByWifiOnly()) return setUpdate(id, { status: 'wifi' });
   try {
-    set({ packUpdate: { status: 'updating', percent: 0 } });
-    await installPack(entry, (_f, percent) => set({ packUpdate: { status: 'updating', percent } }));
-    set({ packUpdate: { status: 'done' } });
+    setUpdate(id, { status: 'updating', percent: 0 });
+    await installPack(entry, (_f, percent) => setUpdate(id, { status: 'updating', percent }));
+    setUpdate(id, { status: 'done' });
   } catch (err) {
-    set({ packUpdate: { status: 'error', error: installErrorText(err) } });
+    setUpdate(id, { status: 'error', error: installErrorText(err) });
   }
 }

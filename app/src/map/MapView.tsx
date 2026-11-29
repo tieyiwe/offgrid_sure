@@ -7,23 +7,29 @@ import { AttributionControl, Map as MLMap, type MapTouchEvent, setWorkerUrl } fr
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef } from 'react';
 import { pauseFollowing } from '../nav/navigator';
-import { useApp } from '../store/appStore';
+import { type Region, useApp } from '../store/appStore';
 import { attachMap, detachMap, resize, showPosition, showTrail } from './mapController';
 import { buildStyle } from './style';
 
 interface Props {
-  tilesUrl: string;
-  bbox: [number, number, number, number];
+  /** States installed when the map is created; later ones are added via addRegionToMap. */
+  regions: Region[];
   onBearing: (deg: number) => void;
   onLongPress: (p: [number, number]) => void;
 }
 
 const LONG_PRESS_MS = 550;
 
+function unionBbox(regions: Region[]): [number, number, number, number] {
+  const b = regions.map((r) => r.manifest.bbox);
+  return [Math.min(...b.map((x) => x[0])), Math.min(...b.map((x) => x[1])), Math.max(...b.map((x) => x[2])), Math.max(...b.map((x) => x[3]))];
+}
+
 setWorkerUrl(maplibreWorkerUrl);
 
-export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
+export function MapView({ regions, onBearing, onLongPress }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const initialRegions = useRef(regions);
   const setState = useApp((s) => s.set);
   const longPressRef = useRef(onLongPress);
   longPressRef.current = onLongPress;
@@ -34,9 +40,11 @@ export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
     if (!container.current) return;
     const map = new MLMap({
       container: container.current,
-      style: buildStyle(tilesUrl, new URL(import.meta.env.BASE_URL, window.location.origin).href.replace(/\/$/, '')),
-      bounds: bbox,
-      maxBounds: [bbox[0] - 1, bbox[1] - 1, bbox[2] + 1, bbox[3] + 1],
+      style: buildStyle(
+        initialRegions.current.map((r) => ({ id: r.manifest.id, url: r.tilesKey })),
+        new URL(import.meta.env.BASE_URL, window.location.origin).href.replace(/\/$/, ''),
+      ),
+      bounds: unionBbox(initialRegions.current),
       attributionControl: false,
       dragRotate: true,
       touchPitch: false,
@@ -74,7 +82,7 @@ export function MapView({ tilesUrl, bbox, onBearing, onLongPress }: Props) {
       detachMap();
       map.remove();
     };
-  }, [tilesUrl, bbox, setState]);
+  }, [setState]);
 
   return <div ref={container} className="h-full w-full" data-testid="map" aria-label="Map" role="application" />;
 }

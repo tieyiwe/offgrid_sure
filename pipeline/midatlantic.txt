@@ -1,0 +1,5 @@
+# Mid-Atlantic launch states (OSM boundary relation ids). Names use _ for spaces.
+us-dc District_of_Columbia 162069 packs/src/us-south-latest.osm.pbf
+us-de Delaware 162110 packs/src/us-south-latest.osm.pbf
+us-va Virginia 224042 packs/src/us-south-latest.osm.pbf
+us-pa Pennsylvania 162109 packs/src/us-northeast-latest.osm.pbf

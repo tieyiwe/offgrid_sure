@@ -39,20 +39,22 @@ let boot: Promise<void> | null = null;
 async function openInstalled(): Promise<void> {
   // Phase 2 opens the first installed region; multi-region switching comes with the Phase 3 catalog.
   await packStore.cleanup().catch(() => undefined);
-  const ids = await packStore.installedIds();
-  if (!ids[0]) return useApp.getState().set({ pack: { status: 'missing' } });
-  try {
-    const p = await packStore.load(ids[0]);
-    if (!p) {
-      // The record exists but the files are gone (interrupted install, or storage cleared):
-      // forget it and offer a normal download instead of a dead end.
-      await packStore.forget(ids[0]);
-      return useApp.getState().set({ pack: { status: 'missing' } });
+  let lastError: unknown = null;
+  for (const id of await packStore.installedIds()) {
+    try {
+      const p = await packStore.load(id);
+      // Recorded but files gone (interrupted install, or storage cleared): forget it, so it
+      // can be downloaded again instead of being a dead end.
+      if (!p) await packStore.forget(id);
+      else await openPack(p);
+    } catch (err) {
+      lastError = err;
     }
-    await openPack(p);
-  } catch (err) {
-    useApp.getState().set({ pack: { status: 'openError', error: err instanceof Error ? err.message : String(err) } });
   }
+  if (useApp.getState().pack.status === 'ready') return;
+  useApp.getState().set({ pack: lastError
+    ? { status: 'openError', error: lastError instanceof Error ? lastError.message : String(lastError) }
+    : { status: 'missing' } });
 }
 
 /**
@@ -154,7 +156,7 @@ export default function App() {
     <div className="fixed inset-0 overflow-hidden bg-bg" data-layout={layout}>
       {/* Map: same tree position in every layout so it is never re-created. */}
       <div className="absolute inset-y-0 right-0" style={{ left: mapLeft }}>
-        <MapView tilesUrl={pack.tilesKey} bbox={pack.manifest.bbox} onBearing={setBearing} onLongPress={onLongPress} />
+        <MapView regions={pack.regions} onBearing={setBearing} onLongPress={onLongPress} />
         {!(navigating && !split) && (
           <div className={`absolute right-4 flex flex-col items-end gap-3 ${split ? 'safe-top top-0' : 'top-[132px]'}`}>
             {split && <StatusPill />}

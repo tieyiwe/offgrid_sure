@@ -48,7 +48,7 @@ export function RoutePanel() {
       {route.status === 'calculating' && <p role="status" className="py-3 text-center text-text-2">{t('route.calculating')}</p>}
       {route.status === 'error' && (
         <p role="alert" className="rounded-[12px] border border-danger-soft-border bg-danger-soft p-3 text-[13px] text-danger-soft-text">
-          {['no-road-near-start', 'no-road-near-end', 'no-route'].includes(route.error)
+          {['no-road-near-start', 'no-road-near-end', 'no-route', 'other-state'].includes(route.error)
             ? t(`route.error.${route.error}`)
             : t('route.error.generic', { error: route.error })}
         </p>
