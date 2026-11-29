@@ -67,6 +67,13 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(page.getByText('Maryland map updated.')).toBeVisible({ timeout: 8 * 60_000 });
   await page.unroute('**/packs/us-md/manifest.json');
 
+  // 1c. Multi-state: add Delaware from the Packs tab; Maryland keeps working.
+  await page.getByTestId('tab-packs').click();
+  await page.getByRole('button', { name: 'Download Delaware' }).click();
+  await expect(page.getByTestId('installed-us-de')).toBeVisible({ timeout: 4 * 60_000 });
+  await expect(page.getByTestId('installed-us-md')).toBeVisible();
+  await page.getByTestId('tab-map').click();
+
   // 2. Cut the network: from here on, any request that reaches the network fails.
   await context.setOffline(true);
   const networkHits: string[] = [];
@@ -125,6 +132,12 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.screenshot({ path: `${SHOTS}/navigation-phone-430x932.png` });
   await page.getByTestId('nav-end').click();
   await expect(card).toHaveCount(0);
+
+  // 6b. Search and routing in the second state (Dover, Delaware), fully offline.
+  await page.getByRole('searchbox').click();
+  await page.getByRole('searchbox').fill('dover delaware');
+  await expect(page.getByTestId('search-results')).toContainText('Dover');
+  await page.getByTestId('search-back').click();
 
   // 7. The destination is now in the recent list.
   await expect(page.getByTestId('recents')).toContainText('Johns Hopkins Hospital');

@@ -10,7 +10,7 @@ import { RoutingEngine } from '../src/routing/engine';
 import { distance, type LonLat } from '../src/routing/geo';
 import type { TravelMode } from '../src/routing/snap';
 
-const PACK = resolve(import.meta.dirname, '../../packs/us-md');
+const PACK = resolve(import.meta.dirname, '../../packs', process.env.PACK ?? 'us-md');
 const run = process.env.BENCH === '1' && existsSync(`${PACK}/route.graph`);
 
 /** Deterministic PRNG so runs are comparable. */

@@ -1,7 +1,7 @@
 /**
  * Main-thread routing: picks the installed state whose road graph covers both ends of the trip
  * (each pack includes ~5 km of its neighbours, so trips near a state line work), loads that
- * graph into the worker on demand, and keeps at most two graphs in memory.
+ * graph into the worker on demand, and caps graph memory (~200 MB) for 2-3 GB phones.
  */
 import { client } from '../lib/rpc';
 import { bboxContains } from '../pack/manifest';
@@ -11,19 +11,23 @@ import type { handlers } from './routing.worker';
 import RoutingWorker from './routing.worker?worker';
 
 const call = client<typeof handlers>(new RoutingWorker());
-const MAX_LOADED = 2;
-const loaded: string[] = []; // least recently used first
+/** Road graphs kept in memory at once (Virginia and Pennsylvania are ~170 MB each). */
+const MAX_GRAPH_BYTES = 200e6;
+const loaded: { key: string; bytes: number }[] = []; // least recently used first
 
 async function ensureGraph(region: Region): Promise<void> {
-  const i = loaded.indexOf(region.key);
+  const i = loaded.findIndex((g) => g.key === region.key);
   if (i >= 0) {
     loaded.push(...loaded.splice(i, 1));
     return;
   }
+  // Free memory first (least recently used), then load; the graph needed now always loads.
+  while (loaded.length && loaded.reduce((s, g) => s + g.bytes, 0) + region.graph.size > MAX_GRAPH_BYTES) {
+    await call('unload', loaded.shift()!.key);
+  }
   const buffer = await region.graph.arrayBuffer();
   await call('load', { key: region.key, buffer }, [buffer]);
-  loaded.push(region.key);
-  while (loaded.length > MAX_LOADED) await call('unload', loaded.shift()!);
+  loaded.push({ key: region.key, bytes: region.graph.size });
 }
 
 const area = (r: Region) => (r.manifest.bbox[2] - r.manifest.bbox[0]) * (r.manifest.bbox[3] - r.manifest.bbox[1]);
@@ -48,7 +52,7 @@ export const routing = {
 
   /** Drops a graph from memory (e.g. after its state was updated or deleted). */
   async forget(key: string): Promise<void> {
-    const i = loaded.indexOf(key);
+    const i = loaded.findIndex((g) => g.key === key);
     if (i >= 0) {
       loaded.splice(i, 1);
       await call('unload', key);
