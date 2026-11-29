@@ -155,5 +155,13 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(page.getByTestId('search-results')).toContainText('Johns Hopkins Hospital');
 
   expect(networkHits, 'no request may reach the network while offline').toEqual([]);
+
+  // 13. A second window (e.g. installed app + its browser tab) waits instead of asking to
+  //     download again, and opens by itself when the first window closes.
+  const second = await context.newPage();
+  await second.goto('/');
+  await expect(second.getByTestId('blocked-screen')).toContainText('open in another window');
+  await page.close();
+  await expect(second.getByTestId('status-pill')).toContainText('Offline ready · Maryland', { timeout: 30_000 });
   await context.close();
 });

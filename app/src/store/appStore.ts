@@ -20,6 +20,10 @@ export type PackState =
   | { status: 'missing' }
   | { status: 'installing'; file: string; percent: number }
   | { status: 'error'; error: string }
+  /** The app is already open in another tab/window (on-device storage allows one at a time). */
+  | { status: 'elsewhere' }
+  /** A map is installed but could not be opened (never shown as "download again"). */
+  | { status: 'openError'; error: string }
   | { status: 'ready'; manifest: PackManifest; tilesKey: string };
 
 export interface Destination {

@@ -11,6 +11,7 @@ import { NavCard } from './components/NavCard';
 import { PanelContent } from './components/PanelContent';
 import { SearchBar } from './components/SearchBar';
 import { StatusPill } from './components/StatusPill';
+import { BlockedScreen } from './components/BlockedScreen';
 import { SosScreen } from './components/SosScreen';
 import { useCompass } from './hooks/useCompass';
 import { useUpdates } from './hooks/useUpdates';
@@ -27,12 +28,44 @@ const RAIL = 76;
 
 /** Boot once per page, even if React runs the effect twice (StrictMode) or remounts. */
 let boot: Promise<void> | null = null;
-function bootOnce(): Promise<void> {
+
+/** Opens the installed region, or reports that none is installed. */
+async function openInstalled(): Promise<void> {
   // Phase 2 opens the first installed region; multi-region switching comes with the Phase 3 catalog.
-  boot ??= packStore
-    .installedIds()
-    .then((ids) => (ids[0] ? packStore.load(ids[0]) : null))
-    .then((p) => (p ? openPack(p) : useApp.getState().set({ pack: { status: 'missing' } })));
+  const ids = await packStore.installedIds();
+  if (!ids[0]) return useApp.getState().set({ pack: { status: 'missing' } });
+  try {
+    const p = await packStore.load(ids[0]);
+    if (!p) throw new Error('map files missing');
+    await openPack(p);
+  } catch (err) {
+    useApp.getState().set({ pack: { status: 'openError', error: err instanceof Error ? err.message : String(err) } });
+  }
+}
+
+/**
+ * On-device SQLite storage can only be open in one window at a time, and an installed app
+ * shares storage with its browser tab. Hold a lock for this window's lifetime; a second window
+ * waits (showing why) and opens by itself once the first one closes.
+ */
+function bootOnce(): Promise<void> {
+  boot ??= new Promise<void>((resolve) => {
+    if (!navigator.locks) return void openInstalled().then(resolve);
+    const hold = () => new Promise<void>(() => undefined); // never resolves: lock released when the page closes
+    void navigator.locks.request('offgridsure-instance', { ifAvailable: true }, async (lock) => {
+      if (lock) {
+        await openInstalled();
+        resolve();
+        return hold();
+      }
+      useApp.getState().set({ pack: { status: 'elsewhere' } });
+      void navigator.locks.request('offgridsure-instance', async () => {
+        await openInstalled();
+        resolve();
+        return hold();
+      });
+    });
+  });
   return boot;
 }
 
@@ -69,6 +102,14 @@ export default function App() {
 
   if (pack.status !== 'ready') {
     if (pack.status === 'checking') return <div className="h-full bg-bg" />;
+    if (pack.status === 'elsewhere' || pack.status === 'openError') {
+      return (
+        <>
+          <BlockedScreen />
+          {sosOpen && <SosScreen />}
+        </>
+      );
+    }
     return (
       <>
         <InstallScreen onInstall={(entry) => void install(entry)} />

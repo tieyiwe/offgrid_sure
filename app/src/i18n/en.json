@@ -303,5 +303,13 @@
     "packUpdating": "Updating {{region}} map… {{percent}}%",
     "packDone": "{{region}} map updated.",
     "packFailed": "Map update failed: {{error}}. Your current map still works."
+  },
+  "blocked": {
+    "elsewhereTitle": "OffgridSure is open in another window",
+    "elsewhereBody": "Your offline map can only be open in one place at a time. Close the other OffgridSure window or browser tab, and this one will open by itself.",
+    "waiting": "Waiting for the other window to close…",
+    "errorTitle": "Couldn't open your offline map",
+    "errorBody": "Your map is still saved on this device. Close other OffgridSure windows or tabs, then tap Retry.",
+    "retry": "Retry"
   }
 }

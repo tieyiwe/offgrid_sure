@@ -303,5 +303,13 @@
     "packUpdating": "Mise à jour de la carte {{region}}… {{percent}} %",
     "packDone": "Carte {{region}} mise à jour.",
     "packFailed": "Échec de la mise à jour : {{error}}. Votre carte actuelle fonctionne toujours."
+  },
+  "blocked": {
+    "elsewhereTitle": "OffgridSure est ouvert dans une autre fenêtre",
+    "elsewhereBody": "Votre carte hors ligne ne peut être ouverte qu’à un seul endroit à la fois. Fermez l’autre fenêtre ou l’onglet OffgridSure, et celle-ci s’ouvrira toute seule.",
+    "waiting": "En attente de la fermeture de l’autre fenêtre…",
+    "errorTitle": "Impossible d’ouvrir votre carte hors ligne",
+    "errorBody": "Votre carte est toujours enregistrée sur cet appareil. Fermez les autres fenêtres ou onglets OffgridSure, puis touchez Réessayer.",
+    "retry": "Réessayer"
   }
 }
