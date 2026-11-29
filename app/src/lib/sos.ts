@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next';
 import type { LonLat } from '../routing/geo';
 import { type Profile, sosContacts } from './profile';
 
-export function sosMessage(p: Profile, position: LonLat | null, t: TFunction): string {
+/** `publicOnly`: when private info is locked, the text carries only public card fields. */
+export function sosMessage(p: Profile, position: LonLat | null, t: TFunction, publicOnly = false): string {
   const parts = [t('sos.message')];
   if (position) {
     const [lon, lat] = position;
@@ -12,10 +13,9 @@ export function sosMessage(p: Profile, position: LonLat | null, t: TFunction): s
   } else {
     parts.push(t('sos.messageNoLocation'));
   }
-  if (p.name) parts.push(`${t('me.name')}: ${p.name}`);
-  if (p.bloodType) parts.push(`${t('me.bloodType')}: ${p.bloodType}`);
-  if (p.allergies) parts.push(`${t('me.allergies')}: ${p.allergies}`);
-  if (p.meetingPoint) parts.push(`${t('me.meetingPoint')}: ${p.meetingPoint}`);
+  for (const f of ['name', 'bloodType', 'allergies', 'meetingPoint'] as const) {
+    if (p[f] && (!publicOnly || p.publicFields.includes(f))) parts.push(`${t(`me.${f}`)}: ${p[f]}`);
+  }
   return parts.join('\n');
 }
 

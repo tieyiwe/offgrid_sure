@@ -207,7 +207,10 @@
     "medications": "Medications",
     "conditions": "Medical conditions",
     "meetingPoint": "Family meeting point",
-    "privacy": "All of this stays on this phone. Nothing is uploaded."
+    "privacy": "All of this stays on this phone. Nothing is uploaded.",
+    "public": "Public",
+    "publicField": "Show {{field}} without unlocking",
+    "publicHint": "Public fields can be read on the SOS screen and in your emergency QR without unlocking, so a responder can help you if you can't."
   },
   "sos": {
     "title": "Emergency",
@@ -231,7 +234,8 @@
     "close": "Close",
     "message": "SOS from OffgridSure: I need help.",
     "messageLocation": "My location: {{lat}}, {{lon}}",
-    "messageNoLocation": "My GPS location is not available."
+    "messageNoLocation": "My GPS location is not available.",
+    "willTextCount": "Texts your location to your {{count}} SOS contacts"
   },
   "installApp": {
     "title": "Install OffgridSure on your home screen",
@@ -326,5 +330,32 @@
   },
   "sheet": {
     "resize": "Resize panel"
+  },
+  "lock": {
+    "title": "Phone-lock protection",
+    "explain": "Use your fingerprint, Face ID or phone PIN to protect your contacts, home and private card fields. There's no extra password to remember.",
+    "enable": "Protect with phone lock",
+    "unavailable": "This browser can't use your phone lock. It will be available in the store app.",
+    "enableFailed": "Phone lock wasn't set up. Try again.",
+    "lockNow": "Lock now",
+    "disable": "Turn off lock",
+    "lockedTitle": "Private info is locked",
+    "lockedBody": "Contacts, home and private card fields need your fingerprint, Face ID or phone PIN.",
+    "unlock": "Unlock",
+    "failed": "Couldn't verify. Try again.",
+    "forgot": "Can't unlock?",
+    "resetConfirm": "Remove the lock? For your privacy this also deletes your contacts, home and private card fields. Public card fields stay."
+  },
+  "qr": {
+    "heading": "Emergency QR",
+    "title": "EMERGENCY INFO",
+    "contact": "Emergency contact",
+    "alt": "Emergency QR code with your public card",
+    "explain": "Any phone camera can read this with no internet and no app. It contains only your public fields.",
+    "includeContact": "Include first SOS contact",
+    "save": "Save lock-screen image",
+    "wallpaperTip": "Set the saved image as your lock-screen wallpaper so responders can see it without unlocking.",
+    "empty": "Fill in your emergency card and mark fields Public to create your QR.",
+    "footer": "Scan with any phone camera. No internet needed."
   }
 }

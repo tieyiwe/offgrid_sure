@@ -6,7 +6,7 @@
 import { Flashlight, HeartPulse, Phone, Siren, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sosContacts } from '../lib/profile';
+import { CARD_FIELDS, sosContacts } from '../lib/profile';
 import { sosLink, sosMessage } from '../lib/sos';
 import { setAlarm, setTorch } from '../lib/tools';
 import { useApp } from '../store/appStore';
@@ -65,6 +65,7 @@ function HoldButton({ onDone }: { onDone: () => void }) {
 export function SosScreen() {
   const { t } = useTranslation();
   const profile = useApp((s) => s.profile);
+  const locked = useApp((s) => !!s.profile.lock && !s.unlocked);
   const position = useApp((s) => s.position);
   const [status, setStatus] = useState<'idle' | 'opened' | 'noContacts'>('idle');
   const [torch, setTorchOn] = useState<'off' | 'on' | 'screen'>('off');
@@ -79,7 +80,7 @@ export function SosScreen() {
   }, []);
 
   const send = () => {
-    const link = sosLink(profile, sosMessage(profile, position, t));
+    const link = sosLink(profile, sosMessage(profile, position, t, locked));
     if (!link) return setStatus('noContacts');
     setStatus('opened');
     window.location.href = link;
@@ -92,8 +93,10 @@ export function SosScreen() {
     setTorchOn((await setTorch(true)) ? 'on' : 'screen'); // no LED control -> bright white screen
   };
   const close = () => useApp.getState().set({ sosOpen: false });
-  const card: [string, string][] = (['name', 'bloodType', 'allergies', 'medications', 'conditions', 'meetingPoint'] as const)
-    .map((k) => [t(`me.${k}`), profile[k]] as [string, string])
+  // Locked: only the fields the user made public (readable by responders without unlocking).
+  const card: [string, string][] = CARD_FIELDS
+    .filter((f) => !locked || profile.publicFields.includes(f))
+    .map((f) => [t(`me.${f}`), profile[f]] as [string, string])
     .filter(([, v]) => v);
 
   if (torch === 'screen') {
@@ -117,7 +120,9 @@ export function SosScreen() {
         <div className="flex flex-col items-center gap-3 py-2">
           <HoldButton onDone={send} />
           <p className="text-center text-[13px] text-text-2">
-            {contacts.length ? t('sos.willText', { names: contacts.map((c) => c.name || c.phone).join(', ') }) : t('sos.noContactsShort')}
+            {contacts.length
+              ? locked ? t('sos.willTextCount', { count: contacts.length }) : t('sos.willText', { names: contacts.map((c) => c.name || c.phone).join(', ') })
+              : t('sos.noContactsShort')}
           </p>
           {status === 'opened' && <p role="status" className="text-center text-[13px] font-semibold text-success-soft-text">{t('sos.opened')}</p>}
           {status === 'noContacts' && (

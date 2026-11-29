@@ -207,7 +207,10 @@
     "medications": "Médicaments",
     "conditions": "Problèmes de santé",
     "meetingPoint": "Point de rendez-vous familial",
-    "privacy": "Tout reste sur ce téléphone. Rien n’est envoyé."
+    "privacy": "Tout reste sur ce téléphone. Rien n’est envoyé.",
+    "public": "Public",
+    "publicField": "Afficher {{field}} sans déverrouiller",
+    "publicHint": "Les champs publics sont lisibles sur l’écran SOS et dans votre QR d’urgence sans déverrouiller, pour qu’un secouriste puisse vous aider."
   },
   "sos": {
     "title": "Urgence",
@@ -231,7 +234,8 @@
     "close": "Fermer",
     "message": "SOS depuis OffgridSure : j’ai besoin d’aide.",
     "messageLocation": "Ma position : {{lat}}, {{lon}}",
-    "messageNoLocation": "Ma position GPS n’est pas disponible."
+    "messageNoLocation": "Ma position GPS n’est pas disponible.",
+    "willTextCount": "Envoie votre position à vos {{count}} contacts SOS"
   },
   "installApp": {
     "title": "Installer OffgridSure sur l’écran d’accueil",
@@ -326,5 +330,32 @@
   },
   "sheet": {
     "resize": "Redimensionner le panneau"
+  },
+  "lock": {
+    "title": "Protection par verrouillage du téléphone",
+    "explain": "Utilisez votre empreinte, Face ID ou code du téléphone pour protéger vos contacts, votre domicile et les champs privés. Aucun mot de passe en plus à retenir.",
+    "enable": "Protéger avec le verrouillage du téléphone",
+    "unavailable": "Ce navigateur ne peut pas utiliser le verrouillage du téléphone. Ce sera disponible dans l’app des stores.",
+    "enableFailed": "Le verrouillage n’a pas été configuré. Réessayez.",
+    "lockNow": "Verrouiller",
+    "disable": "Désactiver",
+    "lockedTitle": "Infos privées verrouillées",
+    "lockedBody": "Contacts, domicile et champs privés demandent votre empreinte, Face ID ou code du téléphone.",
+    "unlock": "Déverrouiller",
+    "failed": "Vérification impossible. Réessayez.",
+    "forgot": "Impossible de déverrouiller ?",
+    "resetConfirm": "Retirer le verrouillage ? Pour votre confidentialité, cela supprime aussi vos contacts, votre domicile et les champs privés. Les champs publics restent."
+  },
+  "qr": {
+    "heading": "QR d’urgence",
+    "title": "INFOS D’URGENCE",
+    "contact": "Contact d’urgence",
+    "alt": "QR code d’urgence avec votre carte publique",
+    "explain": "N’importe quel appareil photo de téléphone le lit sans internet ni app. Il ne contient que vos champs publics.",
+    "includeContact": "Inclure le premier contact SOS",
+    "save": "Enregistrer l’image pour l’écran verrouillé",
+    "wallpaperTip": "Mettez l’image en fond d’écran verrouillé pour que les secours la voient sans déverrouiller.",
+    "empty": "Remplissez votre carte d’urgence et marquez des champs Publics pour créer votre QR.",
+    "footer": "Scannez avec l’appareil photo. Sans internet."
   }
 }

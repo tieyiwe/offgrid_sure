@@ -136,10 +136,27 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(help.locator('li').first()).toBeVisible();
 
   // 9. Me tab: an SOS contact and home; Get me home then routes and navigates.
+  // A virtual authenticator stands in for the phone's fingerprint sensor (used in 9b).
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
+  });
   await page.getByTestId('tab-me').click();
   await page.getByPlaceholder('Contact 1 name').fill('Alex');
   await page.getByPlaceholder('Phone number').first().fill('+1 410 555 0100');
   await page.getByRole('button', { name: 'Use map center' }).click();
+
+  // 9b. Emergency QR (offline, plain text) and phone-lock protection. A virtual
+  //     authenticator stands in for the fingerprint sensor.
+  await page.getByLabel('Blood type', { exact: true }).fill('O+');
+  await expect(page.getByTestId('emergency-qr').getByRole('img')).toBeVisible();
+  await page.getByTestId('lock-enable').click();
+  await page.getByTestId('lock-now').click();
+  await expect(page.getByTestId('public-card')).toContainText('O+'); // public stays readable
+  await expect(page.getByPlaceholder('Contact 1 name')).toHaveCount(0); // private is hidden
+  await page.getByTestId('unlock').click();
+  await expect(page.getByPlaceholder('Contact 1 name')).toHaveValue('Alex');
   await page.getByTestId('tab-map').click();
   await expect(page.getByTestId('get-me-home')).toHaveText(/Get me home/);
 

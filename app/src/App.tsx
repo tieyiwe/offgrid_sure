@@ -93,6 +93,16 @@ export default function App() {
   useUpdates();
   useOnline();
   useEffect(installBackHandler, []);
+  // Private info relocks when the app has been in the background for 2 minutes.
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 120_000) useApp.getState().set({ unlocked: false });
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
   const tab = useApp((s) => s.tab);
   const sosOpen = useApp((s) => s.sosOpen);
   const searchOpen = useApp((s) => s.searchOpen);

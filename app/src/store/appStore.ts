@@ -82,6 +82,8 @@ interface AppState {
   trail: Trail;
   /** Full-screen SOS + emergency card + tools. */
   sosOpen: boolean;
+  /** Private info opened with the phone lock for this session. */
+  unlocked: boolean;
   /** Phone full-screen search view (results above the keyboard). */
   searchOpen: boolean;
   /** Transient message (toast). */
@@ -115,6 +117,7 @@ export const useApp = create<AppState>((set) => ({
   profile: loadProfile(),
   trail: loadTrail(),
   sosOpen: false,
+  unlocked: false,
   searchOpen: false,
   toast: null,
   online: navigator.onLine,

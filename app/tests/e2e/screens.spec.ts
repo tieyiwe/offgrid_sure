@@ -51,10 +51,10 @@ test('landing page screenshots', async ({ baseURL }) => {
   await page.getByTestId('tab-me').click();
   await page.getByPlaceholder('Contact 1 name').fill('Jordan');
   await page.getByPlaceholder('Phone number').first().fill('4105550100');
-  await page.getByLabel('Name').fill('Sam Rivera');
-  await page.getByLabel('Blood type').fill('O+');
-  await page.getByLabel('Allergies').fill('Penicillin');
-  await page.getByLabel('Family meeting point').fill('Lincoln Elementary, front gate');
+  await page.getByLabel('Name', { exact: true }).fill('Sam Rivera');
+  await page.getByLabel('Blood type', { exact: true }).fill('O+');
+  await page.getByLabel('Allergies', { exact: true }).fill('Penicillin');
+  await page.getByLabel('Family meeting point', { exact: true }).fill('Lincoln Elementary, front gate');
   await page.getByTestId('tab-map').click();
   await page.getByTestId('open-sos').click();
   await page.screenshot({ path: `${OUT}/sos.png` });
