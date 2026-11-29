@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resumableChunks } from './resumable';
+import { gzipSync } from 'node:zlib';
+import { packFileChunks, resumableChunks } from './resumable';
 
 const DATA = Uint8Array.from({ length: 300_000 }, (_, i) => (i * 7) % 251);
 
@@ -15,6 +16,15 @@ function body(bytes: Uint8Array, dieAfter: number | null): ReadableStream<Uint8A
       ctrl.enqueue(chunk);
     },
   });
+}
+
+/** Fake server for any payload. */
+function serve(payload: Uint8Array, drops: number) {
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+    const range = (init?.headers as Record<string, string> | undefined)?.Range;
+    const start = range ? Number(/bytes=(\d+)-/.exec(range)![1]) : 0;
+    return new Response(body(payload.subarray(start), drops-- > 0 ? 40_000 : null), { status: start > 0 ? 206 : 200 });
+  }));
 }
 
 /** Fake server: drops the first `drops` connections after ~100 KB; honours Range unless told not to. */
@@ -68,5 +78,25 @@ describe('resumable downloads', () => {
     const check = expect(done).rejects.toThrow('offline');
     await vi.runAllTimersAsync();
     await check;
+  });
+
+  it('downloads the compressed copy, resumes, and yields the original bytes', async () => {
+    // Pseudo-random bytes so the compressed copy is large enough for the connection to drop mid-way.
+    const original = new Uint8Array(200_000);
+    for (let i = 0; i < original.length; i += 65_536) crypto.getRandomValues(original.subarray(i, i + 65_536));
+    const gz = new Uint8Array(gzipSync(original));
+    expect(gz.length).toBeGreaterThan(80_000);
+    serve(gz, 1);
+    let transferred = 0;
+    const parts: Uint8Array[] = [];
+    const run = (async () => {
+      const file = { name: 'search.sqlite', download: { name: 'search.sqlite.gz', encoding: 'gzip' as const } };
+      for await (const c of packFileChunks('https://cdn.example/pack/', file, (n) => (transferred += n))) parts.push(c);
+    })();
+    await vi.runAllTimersAsync();
+    await run;
+    expect(Buffer.concat(parts)).toEqual(Buffer.from(original));
+    expect(transferred).toBe(gz.length);
+    expect((fetch as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBe(2); // dropped once, resumed once
   });
 });

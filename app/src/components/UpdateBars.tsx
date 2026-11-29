@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { applyAppUpdate } from '../hooks/useUpdates';
 import { formatBytes } from '../lib/format';
 import { runPackUpdate } from '../lib/updates';
-import { packSize } from '../pack/manifest';
+import { downloadSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
 
 const bar = 'flex items-center gap-3 rounded-card border border-info-soft-border bg-info-soft p-3 text-[13px] text-info-soft-text';
@@ -27,7 +27,7 @@ export function UpdateBars() {
       {upd?.status === 'available' && (
         <div className={bar} role="status" data-testid="pack-update">
           <RefreshCw size={18} aria-hidden className="shrink-0" />
-          <p className="flex-1">{t('updates.pack', { region, date: upd.manifest.version.slice(0, 10), size: formatBytes(packSize(upd.manifest)) })}</p>
+          <p className="flex-1">{t('updates.pack', { region, date: upd.manifest.version.slice(0, 10), size: formatBytes(downloadSize(upd.manifest)) })}</p>
           <button type="button" className={btn} onClick={() => void runPackUpdate()}>{t('updates.button')}</button>
         </div>
       )}

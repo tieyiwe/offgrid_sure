@@ -5,7 +5,8 @@
  */
 import sqlite3InitModule, { type Database, type SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import { createSHA256 } from 'hash-wasm';
-import { resumableChunks } from '../pack/resumable';
+import type { PackFile } from '../pack/manifest';
+import { packFileChunks } from '../pack/resumable';
 import { type Progress, serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { distance } from '../routing/geo';
@@ -54,22 +55,22 @@ export const handlers = {
    * Streams search.sqlite from the pack server straight into SQLite's on-device storage while
    * hashing it, so the file never exists twice on the device. A checksum mismatch removes it.
    */
-  async install({ packId, url, sha256 }: { packId: string; url: string; sha256: string }, progress: Progress) {
+  async install({ packId, base, file }: { packId: string; base: string; file: PackFile }, progress: Progress) {
     const p = await getPool();
     db?.close();
     db = null;
     openKey = null;
     const hasher = await createSHA256();
     hasher.init();
-    const chunks = resumableChunks(url); // reconnects and resumes on a dropped connection
+    // Compressed when offered; reconnects and resumes on a dropped connection.
+    const chunks = packFileChunks(base, file, progress);
     await p.importDb(dbName(packId), async () => {
       const { value, done } = await chunks.next();
       if (done) return undefined;
       hasher.update(value);
-      progress(value.byteLength);
       return value;
     });
-    if (hasher.digest('hex') !== sha256) {
+    if (hasher.digest('hex') !== file.sha256) {
       p.unlink(dbName(packId));
       throw new Error('Checksum mismatch for search.sqlite');
     }

@@ -6,12 +6,16 @@ The app verifies every checksum after download and before switching to a new pac
 Usage: python3 manifest.py <pack_dir> <region_id> <region_name> <minLon,minLat,maxLon,maxLat>
 """
 import datetime
+import gzip
 import hashlib
+import shutil
 import json
 import os
 import sys
 
 PACK_FILES = ("map.pmtiles", "search.sqlite", "route.graph")
+# Served gzip-compressed when that saves at least 10% (tiles are already compressed inside).
+MIN_SAVING = 0.10
 
 
 def sha256(path: str) -> str:
@@ -27,7 +31,17 @@ def main() -> None:
     files = []
     for name in PACK_FILES:
         path = os.path.join(pack_dir, name)
-        files.append({"name": name, "size": os.path.getsize(path), "sha256": sha256(path)})
+        entry = {"name": name, "size": os.path.getsize(path), "sha256": sha256(path)}
+        gz = path + ".gz"
+        with open(path, "rb") as src, open(gz, "wb") as raw:
+            with gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=6, mtime=0) as out:
+                shutil.copyfileobj(src, out, 1 << 20)
+        if os.path.getsize(gz) <= entry["size"] * (1 - MIN_SAVING):
+            # The app downloads the .gz and unpacks it while saving; sha256 is of the unpacked file.
+            entry["download"] = {"name": name + ".gz", "size": os.path.getsize(gz), "encoding": "gzip"}
+        else:
+            os.remove(gz)
+        files.append(entry)
     manifest = {
         "formatVersion": 1,
         "id": region_id,

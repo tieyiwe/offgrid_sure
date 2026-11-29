@@ -10,9 +10,9 @@
  * version is deleted afterwards. A failed or interrupted download never touches the old pack.
  */
 import { createSHA256 } from 'hash-wasm';
-import { resumableChunks } from './resumable';
+import { packFileChunks } from './resumable';
 import { search } from '../search/searchClient';
-import type { PackManifest } from './manifest';
+import { downloadSize, type PackFile, type PackManifest, packSize } from './manifest';
 
 export interface InstalledPack {
   key: string; // "<id>@<version>"
@@ -47,17 +47,16 @@ async function writeJson(dir: FileSystemDirectoryHandle, name: string, value: un
 }
 
 /** Streams a URL into an OPFS file while hashing it. Returns the hex SHA-256. */
-async function downloadTo(url: string, dir: FileSystemDirectoryHandle, name: string,
+async function downloadTo(base: string, file: PackFile, dir: FileSystemDirectoryHandle,
   onBytes: (n: number) => void): Promise<string> {
   const hasher = await createSHA256();
   hasher.init();
-  const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
+  const out = await (await dir.getFileHandle(file.name, { create: true })).createWritable();
   try {
-    // Survives dropped connections: resumes from the last byte received (pack/resumable.ts).
-    for await (const chunk of resumableChunks(url)) {
+    // Compressed when offered, and survives dropped connections (pack/resumable.ts).
+    for await (const chunk of packFileChunks(base, file, onBytes)) {
       hasher.update(chunk);
       await out.write(chunk);
-      onBytes(chunk.byteLength);
     }
     await out.close();
   } catch (err) {
@@ -101,9 +100,9 @@ export const packStore = {
     // A fresh folder for every attempt (even the same version), so a retry can never touch the
     // map that is currently working; the old folder goes only after the new one is verified.
     const key = `${manifest.id}@${manifest.version}~${Date.now().toString(36)}`;
-    const total = manifest.files.reduce((s, f) => s + f.size, 0);
+    const total = downloadSize(manifest); // progress counts bytes transferred
     let overall = 0;
-    await ensureSpace(total);
+    await ensureSpace(packSize(manifest)); // space counts unpacked size
 
     const root = await packsDir();
     const dir = await root.getDirectoryHandle(key, { create: true });
@@ -117,10 +116,10 @@ export const packStore = {
         };
         if (f.name === 'search.sqlite') {
           // Streams straight into SQLite's storage (verified on the way), never stored twice.
-          await search.install(key, base + f.name, f.sha256, onBytes);
+          await search.install(key, base, f, onBytes);
           continue;
         }
-        const hash = await downloadTo(base + f.name, dir, f.name, onBytes);
+        const hash = await downloadTo(base, f, dir, onBytes);
         if (hash !== f.sha256) throw new Error(`Checksum mismatch for ${f.name}`);
       }
       await writeJson(dir, 'manifest.json', manifest);

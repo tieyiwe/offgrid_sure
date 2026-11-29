@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { blockedByWifiOnly, fetchLatestManifest } from '../lib/packActions';
 import { formatBytes } from '../lib/format';
 import { CATALOG, type CatalogEntry, COMING_SOON } from '../pack/config';
-import { bboxContains, type PackManifest, packSize } from '../pack/manifest';
+import { bboxContains, downloadSize, type PackManifest } from '../pack/manifest';
 import { useApp } from '../store/appStore';
 
 type Detect = 'locating' | 'inside' | 'outside' | 'unknown';
@@ -48,7 +48,7 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   }, [position, manifests]);
 
   const entry = CATALOG.find((c) => c.id === selected) ?? null;
-  const size = entry && manifests[entry.id] ? formatBytes(packSize(manifests[entry.id])) : null;
+  const size = entry && manifests[entry.id] ? formatBytes(downloadSize(manifests[entry.id])) : null;
   const busy = pack.status === 'installing';
   const showPicker = picking || detect === 'outside' || detect === 'unknown';
 
@@ -102,7 +102,7 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
                     {selected === c.id && <Check size={14} strokeWidth={3} />}
                   </span>
                   <span className="flex-1 text-[15px] font-semibold text-text">{c.name}</span>
-                  <span className="text-[13px] text-text-muted">{manifests[c.id] ? formatBytes(packSize(manifests[c.id])) : ''}</span>
+                  <span className="text-[13px] text-text-muted">{manifests[c.id] ? formatBytes(downloadSize(manifests[c.id])) : ''}</span>
                 </button>
               ))}
             </div>
