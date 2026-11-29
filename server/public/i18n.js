@@ -47,6 +47,7 @@
     q7: 'D’où viennent les données cartographiques ?', a7: 'D’OpenStreetMap, la carte libre construite par des bénévoles du monde entier. Nous n’utilisons jamais les données de Google Maps.',
     'final.title': 'Préparez-vous tant que vous avez du réseau',
     'foot.osm': 'Données cartographiques © les contributeurs d’OpenStreetMap', 'foot.privacy': 'Aucun pistage. Aucun cookie.',
+    'foot.privacyLink': 'Confidentialité', 'foot.termsLink': 'Conditions',
     'alt.nav': 'Guidage pas à pas hors ligne dans OffgridSure', 'alt.home': 'Accueil avec Rentrer chez moi, SOS et aide à proximité',
     'alt.route': 'Itinéraire vers un hôpital calculé sur le téléphone', 'alt.help': 'Liste des hôpitaux les plus proches avec boutons appeler et itinéraire',
     'alt.sos': 'Écran SOS avec carte d’urgence et outils'

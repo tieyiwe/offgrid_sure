@@ -182,7 +182,16 @@ export function PacksPanel() {
         </div>
       </div>
       <InstallAppCard />
-      <p className="text-[12px] text-text-muted">{t('map.attribution')}</p>
+      <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-[14px]" aria-label={t('about.title')}>
+        <h3 className="label-caps">{t('about.title')}</h3>
+        <p className="text-[13px] text-text-2">{t('about.disclaimer')}</p>
+        <p className="text-[13px]">
+          <a className="text-accent-text underline" href="/privacy" target="_blank" rel="noopener">{t('about.privacy')}</a>
+          {' · '}
+          <a className="text-accent-text underline" href="/terms" target="_blank" rel="noopener">{t('about.terms')}</a>
+        </p>
+        <p className="text-[12px] text-text-muted">{t('map.attribution')}</p>
+      </section>
     </section>
   );
 }

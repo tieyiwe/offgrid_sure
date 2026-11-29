@@ -367,5 +367,11 @@
     "wallpaperTip": "Mettez l’image en fond d’écran verrouillé pour que les secours la voient sans déverrouiller.",
     "empty": "Remplissez votre carte d’urgence et marquez des champs Publics pour créer votre QR.",
     "footer": "Scannez avec l’appareil photo. Sans internet."
+  },
+  "about": {
+    "title": "À propos",
+    "disclaimer": "OffgridSure n’est pas un service d’urgence. En cas d’urgence, appelez le 911 dès que possible. Les données cartographiques peuvent être incomplètes ou anciennes.",
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions d’utilisation"
   }
 }

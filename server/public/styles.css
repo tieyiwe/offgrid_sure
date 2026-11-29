@@ -154,3 +154,13 @@ details p { color: var(--text-2); margin-top: 10px; }
 .final-box h2 { margin-bottom: 18px; max-width: 20ch; }
 .foot { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
 .foot-row { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+/* Legal pages */
+.legal h1 { font-size: clamp(30px, 5vw, 42px); margin: 6px 0 10px; }
+.legal h2 { font-size: 20px; margin: 32px 0 10px; max-width: none; }
+.legal p, .legal li { color: var(--text-2); }
+.legal ul { padding-left: 22px; display: grid; gap: 8px; }
+.legal a { color: var(--accent-text); }
+.callout { margin-top: 22px; border: 1px solid #2e7d4f; background: var(--success-soft); color: #b9e8c9; border-radius: var(--radius); padding: 18px; }
+.callout-danger { border-color: #8a2a2e; background: var(--danger-soft); color: #ffc2c4; }
+.foot a { color: var(--text-2); }

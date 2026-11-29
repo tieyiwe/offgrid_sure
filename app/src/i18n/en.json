@@ -367,5 +367,11 @@
     "wallpaperTip": "Set the saved image as your lock-screen wallpaper so responders can see it without unlocking.",
     "empty": "Fill in your emergency card and mark fields Public to create your QR.",
     "footer": "Scan with any phone camera. No internet needed."
+  },
+  "about": {
+    "title": "About",
+    "disclaimer": "OffgridSure is not an emergency service. In an emergency, call 911 whenever you can. Map data can be incomplete or out of date.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use"
   }
 }
