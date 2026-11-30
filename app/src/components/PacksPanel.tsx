@@ -185,6 +185,7 @@ export function PacksPanel() {
       <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-[14px]" aria-label={t('about.title')}>
         <h3 className="label-caps">{t('about.title')}</h3>
         <p className="text-[13px] text-text-2">{t('about.disclaimer')}</p>
+        <p className="text-[13px] text-text-2">{t('about.by')}</p>
         <p className="text-[13px]">
           <a className="text-accent-text underline" href="/privacy" target="_blank" rel="noopener">{t('about.privacy')}</a>
           {' · '}
