@@ -10,7 +10,7 @@ import { formatBytes } from '../lib/format';
 import { blockedByWifiOnly, deletePack, fetchLatestManifest, installErrorText, installPack } from '../lib/packActions';
 import { checkPackUpdate } from '../lib/updates';
 import { saveProfile } from '../lib/profile';
-import { CATALOG, type CatalogEntry, COMING_SOON } from '../pack/config';
+import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
 import { downloadSize, packSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
 import { PanelHeader } from './PanelHeader';
@@ -25,7 +25,9 @@ function AddStates() {
   const [sizes, setSizes] = useState<Record<string, number | null>>({});
   const [busy, setBusy] = useState<{ id: string; percent: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const available = CATALOG.filter((c) => !installed.includes(c.id));
+  const shown = visibleEntries(available, sizes).filter((c) => matchesState(c.name, query));
   const requested = useRef(new Set<string>());
   const availableIds = available.map((c) => c.id).join(',');
 
@@ -54,7 +56,13 @@ function AddStates() {
   return (
     <section className="flex flex-col gap-2" aria-label={t('packs.addRegion')} data-testid="add-states">
       <h3 className="label-caps mt-1">{t('packs.addRegion')}</h3>
-      {available.map((c) => (
+      {available.length > 0 && (
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('install.searchStates')}
+          aria-label={t('install.searchStates')} autoComplete="off" enterKeyHint="search"
+          className="h-12 rounded-card border border-border bg-surface px-[14px] text-[16px] text-text placeholder:text-text-muted" />
+      )}
+      {available.length > 0 && shown.length === 0 && <p className="text-[13px] text-text-muted">{t('install.noStateMatch', { query })}</p>}
+      {shown.map((c) => (
         <div key={c.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-[14px]">
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-text">{c.name}</p>
@@ -75,10 +83,12 @@ function AddStates() {
       ))}
       {available.length === 0 && <p className="text-[13px] text-text-muted">{t('packs.allInstalled')}</p>}
       {error && <p role="alert" className="text-[13px] text-danger-soft-text">{error}</p>}
-      <details className="rounded-card border border-border bg-surface p-[14px]">
-        <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
-        <p className="mt-2 text-[12px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
-      </details>
+      {COMING_SOON.length > 0 && (
+        <details className="rounded-card border border-border bg-surface p-[14px]">
+          <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
+          <p className="mt-2 text-[12px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
+        </details>
+      )}
     </section>
   );
 }

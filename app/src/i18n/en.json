@@ -25,6 +25,8 @@
     "chooseOther": "Choose a different state",
     "outside": "Your location isn't covered by an available map yet. Choose a state:",
     "pickState": "Choose a state",
+    "searchStates": "Search states",
+    "noStateMatch": "No state matches “{{query}}”.",
     "comingSoon": "Coming soon ({{count}} more)",
     "sizeNote": "Download size: {{size}}. Use Wi-Fi if you can.",
     "wifiOnlyBlocked": "You're on mobile data and downloads are set to Wi-Fi only. Connect to Wi-Fi, or turn off Wi-Fi only in Packs.",

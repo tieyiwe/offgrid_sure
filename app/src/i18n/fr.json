@@ -25,6 +25,8 @@
     "chooseOther": "Choisir un autre État",
     "outside": "Votre position n’est pas encore couverte par une carte disponible. Choisissez un État :",
     "pickState": "Choisir un État",
+    "searchStates": "Rechercher un État",
+    "noStateMatch": "Aucun État ne correspond à « {{query}} ».",
     "comingSoon": "Bientôt disponibles ({{count}} de plus)",
     "sizeNote": "Taille du téléchargement : {{size}}. Utilisez le Wi-Fi si possible.",
     "wifiOnlyBlocked": "Vous êtes en données mobiles et les téléchargements sont limités au Wi-Fi. Connectez-vous au Wi-Fi ou désactivez « Wi-Fi uniquement » dans Cartes.",

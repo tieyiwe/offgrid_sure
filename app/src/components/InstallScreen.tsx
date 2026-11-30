@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blockedByWifiOnly, fetchLatestManifest } from '../lib/packActions';
 import { formatBytes } from '../lib/format';
-import { CATALOG, type CatalogEntry, COMING_SOON } from '../pack/config';
+import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
 import { bboxContains, downloadSize, type PackManifest } from '../pack/manifest';
 import { useApp } from '../store/appStore';
 
@@ -22,6 +22,7 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   const [detect, setDetect] = useState<Detect>('locating');
   const [picking, setPicking] = useState(false);
   const [wifiWarning, setWifiWarning] = useState(false);
+  const [query, setQuery] = useState('');
 
   // Sizes and coverage of the available regions.
   useEffect(() => {
@@ -51,6 +52,7 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   }, [position, manifests]);
 
   const entry = CATALOG.find((c) => c.id === selected) ?? null;
+  const shown = visibleEntries(CATALOG, manifests).filter((c) => matchesState(c.name, query));
   const size = entry && manifests[entry.id] ? formatBytes(downloadSize(manifests[entry.id])) : null;
   const busy = pack.status === 'installing';
   const showPicker = picking || detect === 'outside' || detect === 'unknown';
@@ -96,8 +98,12 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
         {showPicker && (
           <section aria-label={t('install.pickState')} className="flex flex-col gap-2" data-testid="state-picker">
             <h2 className="label-caps">{t('install.pickState')}</h2>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('install.searchStates')}
+              aria-label={t('install.searchStates')} autoComplete="off" enterKeyHint="search"
+              className="h-12 rounded-card border border-border bg-surface px-[14px] text-[16px] text-text placeholder:text-text-muted" />
+            {shown.length === 0 && <p className="text-[13px] text-text-muted">{t('install.noStateMatch', { query })}</p>}
             <div role="radiogroup" className="flex flex-col gap-2">
-              {CATALOG.map((c) => (
+              {shown.map((c) => (
                 <button key={c.id} type="button" role="radio" aria-checked={selected === c.id} onClick={() => setSelected(c.id)}
                   className={`flex min-h-[56px] items-center gap-3 rounded-card border p-[14px] text-left ${
                     selected === c.id ? 'border-accent-soft-border bg-accent-soft' : 'border-border bg-surface'}`}>
@@ -109,10 +115,12 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
                 </button>
               ))}
             </div>
-            <details className="rounded-card border border-border bg-surface p-[14px]">
-              <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
-              <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
-            </details>
+            {COMING_SOON.length > 0 && (
+              <details className="rounded-card border border-border bg-surface p-[14px]">
+                <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
+                <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{COMING_SOON.join(' · ')}</p>
+              </details>
+            )}
           </section>
         )}
 
