@@ -1,0 +1,18 @@
+// OffgridSure website + web app on Cloudflare (static assets only, no server code).
+// Build first with scripts/build-site.sh, then deploy with: npx wrangler@4 deploy --config site/wrangler.jsonc
+{
+  "name": "offgridsure-web",
+  "account_id": "37083c10541c446b92925cca8d33dce5",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "../dist-site",
+    // /privacy serves privacy.html; unknown paths get the nearest 404.html.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "offgridsure.com", "custom_domain": true },
+    { "pattern": "www.offgridsure.com", "custom_domain": true }
+  ],
+  "workers_dev": false
+}
