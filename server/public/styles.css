@@ -108,6 +108,15 @@ h1 { font-size: clamp(38px, 7vw, 64px); margin: 18px 0; max-width: 14ch; }
 .ic-warn { background: var(--accent-soft); color: var(--warning); }
 .ic-success { background: var(--success-soft); color: var(--success); }
 
+/* Why now */
+.why { background: linear-gradient(180deg, rgba(229, 72, 77, 0.06), transparent); }
+.why h2 { max-width: 26ch; }
+.why .card h3 { margin-top: 0; }
+.why-close { margin-top: 28px; font-size: clamp(17px, 2.2vw, 20px); color: var(--text-2); max-width: 60ch; }
+.why-close strong { color: var(--text); }
+.sources { margin-top: 18px; color: var(--muted); font-size: 13px; }
+.sources a { color: var(--text-2); }
+
 /* Screens gallery: swipe on phones, grid on large screens */
 .screens { background: linear-gradient(180deg, transparent, rgba(77, 163, 255, 0.05), transparent); }
 .shots { display: grid; grid-auto-flow: column; grid-auto-columns: min(240px, 66vw); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 20px; margin: 0 -16px; }
