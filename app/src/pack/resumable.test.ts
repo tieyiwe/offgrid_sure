@@ -110,4 +110,12 @@ describe('resumable downloads', () => {
     expect(out).toEqual(DATA);
     expect(bytes).toBe(DATA.length);
   });
+
+  it('stops a download that is bigger than the manifest says', async () => {
+    serve(DATA, 0);
+    const run = async () => {
+      for await (const _c of packFileChunks('https://cdn.example/p/', { name: 'route.graph', size: 1000 }, () => undefined)) void _c;
+    };
+    await expect(run()).rejects.toThrow(/larger than its manifest/);
+  });
 });

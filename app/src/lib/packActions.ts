@@ -3,7 +3,7 @@ import { addRegionToMap, removeRegionFromMap, showPlaces } from '../map/mapContr
 import { registerPmtiles } from '../map/pmtilesFile';
 import { chooseDestination } from './actions';
 import { CATALOG, type CatalogEntry } from '../pack/config';
-import type { PackManifest } from '../pack/manifest';
+import { type PackManifest, validateManifest } from '../pack/manifest';
 import { type InstalledPack, NotEnoughSpaceError, packStore } from '../pack/packStore';
 import i18n from '../i18n';
 import { formatBytes } from './format';
@@ -50,7 +50,7 @@ export function blockedByWifiOnly(): boolean {
  */
 export async function installPack(entry: CatalogEntry, onPercent?: (file: string, percent: number) => void): Promise<void> {
   void packStore.requestPersistence();
-  const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)));
+  const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id);
   await openPack(pack);
 }
 
@@ -69,7 +69,7 @@ export const catalogEntry = (id: string): CatalogEntry | undefined => CATALOG.fi
 export async function fetchLatestManifest(entry: CatalogEntry): Promise<PackManifest | null> {
   try {
     const res = await fetch(`${entry.baseUrl}manifest.json`, { cache: 'no-store' });
-    return res.ok ? ((await res.json()) as PackManifest) : null;
+    return res.ok ? validateManifest(await res.json(), entry.id) : null;
   } catch {
     return null;
   }

@@ -10,11 +10,17 @@ const SECURITY = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'interest-cohort=()',
-  'Strict-Transport-Security': 'max-age=31536000',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Frame-Options': 'DENY',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
   'Content-Security-Policy':
     "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; " +
-    `worker-src 'self' blob:; connect-src 'self' ${PACKS_ORIGIN}; frame-ancestors 'none'`,
+    `worker-src 'self' blob:; connect-src 'self' ${PACKS_ORIGIN}; object-src 'none'; base-uri 'self'; form-action 'none'; ` +
+    "frame-ancestors 'none'; upgrade-insecure-requests",
 };
+/** Longest path we bother looking up (real ones are < 100 chars). */
+const MAX_PATH = 256;
 
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -32,8 +38,15 @@ function cacheControl(key) {
 
 /** Object keys to try for a URL path, in order. */
 function candidates(path) {
-  let p = decodeURIComponent(path).replace(/^\/+/, '');
-  if (p.includes('..')) return [];
+  if (path.length > MAX_PATH) return [];
+  let p;
+  try {
+    p = decodeURIComponent(path).replace(/^\/+/, '');
+  } catch {
+    return []; // malformed %-encoding
+  }
+  // Only plain relative paths: no parent dirs, backslashes, control characters or hidden files.
+  if (/(^|\/)\.|\\|[\u0000-\u001f]/.test(p)) return [];
   if (p === '' ) return ['index.html'];
   if (p.endsWith('/')) return [p + 'index.html'];
   return /\.[a-z0-9]+$/i.test(p) ? [p] : [p + '.html', p + '/index.html'];
@@ -53,8 +66,11 @@ async function serve(env, request, key, status = 200) {
 
 export default {
   async fetch(request, env) {
-    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD', ...SECURITY } });
+    }
     const url = new URL(request.url);
+    if (url.hostname !== 'offgridsure.com' && url.hostname !== 'www.offgridsure.com') return new Response('Not found', { status: 404 });
     if (url.hostname === 'www.offgridsure.com') return Response.redirect(`https://offgridsure.com${url.pathname}${url.search}`, 301);
     if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/`, 301);
 

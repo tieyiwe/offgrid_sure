@@ -12,7 +12,7 @@
 import { createSHA256 } from 'hash-wasm';
 import { packFileChunks } from './resumable';
 import { search } from '../search/searchClient';
-import { downloadSize, type PackFile, type PackManifest, packSize } from './manifest';
+import { downloadSize, type PackFile, type PackManifest, packSize, validateManifest } from './manifest';
 
 export interface InstalledPack {
   key: string; // "<id>@<version>"
@@ -92,11 +92,11 @@ export const packStore = {
   },
 
   /** Downloads, verifies and activates a pack from `baseUrl` (folder holding manifest.json). */
-  async install(baseUrl: string, onProgress?: InstallProgress): Promise<InstalledPack> {
+  async install(baseUrl: string, onProgress?: InstallProgress, expectedId?: string): Promise<InstalledPack> {
     const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
     const manifestRes = await fetch(`${base}manifest.json`, { cache: 'no-store' });
     if (!manifestRes.ok) throw new Error(`Pack manifest not found (${manifestRes.status})`);
-    const manifest = (await manifestRes.json()) as PackManifest;
+    const manifest = validateManifest(await manifestRes.json(), expectedId);
     // A fresh folder for every attempt (even the same version), so a retry can never touch the
     // map that is currently working; the old folder goes only after the new one is verified.
     const key = `${manifest.id}@${manifest.version}~${Date.now().toString(36)}`;

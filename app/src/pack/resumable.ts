@@ -91,7 +91,23 @@ async function* concatParts(base: string, names: string[]): AsyncGenerator<Uint8
   for (const n of names) yield* resumableChunks(base + n);
 }
 
-type DownloadableFile = { name: string; parts?: string[]; download?: { name: string; encoding: 'gzip'; parts?: string[] } };
+type DownloadableFile = {
+  name: string;
+  /** Unpacked size: the stream is cut off if the server sends more (never fills the phone). */
+  size?: number;
+  parts?: string[];
+  download?: { name: string; size?: number; encoding: 'gzip'; parts?: string[] };
+};
+
+/** Passes chunks through, failing as soon as more than `limit` bytes arrive. */
+async function* capped(source: AsyncIterable<Uint8Array<ArrayBuffer>>, limit: number | undefined, what: string): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  let total = 0;
+  for await (const chunk of source) {
+    total += chunk.byteLength;
+    if (limit !== undefined && total > limit) throw new Error(`${what} is larger than its manifest says`);
+    yield chunk;
+  }
+}
 
 /**
  * The file's chunks, from its compressed copy when the manifest offers one, joining split parts
@@ -99,9 +115,12 @@ type DownloadableFile = { name: string; parts?: string[]; download?: { name: str
  */
 export async function* packFileChunks(base: string, file: DownloadableFile, onBytes: (n: number) => void): AsyncGenerator<Uint8Array<ArrayBuffer>> {
   const served = file.download ?? file;
-  const source = served.parts?.length ? concatParts(base, served.parts) : resumableChunks(base + served.name);
+  const raw = served.parts?.length ? concatParts(base, served.parts) : resumableChunks(base + served.name);
+  // Both the transferred bytes and the unpacked bytes are capped at the manifest's sizes, so a
+  // bad or hostile server (or a gzip bomb) can't fill the device's storage.
+  const source = capped(raw, served.size, served.name);
   if (file.download?.encoding === 'gzip') {
-    yield* gunzipChunks(source, onBytes);
+    yield* capped(gunzipChunks(source, onBytes), file.size, file.name);
     return;
   }
   for await (const chunk of source) {
