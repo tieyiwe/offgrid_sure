@@ -1,0 +1,69 @@
+/**
+ * OffgridSure website + web app, served from the R2 bucket `offgridsure-site` (binding SITE).
+ * Only public files: no cookies, no logging, no analytics.
+ *   /            landing page          /privacy, /terms   legal pages (privacy.html, terms.html)
+ *   /app/...     the installable app   (unknown /app/ paths fall back to the app shell)
+ */
+const PACKS_ORIGIN = 'https://packs.offgridsure.com';
+
+const SECURITY = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'interest-cohort=()',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Content-Security-Policy':
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; " +
+    `worker-src 'self' blob:; connect-src 'self' ${PACKS_ORIGIN}; frame-ancestors 'none'`,
+};
+
+const TYPES = {
+  html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json',
+  svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', ico: 'image/x-icon',
+  woff2: 'font/woff2', wasm: 'application/wasm', pbf: 'application/x-protobuf', txt: 'text/plain; charset=utf-8',
+};
+
+/** The app shell and service worker must always be revalidated so updates reach phones. */
+function cacheControl(key) {
+  if (key.startsWith('app/assets/')) return 'public, max-age=31536000, immutable';
+  if (/(^|\/)(index\.html|sw\.js|manifest\.webmanifest)$/.test(key) || key.endsWith('.html')) return 'no-cache';
+  return 'public, max-age=3600';
+}
+
+/** Object keys to try for a URL path, in order. */
+function candidates(path) {
+  let p = decodeURIComponent(path).replace(/^\/+/, '');
+  if (p.includes('..')) return [];
+  if (p === '' ) return ['index.html'];
+  if (p.endsWith('/')) return [p + 'index.html'];
+  return /\.[a-z0-9]+$/i.test(p) ? [p] : [p + '.html', p + '/index.html'];
+}
+
+async function serve(env, request, key, status = 200) {
+  const obj = await env.SITE.get(key, { onlyIf: request.headers });
+  if (!obj) return null;
+  const headers = new Headers(SECURITY);
+  headers.set('Content-Type', TYPES[key.split('.').pop().toLowerCase()] ?? 'application/octet-stream');
+  headers.set('Cache-Control', cacheControl(key));
+  headers.set('ETag', obj.httpEtag);
+  // onlyIf matched (If-None-Match): R2 returns metadata without a body.
+  if (!('body' in obj) || obj.body === undefined) return new Response(null, { status: 304, headers });
+  return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+    const url = new URL(request.url);
+    if (url.hostname === 'www.offgridsure.com') return Response.redirect(`https://offgridsure.com${url.pathname}${url.search}`, 301);
+    if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/`, 301);
+
+    for (const key of candidates(url.pathname)) {
+      const res = await serve(env, request, key);
+      if (res) return res;
+    }
+    // Inside the app, unknown paths load the app shell; elsewhere, the site's 404 page.
+    if (url.pathname.startsWith('/app/')) return (await serve(env, request, 'app/index.html')) ?? new Response('Not found', { status: 404 });
+    return (await serve(env, new Request(request.url), '404.html', 404)) ?? new Response('Not found', { status: 404 });
+  },
+};
