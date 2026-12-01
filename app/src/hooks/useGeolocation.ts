@@ -1,7 +1,8 @@
 /**
  * Watches the device position (GPS needs no network) and feeds every fix to the navigator,
  * which updates the dot and, while navigating, progress and camera.
- * Phase 2 adds battery-saver polling and the Capacitor plugin on native.
+ * Emergency Prep battery saver: outside navigation, GPS runs at lower power (network/coarse
+ * fixes, accepted up to 30 s old). Navigation always gets full accuracy.
  */
 import { useEffect } from 'react';
 import { onFix } from '../nav/navigator';
@@ -26,14 +27,17 @@ export function retryLocation(): void {
 
 export function useGeolocation(): void {
   const set = useApp((s) => s.set);
+  const lowPower = useApp((s) => s.prep.active && s.prep.batterySaver && s.nav === null);
   useEffect(() => {
     if (!('geolocation' in navigator)) {
       set({ positionError: 'unavailable' });
       return;
     }
     const id = navigator.geolocation.watchPosition(onPosition, onError,
-      { enableHighAccuracy: true, maximumAge: 2_000, timeout: 30_000 },
+      lowPower
+        ? { enableHighAccuracy: false, maximumAge: 30_000, timeout: 60_000 }
+        : { enableHighAccuracy: true, maximumAge: 2_000, timeout: 30_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [set]);
+  }, [set, lowPower]);
 }

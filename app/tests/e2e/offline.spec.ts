@@ -189,6 +189,27 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.screenshot({ path: `${SHOTS}/sos-phone-430x932.png` });
   await page.getByRole('button', { name: 'Close' }).click();
 
+  // 10b. Emergency Prep Mode, offline: turning it on finds and routes the nearest hospital and
+  //      shelter from the downloaded map; home, contacts and card already count as ready.
+  await page.getByTestId('open-prep').click();
+  await expect(page.getByTestId('prep-screen')).toBeVisible();
+  await page.getByTestId('prep-toggle').click();
+  await expect(page.getByTestId('prep-toggle')).toHaveText('Turn off');
+  await expect(page.getByTestId('prep-route-hospital')).toBeVisible();
+  await expect(page.getByTestId('prep-route-home')).toBeVisible();
+  await expect(page.getByTestId('prep-check-home')).not.toContainText('Fix');
+  await expect(page.getByTestId('prep-check-routes')).not.toContainText('Fix');
+  await page.getByTestId('prep-screen').getByRole('checkbox', { name: /^Water/ }).check();
+  await page.screenshot({ path: `${SHOTS}/prep-phone-430x932.png` });
+  await page.getByTestId('prep-route-hospital').click(); // one tap: routed on the map
+  await expect(page.getByTestId('prep-screen')).toHaveCount(0);
+  await expect(page.getByTestId('route-panel')).toBeVisible();
+  await page.goBack(); // phone Back returns to Prep, then the home sheet
+  await expect(page.getByTestId('prep-screen')).toBeVisible();
+  await expect(page.getByTestId('prep-screen').getByRole('checkbox', { name: /^Water/ })).toBeChecked(); // kept on the device
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByTestId('open-prep')).toContainText('On ·');
+
   // 11. Trail and Packs tabs render.
   await page.getByTestId('tab-trail').click();
   await page.getByTestId('trail-toggle').click();

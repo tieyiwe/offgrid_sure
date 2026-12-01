@@ -6,6 +6,7 @@ import { Droplet, Home, Hospital, Pill, Tent } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getMeHome } from '../lib/actions';
 import { useApp } from '../store/appStore';
+import { PrepEntry } from './PrepEntry';
 import { InstallAppCard } from './InstallAppCard';
 import { LocationPrompt } from './LocationPrompt';
 import { Recents } from './Recents';
@@ -37,6 +38,7 @@ export function HomeSheet() {
           SOS
         </button>
       </div>
+      <PrepEntry />
       <h3 className="label-caps">{t('home.findHelp')}</h3>
       <div className="grid grid-cols-4 gap-2">
         {TILES.map(({ id, Icon, tone }) => (

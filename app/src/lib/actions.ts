@@ -44,8 +44,11 @@ export function chooseDestination(dest: Destination): void {
 
 /** Route to a place from anywhere in the app: show it on the map tab and compute the route. */
 export function goToPlace(dest: Destination, mode?: TravelMode): void {
-  useApp.getState().set({ tab: 'map' });
-  chooseDestination(dest);
+  // One state change (not "map home, then place") so phone Back returns to where the user came from.
+  useApp.getState().set({ tab: 'map', prepOpen: false, sosOpen: false, destination: dest, results: [], query: dest.name, route: { status: 'idle' }, searchOpen: false });
+  showRoute(null);
+  showDestination(dest.point);
+  flyTo(dest.point, 15);
   void computeRoute(mode);
 }
 

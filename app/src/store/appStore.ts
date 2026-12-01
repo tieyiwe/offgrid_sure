@@ -2,6 +2,7 @@
  * App state (Zustand). Kept flat and serialisable so it survives rotation / layout changes:
  * layouts re-render from this store instead of holding their own state.
  */
+import { loadPrep, type PrepState } from '../lib/prepState';
 import { create } from 'zustand';
 import type { RouteResponse, RouteError } from '../routing/engine';
 import type { LonLat } from '../routing/geo';
@@ -93,6 +94,10 @@ interface AppState {
   trail: Trail;
   /** Full-screen SOS + emergency card + tools. */
   sosOpen: boolean;
+  /** Full-screen Emergency Prep Mode (checklist, ready routes, supplies). */
+  prepOpen: boolean;
+  /** Emergency Prep Mode state (on-device only). */
+  prep: PrepState;
   /** Private info opened with the phone lock for this session. */
   unlocked: boolean;
   /** Phone full-screen search view (results above the keyboard). */
@@ -128,6 +133,8 @@ export const useApp = create<AppState>((set) => ({
   profile: loadProfile(),
   trail: loadTrail(),
   sosOpen: false,
+  prepOpen: false,
+  prep: loadPrep(),
   unlocked: false,
   searchOpen: false,
   toast: null,
