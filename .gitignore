@@ -12,3 +12,5 @@ playwright-report/
 pipeline/data/
 .venv/
 dist-site/
+data/tmp/
+pipeline/.states-all.txt
