@@ -99,4 +99,15 @@ describe('resumable downloads', () => {
     expect(transferred).toBe(gz.length);
     expect((fetch as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBe(2); // dropped once, resumed once
   });
+
+  it('joins a file served as parts, in order', async () => {
+    const parts = { 'map.pmtiles.part000': DATA.subarray(0, 120_000), 'map.pmtiles.part001': DATA.subarray(120_000) };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(body(parts[url.split('/').pop() as keyof typeof parts], null))));
+    const got: Uint8Array[] = [];
+    let bytes = 0;
+    for await (const c of packFileChunks('https://cdn.example/p/', { name: 'map.pmtiles', parts: Object.keys(parts) }, (n) => (bytes += n))) got.push(c);
+    const out = Uint8Array.from(got.flatMap((c) => Array.from(c)));
+    expect(out).toEqual(DATA);
+    expect(bytes).toBe(DATA.length);
+  });
 });

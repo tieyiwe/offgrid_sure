@@ -16,6 +16,9 @@ import sys
 PACK_FILES = ("map.pmtiles", "search.sqlite", "route.graph")
 # Served gzip-compressed when that saves at least 10% (tiles are already compressed inside).
 MIN_SAVING = 0.10
+# Cloudflare's upload limit is 300 MB per object: bigger served files are split into parts.
+SPLIT_OVER = 250_000_000
+PART_SIZE = 200_000_000
 
 
 def sha256(path: str) -> str:
@@ -24,6 +27,21 @@ def sha256(path: str) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def split(path: str) -> list:
+    """Split `path` into <name>.part000, .part001... next to it; returns the part names."""
+    names = []
+    with open(path, "rb") as src:
+        while True:
+            data = src.read(PART_SIZE)
+            if not data:
+                break
+            name = f"{os.path.basename(path)}.part{len(names):03d}"
+            with open(os.path.join(os.path.dirname(path), name), "wb") as out:
+                out.write(data)
+            names.append(name)
+    return names
 
 
 def main() -> None:
@@ -41,6 +59,9 @@ def main() -> None:
             entry["download"] = {"name": name + ".gz", "size": os.path.getsize(gz), "encoding": "gzip"}
         else:
             os.remove(gz)
+        served = entry.get("download", entry)
+        if served["size"] > SPLIT_OVER:
+            served["parts"] = split(os.path.join(pack_dir, served["name"]))
         files.append(entry)
     manifest = {
         "formatVersion": 1,

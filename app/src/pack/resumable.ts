@@ -86,14 +86,25 @@ export async function* gunzipChunks(source: AsyncIterable<Uint8Array<ArrayBuffer
   await pump;
 }
 
-/** The file's chunks, from its compressed copy when the manifest offers one. Reports transferred bytes. */
-export async function* packFileChunks(base: string, file: { name: string; download?: { name: string; encoding: 'gzip' } },
-  onBytes: (n: number) => void): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+/** Several consecutive files fetched as one stream (each part resumes on its own). */
+async function* concatParts(base: string, names: string[]): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  for (const n of names) yield* resumableChunks(base + n);
+}
+
+type DownloadableFile = { name: string; parts?: string[]; download?: { name: string; encoding: 'gzip'; parts?: string[] } };
+
+/**
+ * The file's chunks, from its compressed copy when the manifest offers one, joining split parts
+ * when the file is served in pieces. Reports transferred bytes.
+ */
+export async function* packFileChunks(base: string, file: DownloadableFile, onBytes: (n: number) => void): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  const served = file.download ?? file;
+  const source = served.parts?.length ? concatParts(base, served.parts) : resumableChunks(base + served.name);
   if (file.download?.encoding === 'gzip') {
-    yield* gunzipChunks(resumableChunks(base + file.download.name), onBytes);
+    yield* gunzipChunks(source, onBytes);
     return;
   }
-  for await (const chunk of resumableChunks(base + file.name)) {
+  for await (const chunk of source) {
     onBytes(chunk.byteLength);
     yield chunk;
   }

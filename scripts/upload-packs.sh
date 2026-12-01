@@ -38,9 +38,11 @@ for id in "${ids[@]}"; do
   python3 -c '
 import json, sys
 for f in json.load(open(sys.argv[1]))["files"]:
-    print((f.get("download") or f)["name"])' "$dir/manifest.json" |
+    served = f.get("download") or f
+    for n in served.get("parts") or [served["name"]]: print(n)' "$dir/manifest.json" |
   while read -r name; do
     case "$name" in
+      *.part[0-9][0-9][0-9]) type=application/octet-stream ;;
       *.gz) type=application/gzip ;;
       *.pmtiles) type=application/vnd.pmtiles ;;
       *) type=application/octet-stream ;;

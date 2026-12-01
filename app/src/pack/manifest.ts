@@ -6,7 +6,12 @@ export interface PackFile {
   /** SHA-256 of the unpacked file. */
   sha256: string;
   /** Compressed copy to download instead, unpacked while saving (packs built after Nov 2026). */
-  download?: { name: string; size: number; encoding: 'gzip' };
+  download?: { name: string; size: number; encoding: 'gzip'; parts?: string[] };
+  /**
+   * Files over ~250 MB are served as consecutive parts (the CDN upload limit is 300 MB). The app
+   * downloads them in order as one stream. Applies to `download` when present, else to `name`.
+   */
+  parts?: string[];
 }
 
 export interface PackManifest {
