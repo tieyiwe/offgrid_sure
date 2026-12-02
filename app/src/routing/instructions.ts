@@ -6,7 +6,8 @@ import { type RoadGraph, segmentCoords } from './graph';
 import { bearing, distance, type LonLat, slicePolyline, turnAngle } from './geo';
 import type { RouteResult } from './router';
 
-export type Maneuver = 'depart' | 'turn' | 'continue' | 'uturn' | 'arrive';
+/** `border`: crossing into another state (`region` names it) on a route joined across states. */
+export type Maneuver = 'depart' | 'turn' | 'continue' | 'uturn' | 'arrive' | 'border';
 export type Modifier = 'straight' | 'slight-left' | 'left' | 'sharp-left' | 'slight-right' | 'right' | 'sharp-right' | 'uturn';
 
 export interface RouteStep {
@@ -17,6 +18,8 @@ export interface RouteStep {
   /** Metres from this maneuver to the next one. */
   distance: number;
   location: LonLat;
+  /** State entered, for `border` steps. */
+  region?: string;
 }
 
 export interface RouteGeometry {

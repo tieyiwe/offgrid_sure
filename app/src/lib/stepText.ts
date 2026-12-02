@@ -7,6 +7,7 @@ export function stepText(step: RouteStep, t: TFunction): string {
   switch (step.maneuver) {
     case 'depart': return name ? t('route.maneuver.depart', { name }) : t('route.maneuver.departUnnamed');
     case 'arrive': return t('route.maneuver.arrive');
+    case 'border': return name ? t('route.maneuver.border', { region: step.region, name }) : t('route.maneuver.borderUnnamed', { region: step.region });
     case 'uturn': return t('route.maneuver.uturn');
     case 'continue': return t('route.maneuver.continue', { name: name || t('route.unnamedRoad') });
     default: {

@@ -86,7 +86,7 @@
       "no-road-near-end": "No road near this destination.",
       "no-route": "No route found. Try walking or another destination.",
       "generic": "Routing failed: {{error}}",
-      "other-state": "This trip leaves the states you've downloaded. Download the other state in Packs. Routes across state lines are coming in the next update."
+      "other-state": "This trip goes through a state that isn't on your phone. Download the states along the way in Maps, and the route will cross state lines on its own."
     },
     "maneuver": {
       "depart": "Head out on {{name}}",
@@ -95,7 +95,9 @@
       "continue": "Continue onto {{name}}",
       "uturn": "Make a U-turn",
       "turn": "Turn {{modifier}} onto {{name}}",
-      "turnUnnamed": "Turn {{modifier}}"
+      "turnUnnamed": "Turn {{modifier}}",
+      "border": "Entering {{region}}, continue on {{name}}",
+      "borderUnnamed": "Entering {{region}}"
     },
     "modifier": {
       "straight": "straight",

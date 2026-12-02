@@ -1,7 +1,7 @@
 /** Icon choices shared across components (Lucide stroke icons, no emoji). */
 import {
   ArrowUp, ArrowUpLeft, Zap, ArrowUpRight, Building2, CornerUpLeft, CornerUpRight, Droplet, Flag, Fuel, Hospital,
-  type LucideIcon, MapPin, Navigation, Pill, Shield, Siren, Stethoscope, Tent, Undo2, Home as HomeIcon, Signpost,
+  type LucideIcon, MapPin, Navigation, Pill, Shield, Siren, Stethoscope, Tent, Undo2, Home as HomeIcon, Signpost, Milestone,
 } from 'lucide-react';
 import type { Modifier, Maneuver } from '../routing/instructions';
 import type { RankedHit } from '../search/query';
@@ -9,6 +9,7 @@ import type { RankedHit } from '../search/query';
 export function maneuverIcon(maneuver: Maneuver, modifier: Modifier): LucideIcon {
   if (maneuver === 'depart') return Navigation;
   if (maneuver === 'arrive') return Flag;
+  if (maneuver === 'border') return Milestone;
   if (maneuver === 'uturn' || modifier === 'uturn') return Undo2;
   switch (modifier) {
     case 'slight-left': return ArrowUpLeft;

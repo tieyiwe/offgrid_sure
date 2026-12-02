@@ -137,7 +137,16 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.getByRole('searchbox').click();
   await page.getByRole('searchbox').fill('dover delaware');
   await expect(page.getByTestId('search-results')).toContainText('Dover');
-  await page.getByTestId('search-back').click();
+  // 6c. Across the state line: Baltimore (Maryland map) to Dover (Delaware map), joined offline.
+  await page.getByTestId('search-results').getByRole('button').filter({ hasText: 'Dover' }).first().click();
+  await page.getByRole('radio', { name: 'Drive' }).click();
+  await page.getByTestId('route-go').click();
+  await expect(page.getByTestId('route-summary')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('route-steps')).toContainText('Entering Delaware');
+  await page.screenshot({ path: `${SHOTS}/cross-state-route-phone.png` });
+  await page.getByTestId('tab-map').click();
+  await page.goto(page.url()); // fresh home screen for the next steps (offline: served by the service worker)
+  await expect(page.getByTestId('status-pill')).toContainText('Offline ready');
 
   // 7. The destination is now in the recent list.
   await expect(page.getByTestId('recents')).toContainText('Johns Hopkins Hospital');

@@ -86,7 +86,7 @@
       "no-road-near-end": "Aucune route près de cette destination.",
       "no-route": "Aucun itinéraire trouvé. Essayez à pied ou une autre destination.",
       "generic": "Échec du calcul : {{error}}",
-      "other-state": "Ce trajet sort des États téléchargés. Téléchargez l’autre État dans Cartes. Les itinéraires entre États arrivent dans la prochaine mise à jour."
+      "other-state": "Ce trajet traverse un État absent de votre téléphone. Téléchargez les États sur le chemin dans Cartes : l’itinéraire passera les frontières tout seul."
     },
     "maneuver": {
       "depart": "Partez sur {{name}}",
@@ -95,7 +95,9 @@
       "continue": "Continuez sur {{name}}",
       "uturn": "Faites demi-tour",
       "turn": "Tournez {{modifier}} sur {{name}}",
-      "turnUnnamed": "Tournez {{modifier}}"
+      "turnUnnamed": "Tournez {{modifier}}",
+      "border": "Entrée en {{region}}, continuez sur {{name}}",
+      "borderUnnamed": "Entrée en {{region}}"
     },
     "modifier": {
       "straight": "tout droit",
