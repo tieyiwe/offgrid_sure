@@ -1,0 +1,257 @@
+/**
+ * Paid maps: Stripe checkout, licenses and protected map downloads.
+ *
+ * Privacy: no accounts, no emails, no cookies, no logs. Card details stay on Stripe's page.
+ * What we keep, per purchase, is one small record in R2: `.licenses/<restore code>.json` =
+ * { tier, states, revoked }. (Dot-folders are never served by the website.)
+ *
+ *   POST /api/checkout  { tier }            -> { url }   Stripe Checkout page
+ *   POST /api/license   { session }         -> { token } after Stripe sends the buyer back
+ *   POST /api/restore   { code }            -> { token } on a new phone, from the restore code
+ *   POST /api/assign    { token, state }    -> { token } picks a state on a 1- or 5-map plan
+ *   POST /api/webhook   (Stripe)                         refunds/disputes revoke the license
+ *   GET  /packs/<state>/<file>                           map files; license checked when PAYMENTS=on
+ *
+ * Settings (site/wrangler.jsonc vars): PAYMENTS ("on"/"off"), PRICE_TIER1..3 (Stripe price ids).
+ * Secrets (Cloudflare dashboard, never in code): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, LICENSE_SECRET.
+ */
+
+/** Maps per plan; 'all' = every state. Keep in step with app/src/lib/billing.ts. */
+const TIERS = { 1: { name: 'One state', maps: 1 }, 2: { name: '5 states', maps: 5 }, 3: { name: 'All US states', maps: 'all' } };
+const SITE = 'https://offgridsure.com';
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
+const CODE_RE = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/;
+const STATE_RE = /^us-[a-z]{2}$/;
+const SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+
+const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
+});
+const fail = (error, status) => json({ error }, status);
+
+// ---------- helpers ----------
+
+const enc = new TextEncoder();
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+async function hmacKey(secret) {
+  return crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+function newCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
+}
+
+/** License = base64url(payload) "." base64url(HMAC). The phone reads the payload; we check the HMAC. */
+async function sign(env, payload) {
+  const body = b64url(enc.encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env.LICENSE_SECRET), enc.encode(body));
+  return `${body}.${b64url(sig)}`;
+}
+
+async function verify(env, token) {
+  if (typeof token !== 'string' || token.length > 2000) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(env.LICENSE_SECRET), fromB64url(sig), enc.encode(body));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(fromB64url(body)));
+    return CODE_RE.test(p.code) && TIERS[p.tier] ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+async function stripe(env, method, path, params) {
+  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params ? new URLSearchParams(params) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message ?? `stripe ${res.status}`);
+  return data;
+}
+
+const recordKey = (code) => `.licenses/${code}.json`;
+async function loadRecord(env, code) {
+  const obj = await env.SITE.get(recordKey(code));
+  return obj ? obj.json() : null;
+}
+const saveRecord = (env, code, rec) => env.SITE.put(recordKey(code), JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' } });
+
+/** The license for a paid purchase, creating its record on first use. */
+async function issue(env, code, tier) {
+  let rec = await loadRecord(env, code);
+  if (!rec) {
+    rec = { tier, states: [], revoked: false };
+    await saveRecord(env, code, rec);
+  }
+  if (rec.revoked) return fail('revoked', 403);
+  return json({ token: await sign(env, { code, tier: rec.tier, states: rec.states, iat: Math.floor(Date.now() / 1000) }) });
+}
+
+async function readJson(request, max = 4096) {
+  const text = await request.text();
+  if (text.length > max) throw new Error('too-large');
+  return JSON.parse(text);
+}
+
+// ---------- endpoints ----------
+
+async function checkout(env, body) {
+  const tier = Number(body.tier);
+  const price = env[`PRICE_TIER${tier}`];
+  if (!TIERS[tier] || !price) return fail('unknown-plan', 400);
+  const code = newCode();
+  const session = await stripe(env, 'POST', 'checkout/sessions', {
+    mode: 'payment',
+    'line_items[0][price]': price,
+    'line_items[0][quantity]': '1',
+    success_url: `${SITE}/app/#paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${SITE}/app/#paid=cancel`,
+    allow_promotion_codes: 'true',
+    'metadata[code]': code,
+    'metadata[tier]': String(tier),
+    'payment_intent_data[metadata][code]': code,
+    'payment_intent_data[metadata][tier]': String(tier),
+    // Shown on Stripe's receipt email: how the buyer unlocks a new phone.
+    'payment_intent_data[description]': `OffgridSure - ${TIERS[tier].name}. Restore code: ${code}`,
+  });
+  return json({ url: session.url });
+}
+
+async function license(env, body) {
+  if (!SESSION_RE.test(body.session ?? '')) return fail('bad-session', 400);
+  const s = await stripe(env, 'GET', `checkout/sessions/${body.session}`);
+  if (s.status !== 'complete' || s.payment_status !== 'paid') return fail('not-paid', 402);
+  const code = s.metadata?.code;
+  const tier = Number(s.metadata?.tier);
+  if (!CODE_RE.test(code ?? '') || !TIERS[tier]) return fail('bad-session', 400);
+  return issue(env, code, tier);
+}
+
+async function restore(env, body) {
+  const code = String(body.code ?? '').toUpperCase();
+  if (!CODE_RE.test(code)) return fail('bad-code', 400);
+  const rec = await loadRecord(env, code);
+  if (rec) return rec.revoked ? fail('revoked', 403) : issue(env, code, rec.tier);
+  // Paid but never claimed (e.g. the phone died on the way back from Stripe): ask Stripe.
+  const found = await stripe(env, 'GET', `payment_intents/search?${new URLSearchParams({ query: `metadata['code']:'${code}' AND status:'succeeded'` })}`);
+  const pi = found.data?.[0];
+  const tier = Number(pi?.metadata?.tier);
+  return pi && TIERS[tier] ? issue(env, code, tier) : fail('unknown-code', 404);
+}
+
+async function assign(env, body) {
+  const lic = await verify(env, body.token);
+  if (!lic) return fail('bad-license', 401);
+  const state = String(body.state ?? '');
+  if (!STATE_RE.test(state)) return fail('bad-state', 400);
+  const rec = await loadRecord(env, lic.code);
+  if (!rec || rec.revoked) return fail('revoked', 403);
+  const { maps } = TIERS[rec.tier];
+  if (maps !== 'all' && !rec.states.includes(state)) {
+    if (rec.states.length >= maps) return fail('plan-full', 409);
+    rec.states.push(state);
+    await saveRecord(env, lic.code, rec);
+  }
+  return issue(env, lic.code, rec.tier);
+}
+
+/** Stripe-Signature check (t=<time>,v1=<hmac of "t.body">), 5-minute tolerance. */
+async function verifyWebhook(env, payload, header) {
+  const parts = Object.fromEntries((header ?? '').split(',').map((kv) => kv.split('=')));
+  const t = Number(parts.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) return false;
+  const sig = Uint8Array.from(parts.v1.match(/../g) ?? [], (h) => parseInt(h, 16));
+  return crypto.subtle.verify('HMAC', await hmacKey(env.STRIPE_WEBHOOK_SECRET), sig, enc.encode(`${t}.${payload}`));
+}
+
+async function webhook(env, request) {
+  const payload = await request.text();
+  if (payload.length > 1_000_000 || !(await verifyWebhook(env, payload, request.headers.get('Stripe-Signature')))) {
+    return fail('bad-signature', 400);
+  }
+  const event = JSON.parse(payload);
+  const obj = event.data?.object ?? {};
+  if (event.type === 'checkout.session.completed' && obj.payment_status === 'paid') {
+    const code = obj.metadata?.code;
+    const tier = Number(obj.metadata?.tier);
+    if (CODE_RE.test(code ?? '') && TIERS[tier] && !(await loadRecord(env, code))) await saveRecord(env, code, { tier, states: [], revoked: false });
+  }
+  if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
+    // Full refund or dispute: no new downloads. Maps already on the phone keep working offline.
+    const piId = obj.payment_intent;
+    const fullyRefunded = event.type === 'charge.dispute.created' || obj.amount_refunded >= obj.amount;
+    if (piId && fullyRefunded) {
+      const pi = await stripe(env, 'GET', `payment_intents/${piId}`);
+      const code = pi.metadata?.code;
+      if (CODE_RE.test(code ?? '')) {
+        const rec = (await loadRecord(env, code)) ?? { tier: Number(pi.metadata.tier), states: [] };
+        await saveRecord(env, code, { ...rec, revoked: true });
+      }
+    }
+  }
+  return json({ received: true });
+}
+
+/** Map files from the packs bucket, with Range (resumable downloads) and the license check. */
+async function packs(env, request, path, security) {
+  const m = /^\/packs\/(us-[a-z]{2})\/([a-z0-9][a-z0-9._-]{0,80})$/.exec(path);
+  if (!m) return new Response('Not found', { status: 404, headers: security });
+  const [, state, file] = m;
+  if (file !== 'manifest.json' && env.PAYMENTS === 'on') {
+    const lic = await verify(env, (request.headers.get('Authorization') ?? '').replace(/^Bearer /, ''));
+    if (!lic) return fail('license-required', 401);
+    const rec = await loadRecord(env, lic.code);
+    if (!rec || rec.revoked) return fail('revoked', 403);
+    if (TIERS[rec.tier].maps !== 'all' && !rec.states.includes(state)) return fail('not-in-plan', 403);
+  }
+  const obj = await env.PACKS.get(`${state}/${file}`, { range: request.headers, onlyIf: request.headers });
+  if (!obj) return new Response('Not found', { status: 404, headers: security });
+  const headers = new Headers(security);
+  obj.writeHttpMetadata(headers);
+  headers.set('ETag', obj.httpEtag);
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('Cache-Control', file === 'manifest.json' ? 'no-cache' : 'private, max-age=300');
+  if (!('body' in obj) || obj.body === undefined) return new Response(null, { status: 304, headers });
+  let status = 200;
+  if (obj.range && request.headers.has('Range')) {
+    const offset = obj.range.offset ?? 0;
+    const length = obj.range.length ?? obj.size - offset;
+    headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${obj.size}`);
+    headers.set('Content-Length', String(length));
+    status = 206;
+  } else {
+    headers.set('Content-Length', String(obj.size));
+  }
+  return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
+}
+
+/** Handles /api/* and /packs/*; null for anything else. */
+export async function handleApi(request, env, url, security) {
+  if (url.pathname.startsWith('/packs/')) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: security });
+    return packs(env, request, url.pathname, security);
+  }
+  if (!url.pathname.startsWith('/api/')) return null;
+  if (request.method !== 'POST') return fail('method-not-allowed', 405);
+  const ready = env.STRIPE_SECRET_KEY && env.LICENSE_SECRET;
+  try {
+    switch (url.pathname) {
+      case '/api/webhook': return env.STRIPE_WEBHOOK_SECRET ? await webhook(env, request) : fail('not-configured', 503);
+      case '/api/checkout': return ready ? await checkout(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/license': return ready ? await license(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/restore': return ready ? await restore(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/assign': return ready ? await assign(env, await readJson(request)) : fail('not-configured', 503);
+      default: return fail('not-found', 404);
+    }
+  } catch {
+    return fail('server-error', 500); // no details: nothing about the buyer or Stripe leaks out
+  }
+}

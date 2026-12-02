@@ -6,6 +6,15 @@
  */
 
 const MAX_RETRIES = 10;
+
+/**
+ * License sent with pack downloads once paid maps are switched on (lib/billing.ts). Each
+ * JavaScript context (page, search worker) holds its own copy.
+ */
+let downloadToken: string | null = null;
+export function setDownloadToken(token: string | null): void {
+  downloadToken = token;
+}
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -19,7 +28,9 @@ export async function* resumableChunks(url: string): AsyncGenerator<Uint8Array<A
   for (;;) {
     let res: Response;
     try {
-      res = await fetch(url, { cache: 'no-store', headers: received > 0 ? { Range: `bytes=${received}-` } : {} });
+      const headers: Record<string, string> = received > 0 ? { Range: `bytes=${received}-` } : {};
+      if (downloadToken) headers.Authorization = `Bearer ${downloadToken}`;
+      res = await fetch(url, { cache: 'no-store', headers });
     } catch (err) {
       if (++failures > MAX_RETRIES) throw err;
       await wait(Math.min(30_000, 1000 * 2 ** (failures - 1)));
@@ -30,6 +41,7 @@ export async function* resumableChunks(url: string): AsyncGenerator<Uint8Array<A
         await wait(Math.min(30_000, 1000 * 2 ** (failures - 1)));
         continue;
       }
+      if (res.status === 401 || res.status === 403) throw new Error('license-required');
       throw new Error(`Download failed (${res.status}) for ${url.split('/').pop()}`);
     }
     let skip = received > 0 && res.status !== 206 ? received : 0;

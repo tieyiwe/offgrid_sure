@@ -3,6 +3,7 @@
  * Public card fields stay readable for responders; everything else can require the phone's
  * fingerprint / Face ID / PIN. Everything is saved on this device only.
  */
+import { PAYMENTS_ON, contactLimit } from '../lib/billing';
 import { Fingerprint, Home, Lock, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -150,6 +151,16 @@ export function MePanel() {
             onChange={(e) => update({ contacts: p.contacts.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)) })} />
         </div>
       ))}
+      {/* More contacts with higher plans (3 / 5 / 10). Contacts already saved are never removed. */}
+      {p.contacts.length < contactLimit() && (
+        <button type="button" data-testid="add-contact" onClick={() => update({ contacts: [...p.contacts, { name: '', phone: '' }] })}
+          className="h-11 rounded-[10px] border border-dashed border-border text-[13px] font-semibold text-accent-text">
+          {t('me.addContact', { left: contactLimit() - p.contacts.length })}
+        </button>
+      )}
+      {PAYMENTS_ON && p.contacts.length >= contactLimit() && contactLimit() < 10 && (
+        <p className="text-[12px] text-text-muted">{t('me.moreContacts')}</p>
+      )}
 
       <h3 className="label-caps mt-1">{t('me.card')}</h3>
       <p className="text-[12px] text-text-muted">{t('me.publicHint')}</p>

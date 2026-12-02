@@ -6,6 +6,7 @@ import { CATALOG, type CatalogEntry } from '../pack/config';
 import { type PackManifest, validateManifest } from '../pack/manifest';
 import { type InstalledPack, NotEnoughSpaceError, packStore } from '../pack/packStore';
 import i18n from '../i18n';
+import { canDownload, claimState, licenseToken, PAYMENTS_ON } from './billing';
 import { formatBytes } from './format';
 import { routing } from '../routing/routingClient';
 import { search } from '../search/searchClient';
@@ -50,7 +51,12 @@ export function blockedByWifiOnly(): boolean {
  */
 export async function installPack(entry: CatalogEntry, onPercent?: (file: string, percent: number) => void): Promise<void> {
   void packStore.requestPersistence();
-  const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id);
+  // Paid maps (off until launch): the plan must cover this state; a 1- or 5-map plan claims it now.
+  const allowed = canDownload(entry.id);
+  if (allowed !== 'ok') throw new Error(allowed === 'buy' ? 'license-required' : 'plan-full');
+  await claimState(entry.id);
+  const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id,
+    PAYMENTS_ON ? licenseToken() : null);
   await openPack(pack);
 }
 
@@ -59,6 +65,7 @@ export function installErrorText(err: unknown): string {
   if (err instanceof NotEnoughSpaceError) {
     return i18n.t('install.noSpace', { needed: formatBytes(err.needed), free: formatBytes(Math.max(0, err.free)) });
   }
+  if (err instanceof Error && (err.message === 'license-required' || err.message === 'plan-full')) return i18n.t(`billing.${err.message}`);
   return err instanceof Error ? err.message : String(err);
 }
 

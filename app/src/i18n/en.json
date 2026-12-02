@@ -232,7 +232,9 @@
     "privacy": "All of this stays on this phone. Nothing is uploaded.",
     "public": "Public",
     "publicField": "Show {{field}} without unlocking",
-    "publicHint": "Public fields can be read on the SOS screen and in your emergency QR without unlocking, so a responder can help you if you can't."
+    "publicHint": "Public fields can be read on the SOS screen and in your emergency QR without unlocking, so a responder can help you if you can't.",
+    "addContact": "Add another contact ({{left}} left)",
+    "moreContacts": "Want more people alerted? The 5-state plan includes 5 SOS contacts, All US states includes 10."
   },
   "sos": {
     "title": "Emergency",
@@ -481,5 +483,9 @@
     "yours_other": "Your {{count}} maps",
     "allWork": "All your maps work together offline. Tap a state to jump there.",
     "addAnother": "Add another state"
+  },
+  "billing": {
+    "license-required": "Choose a plan to download maps. SOS, Get me home and your emergency card stay free.",
+    "plan-full": "Your plan's maps are all chosen. Upgrade to a bigger plan to add more states."
   }
 }

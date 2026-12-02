@@ -5,7 +5,19 @@
   "account_id": "37083c10541c446b92925cca8d33dce5",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
-  "r2_buckets": [{ "binding": "SITE", "bucket_name": "offgridsure-site" }],
+  "r2_buckets": [
+    { "binding": "SITE", "bucket_name": "offgridsure-site" },
+    { "binding": "PACKS", "bucket_name": "offgridsure-packs" }
+  ],
+  // Paid maps (site/api.js). PAYMENTS "on" makes map downloads require a license.
+  // Secrets are set in the Cloudflare dashboard, never here: STRIPE_SECRET_KEY,
+  // STRIPE_WEBHOOK_SECRET, LICENSE_SECRET.
+  "vars": {
+    "PAYMENTS": "off",
+    "PRICE_TIER1": "",
+    "PRICE_TIER2": "",
+    "PRICE_TIER3": ""
+  },
   "routes": [
     { "pattern": "offgridsure.com", "custom_domain": true },
     { "pattern": "www.offgridsure.com", "custom_domain": true }

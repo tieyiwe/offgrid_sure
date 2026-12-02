@@ -232,7 +232,9 @@
     "privacy": "Tout reste sur ce téléphone. Rien n’est envoyé.",
     "public": "Public",
     "publicField": "Afficher {{field}} sans déverrouiller",
-    "publicHint": "Les champs publics sont lisibles sur l’écran SOS et dans votre QR d’urgence sans déverrouiller, pour qu’un secouriste puisse vous aider."
+    "publicHint": "Les champs publics sont lisibles sur l’écran SOS et dans votre QR d’urgence sans déverrouiller, pour qu’un secouriste puisse vous aider.",
+    "addContact": "Ajouter un contact ({{left}} restant(s))",
+    "moreContacts": "Prévenir plus de proches ? L’offre 5 États inclut 5 contacts SOS, Tous les États en inclut 10."
   },
   "sos": {
     "title": "Urgence",
@@ -481,5 +483,9 @@
     "yours_other": "Vos {{count}} cartes",
     "allWork": "Toutes vos cartes fonctionnent ensemble hors ligne. Touchez un État pour y aller.",
     "addAnother": "Ajouter un autre État"
+  },
+  "billing": {
+    "license-required": "Choisissez une offre pour télécharger des cartes. SOS, Rentrer chez moi et votre fiche d’urgence restent gratuits.",
+    "plan-full": "Toutes les cartes de votre offre sont choisies. Passez à une offre supérieure pour ajouter des États."
   }
 }

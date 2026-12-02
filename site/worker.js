@@ -5,7 +5,10 @@
  *   /guides, /faq, /<guide>            static content pages (<slug>.html)
  *   /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt   crawler and AI-assistant files
  *   /app/...     the installable app   (unknown /app/ paths fall back to the app shell)
+ *   /api/..., /packs/...   paid maps: Stripe checkout, licenses, map downloads (api.js)
  */
+import { handleApi } from './api.js';
+
 const PACKS_ORIGIN = 'https://packs.offgridsure.com';
 
 const SECURITY = {
@@ -68,10 +71,14 @@ async function serve(env, request, key, status = 200) {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.hostname === 'offgridsure.com') {
+      const api = await handleApi(request, env, url, SECURITY);
+      if (api) return api;
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD', ...SECURITY } });
     }
-    const url = new URL(request.url);
     if (url.hostname !== 'offgridsure.com' && url.hostname !== 'www.offgridsure.com') return new Response('Not found', { status: 404 });
     if (url.hostname === 'www.offgridsure.com') return Response.redirect(`https://offgridsure.com${url.pathname}${url.search}`, 301);
     if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/`, 301);

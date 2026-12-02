@@ -7,7 +7,7 @@
 import sqlite3InitModule, { type Database, type SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import { createSHA256 } from 'hash-wasm';
 import type { PackFile } from '../pack/manifest';
-import { packFileChunks } from '../pack/resumable';
+import { packFileChunks, setDownloadToken } from '../pack/resumable';
 import { type Progress, serve } from '../lib/rpc';
 import type { LonLat } from '../routing/geo';
 import { distance } from '../routing/geo';
@@ -122,7 +122,8 @@ export const handlers = {
    * Streams search.sqlite from the pack server straight into SQLite's on-device storage while
    * hashing it, so the file never exists twice on the device. A checksum mismatch removes it.
    */
-  async install({ packId, base, file }: { packId: string; base: string; file: PackFile }, progress: Progress) {
+  async install({ packId, base, file, token }: { packId: string; base: string; file: PackFile; token: string | null }, progress: Progress) {
+    setDownloadToken(token);
     const p = await getPool();
     const hasher = await createSHA256();
     hasher.init();

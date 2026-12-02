@@ -10,7 +10,7 @@
  * version is deleted afterwards. A failed or interrupted download never touches the old pack.
  */
 import { createSHA256 } from 'hash-wasm';
-import { packFileChunks } from './resumable';
+import { packFileChunks, setDownloadToken } from './resumable';
 import { search } from '../search/searchClient';
 import { downloadSize, type PackFile, type PackManifest, packSize, validateManifest } from './manifest';
 
@@ -92,7 +92,8 @@ export const packStore = {
   },
 
   /** Downloads, verifies and activates a pack from `baseUrl` (folder holding manifest.json). */
-  async install(baseUrl: string, onProgress?: InstallProgress, expectedId?: string): Promise<InstalledPack> {
+  async install(baseUrl: string, onProgress?: InstallProgress, expectedId?: string, token: string | null = null): Promise<InstalledPack> {
+    setDownloadToken(token);
     const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
     const manifestRes = await fetch(`${base}manifest.json`, { cache: 'no-store' });
     if (!manifestRes.ok) throw new Error(`Pack manifest not found (${manifestRes.status})`);
@@ -116,7 +117,7 @@ export const packStore = {
         };
         if (f.name === 'search.sqlite') {
           // Streams straight into SQLite's storage (verified on the way), never stored twice.
-          await search.install(key, base, f, onBytes);
+          await search.install(key, base, f, onBytes, token);
           continue;
         }
         const hash = await downloadTo(base, f, dir, onBytes);

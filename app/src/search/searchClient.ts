@@ -8,8 +8,8 @@ const call = client<typeof handlers>(new SearchWorker());
 
 export const search = {
   /** Download + verify + import; `onBytes` gets each chunk size for progress. */
-  install: (packId: string, base: string, file: PackFile, onBytes: (n: number) => void) =>
-    call('install', { packId, base, file }, [], onBytes),
+  install: (packId: string, base: string, file: PackFile, onBytes: (n: number) => void, token: string | null = null) =>
+    call('install', { packId, base, file, token }, [], onBytes),
   open: (packId: string) => call('open', packId),
   remove: (packId: string) => call('remove', packId),
   prune: (keep: string[]) => call('prune', keep),
