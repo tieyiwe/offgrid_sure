@@ -16,7 +16,7 @@
     "PAYMENTS": "off",
     "PRICE_TIER1": "",
     "PRICE_TIER2": "",
-    "PRICE_TIER3": ""
+    "PRICE_TIER3": "price_1UiN9mDT5fJ8jWMUQbm5Ou8d"
   },
   "routes": [
     { "pattern": "offgridsure.com", "custom_domain": true },
