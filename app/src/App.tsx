@@ -37,9 +37,8 @@ const RAIL = 76;
 /** Boot once per page, even if React runs the effect twice (StrictMode) or remounts. */
 let boot: Promise<void> | null = null;
 
-/** Opens the installed region, or reports that none is installed. */
+/** Opens every installed state (all show on one map, in one search), or reports that none is installed. */
 async function openInstalled(): Promise<void> {
-  // Phase 2 opens the first installed region; multi-region switching comes with the Phase 3 catalog.
   await packStore.cleanup().catch(() => undefined);
   let lastError: unknown = null;
   for (const id of await packStore.installedIds()) {

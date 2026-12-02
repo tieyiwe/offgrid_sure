@@ -8,6 +8,7 @@ import { search } from '../search/searchClient';
 import { type Destination, useApp } from '../store/appStore';
 import { addRecent } from './recents';
 import i18n from '../i18n';
+import { detectRegion } from '../pack/coverage';
 
 let searchSeq = 0;
 
@@ -20,7 +21,26 @@ export async function runSearch(text: string): Promise<void> {
     return;
   }
   const { hits, corrected, close } = await search.query(text, position ?? mapCenter);
-  if (seq === searchSeq) set({ results: hits, searchNote: corrected || close ? { corrected, close } : null }); // drop stale answers
+  if (seq !== searchSeq) return; // drop stale answers
+  const outside = missingRegion(text, hits.length === 0 || Boolean(corrected || close));
+  set({ results: hits, searchNote: corrected || close || outside ? { corrected, close, outside } : null });
+}
+
+/**
+ * The state a search names when its map isn't on the phone. A state, its abbreviation or a ZIP
+ * counts always; a big city name only when the search found nothing exact (`unsure`).
+ */
+function missingRegion(text: string, unsure: boolean): { id: string; name: string } | undefined {
+  const found = detectRegion(text);
+  if (!found || (!found.strong && !unsure)) return undefined;
+  const pack = useApp.getState().pack;
+  const installed = pack.status === 'ready' ? pack.regions.map((r) => r.manifest.id) : [];
+  return installed.includes(found.id) ? undefined : { id: found.id, name: found.name };
+}
+
+/** Opens the maps tab with the "Add a state" list filtered to `name` (empty = whole list). */
+export function goGetMap(name = ''): void {
+  useApp.getState().set({ tab: 'packs', searchOpen: false, sosOpen: false, prepOpen: false, packsQuery: name });
 }
 
 export function hitTitle(h: RankedHit): string {

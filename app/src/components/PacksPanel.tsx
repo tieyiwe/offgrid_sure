@@ -25,7 +25,14 @@ function AddStates() {
   const [sizes, setSizes] = useState<Record<string, number | null>>({});
   const [busy, setBusy] = useState<{ id: string; percent: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  // Arriving from "Get the Texas map": the list opens filtered to that state, in view.
+  const [query, setQuery] = useState(() => useApp.getState().packsQuery);
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!useApp.getState().packsQuery) return;
+    useApp.getState().set({ packsQuery: '' });
+    sectionRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, []);
   const available = CATALOG.filter((c) => !installed.includes(c.id));
   const shown = visibleEntries(available, sizes).filter((c) => matchesState(c.name, query));
   const requested = useRef(new Set<string>());
@@ -54,7 +61,7 @@ function AddStates() {
   };
 
   return (
-    <section className="flex flex-col gap-2" aria-label={t('packs.addRegion')} data-testid="add-states">
+    <section ref={sectionRef} className="flex flex-col gap-2 scroll-mt-4" aria-label={t('packs.addRegion')} data-testid="add-states">
       <h3 className="label-caps mt-1">{t('packs.addRegion')}</h3>
       {available.length > 0 && (
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('install.searchStates')}

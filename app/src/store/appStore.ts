@@ -81,7 +81,9 @@ interface AppState {
   query: string;
   results: RankedHit[];
   /** Set when results come from typo correction (`corrected`) or any-word matching (`close`). */
-  searchNote: { corrected?: string; close?: boolean } | null;
+  searchNote: { corrected?: string; close?: boolean; outside?: { id: string; name: string } } | null;
+  /** Pre-fills the "Add a state" search on the maps tab (e.g. after "Get the Texas map"). */
+  packsQuery: string;
   destination: Destination | null;
   mode: TravelMode;
   route: RouteState;
@@ -124,6 +126,7 @@ export const useApp = create<AppState>((set) => ({
   query: '',
   results: [],
   searchNote: null,
+  packsQuery: '',
   destination: null,
   mode: 'drive',
   route: { status: 'idle' },

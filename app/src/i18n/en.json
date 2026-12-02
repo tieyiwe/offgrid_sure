@@ -49,7 +49,17 @@
     "showingFor": "Showing results for “{{text}}”",
     "closeMatches": "Close matches",
     "hint": "Search addresses, places, towns or streets. Works offline.",
-    "near": "near {{place}}"
+    "near": "near {{place}}",
+    "listJoin": "{{list}} and {{last}}",
+    "notInMaps": "Your offline maps cover {{have}}. If this place is in another state, add that state's map while you have internet.",
+    "addState": "Add another state's map",
+    "outside": {
+      "title": "{{region}} isn't on your phone yet",
+      "body": "Your offline maps cover {{have}}, so this search can't reach {{region}}. Add the {{region}} map now, while you have a connection, and you'll be able to find addresses and get directions there even with no signal.",
+      "bodyNone": "Add the {{region}} map now, while you have a connection, and you'll be able to find addresses and get directions there even with no signal.",
+      "needInternet": "You're offline right now. Downloading a map needs internet, so try again once you're connected.",
+      "get": "Get the {{region}} map"
+    }
   },
   "map": {
     "compass": "Reset map to north",
@@ -464,5 +474,12 @@
       "pets": "Food, water, leash and carrier"
     },
     "suppliesSource": "Based on FEMA's Ready.gov basic emergency kit. Ticks stay on this phone only."
+  },
+  "maps": {
+    "switch": "Switch map",
+    "yours_one": "Your map",
+    "yours_other": "Your {{count}} maps",
+    "allWork": "All your maps work together offline. Tap a state to jump there.",
+    "addAnother": "Add another state"
   }
 }

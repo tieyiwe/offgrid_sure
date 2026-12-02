@@ -142,6 +142,27 @@ test('installs the pack, then searches and routes with the network disabled', as
   // 7. The destination is now in the recent list.
   await expect(page.getByTestId('recents')).toContainText('Johns Hopkins Hospital');
 
+  // 7a. Two maps on the phone: the status pill lists both; tapping one jumps the map there.
+  await page.getByTestId('status-pill').click();
+  const switcher = page.getByTestId('map-switcher');
+  await expect(switcher).toContainText('Your 2 maps');
+  await switcher.getByTestId('switch-us-de').click();
+  await expect(page.getByTestId('status-pill')).toContainText('Offline ready · Delaware', { timeout: 10_000 });
+  await page.getByTestId('status-pill').click();
+  await page.getByTestId('switch-us-md').click();
+  await expect(page.getByTestId('status-pill')).toContainText('Offline ready · Maryland', { timeout: 10_000 });
+
+  // 7a2. Searching a state that isn't downloaded explains why and offers its map.
+  await page.getByRole('searchbox').click();
+  await page.getByRole('searchbox').fill('500 Congress Ave, Austin, TX');
+  const outside = page.getByTestId('outside-maps');
+  await expect(outside).toContainText("Texas isn't on your phone yet");
+  await expect(outside).toContainText('Delaware and Maryland');
+  await outside.getByTestId('get-missing-map').click();
+  await expect(page.getByTestId('add-states').getByRole('searchbox')).toHaveValue('Texas');
+  await page.getByTestId('tab-map').click();
+  await page.getByRole('button', { name: 'Clear search' }).first().click().catch(() => undefined);
+
   // 7b. EV charging stations are on the map data, with proper names, in Help.
   await page.getByTestId('tab-help').click();
   await page.getByTestId('help-panel').getByRole('tab', { name: 'EV charging' }).click();

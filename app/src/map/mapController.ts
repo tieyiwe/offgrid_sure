@@ -163,6 +163,11 @@ function fitPadding() {
   return phone ? { top: 140, bottom: Math.round(window.innerHeight * 0.45), left: 40, right: 72 } : { top: 80, bottom: 80, left: 60, right: 80 };
 }
 
+/** Shows a whole state: used by the map switcher. */
+export function fitRegion(bbox: [number, number, number, number]): void {
+  map?.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: fitPadding(), duration: 800 });
+}
+
 export function flyTo(p: LonLat, zoom = 15): void {
   map?.flyTo({ center: p, zoom: Math.max(zoom, map.getZoom()), duration: 700 });
 }

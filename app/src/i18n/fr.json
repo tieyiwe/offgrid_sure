@@ -49,7 +49,17 @@
     "showingFor": "Résultats pour « {{text}} »",
     "closeMatches": "Résultats approchants",
     "hint": "Cherchez une adresse, un lieu, une ville ou une rue. Fonctionne hors ligne.",
-    "near": "près de {{place}}"
+    "near": "près de {{place}}",
+    "listJoin": "{{list}} et {{last}}",
+    "notInMaps": "Vos cartes hors ligne couvrent : {{have}}. Si ce lieu est dans un autre État, ajoutez sa carte tant que vous avez Internet.",
+    "addState": "Ajouter la carte d'un autre État",
+    "outside": {
+      "title": "{{region}} n'est pas encore sur votre téléphone",
+      "body": "Vos cartes hors ligne couvrent : {{have}}. Cette recherche ne peut donc pas atteindre {{region}}. Ajoutez la carte {{region}} maintenant, tant que vous avez une connexion : vous pourrez y trouver des adresses et obtenir un itinéraire même sans réseau.",
+      "bodyNone": "Ajoutez la carte {{region}} maintenant, tant que vous avez une connexion : vous pourrez y trouver des adresses et obtenir un itinéraire même sans réseau.",
+      "needInternet": "Vous êtes hors ligne. Le téléchargement d'une carte nécessite Internet : réessayez une fois connecté.",
+      "get": "Obtenir la carte {{region}}"
+    }
   },
   "map": {
     "compass": "Orienter la carte au nord",
@@ -464,5 +474,12 @@
       "pets": "Nourriture, eau, laisse et caisse de transport"
     },
     "suppliesSource": "D'après le kit d'urgence de base de Ready.gov (FEMA). Vos coches restent sur ce téléphone."
+  },
+  "maps": {
+    "switch": "Changer de carte",
+    "yours_one": "Votre carte",
+    "yours_other": "Vos {{count}} cartes",
+    "allWork": "Toutes vos cartes fonctionnent ensemble hors ligne. Touchez un État pour y aller.",
+    "addAnother": "Ajouter un autre État"
   }
 }
