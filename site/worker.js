@@ -2,6 +2,8 @@
  * OffgridSure website + web app, served from the R2 bucket `offgridsure-site` (binding SITE).
  * Only public files: no cookies, no logging, no analytics.
  *   /            landing page          /privacy, /terms   legal pages (privacy.html, terms.html)
+ *   /guides, /faq, /<guide>            static content pages (<slug>.html)
+ *   /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt   crawler and AI-assistant files
  *   /app/...     the installable app   (unknown /app/ paths fall back to the app shell)
  */
 const PACKS_ORIGIN = 'https://packs.offgridsure.com';
@@ -26,7 +28,7 @@ const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
   mjs: 'text/javascript; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json',
   svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', ico: 'image/x-icon',
-  woff2: 'font/woff2', wasm: 'application/wasm', pbf: 'application/x-protobuf', txt: 'text/plain; charset=utf-8',
+  woff2: 'font/woff2', wasm: 'application/wasm', pbf: 'application/x-protobuf', txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8',
 };
 
 /** The app shell and service worker must always be revalidated so updates reach phones. */

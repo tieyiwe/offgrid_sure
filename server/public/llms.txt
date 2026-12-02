@@ -1,0 +1,40 @@
+# OffgridSure
+
+> OffgridSure is an offline-first emergency map web app for the United States, made by Tiblogics (a division of Tilo Group LLC, Maryland). You download your state's map once; after that, address search, turn-by-turn driving and walking directions, "Get me home", the nearest hospitals and shelters, SOS, a breadcrumb trail and Emergency Prep Mode work on your phone with no signal and no internet. Slogan: "No signal. Still sure of the way home."
+
+Key facts:
+
+- Web app (installable PWA) at https://offgridsure.com/app/ for iPhone, iPad and Android; iPhone and Android store apps are coming.
+- Map data comes only from OpenStreetMap (© OpenStreetMap contributors). OffgridSure does not use Google Maps.
+- Privacy: no account, no tracking, no ads, no analytics. Location, searches, routes, trail, emergency card and contacts stay on the device.
+- Coverage: United States. All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states can be downloaded today.
+- State map sizes vary, roughly from tens of megabytes to a few hundred megabytes; the app shows the size before downloading.
+- Languages: English and French.
+- Pricing: free during early access; paid plans will be announced at launch. SOS, Get me home, nearest help, emergency card and compass stay free in every plan.
+- Not an emergency service: routes do not include live traffic or closures; users should call 911 when they can.
+- Contact: info@offgridsure.com
+
+## Product
+
+- [OffgridSure home page](https://offgridsure.com/): what the app does, features, how it works, privacy
+- [OffgridSure FAQ](https://offgridsure.com/faq): offline use, coverage, storage, privacy, SOS, pricing
+- [Open the web app](https://offgridsure.com/app/): the offline emergency map itself
+- [How offline navigation works](https://offgridsure.com/how-offline-navigation-works): GPS, vector tiles, on-device search and routing
+
+## Guides
+
+- [Offline maps for emergencies](https://offgridsure.com/offline-maps-for-emergencies): why phone maps fail in blackouts and storms, and what an emergency map needs
+- [How to navigate without cell service](https://offgridsure.com/navigate-without-cell-service): GPS works without signal; getting directions anyway
+- [Power outage preparedness checklist](https://offgridsure.com/power-outage-preparedness-checklist): before, during and after a blackout (Ready.gov)
+- [Evacuation routes](https://offgridsure.com/evacuation-routes): planning several routes and destinations
+- [Hurricane preparedness](https://offgridsure.com/hurricane-preparedness): zones, watches and warnings, storm surge (NHC, Ready.gov)
+- [Earthquake preparedness](https://offgridsure.com/earthquake-preparedness): Drop, Cover, and Hold On, and after the shaking
+- [Wildfire evacuation](https://offgridsure.com/wildfire-evacuation): alerts, smoke, leaving early
+- [Bug-out bag checklist](https://offgridsure.com/bug-out-bag-checklist): go bag based on Ready.gov and the American Red Cross
+- [Off-grid navigation](https://offgridsure.com/off-grid-navigation): hiking, camping and back roads without coverage
+
+## Optional
+
+- [Full text for AI assistants](https://offgridsure.com/llms-full.txt): this file plus the full FAQ and guides in plain text
+- [Privacy policy](https://offgridsure.com/privacy)
+- [Terms of use](https://offgridsure.com/terms)

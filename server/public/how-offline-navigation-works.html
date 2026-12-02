@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>How Offline Navigation Works (No Internet) | OffgridSure</title>
+  <meta name="description" content="A plain-English look at how offline navigation works: GPS positioning, vector map tiles, on-device address search and route calculation with no internet." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://offgridsure.com/how-offline-navigation-works" />
+  <meta name="theme-color" content="#0F1419" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="OffgridSure" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="How Offline Navigation Works (No Internet) | OffgridSure" />
+  <meta property="og:description" content="A plain-English look at how offline navigation works: GPS positioning, vector map tiles, on-device address search and route calculation with no internet." />
+  <meta property="og:url" content="https://offgridsure.com/how-offline-navigation-works" />
+  <meta property="og:image" content="https://offgridsure.com/img/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="OffgridSure: No signal. Still sure of the way home." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="How Offline Navigation Works (No Internet) | OffgridSure" />
+  <meta name="twitter:description" content="A plain-English look at how offline navigation works: GPS positioning, vector map tiles, on-device address search and route calculation with no internet." />
+  <meta name="twitter:image" content="https://offgridsure.com/img/og.png" />
+  <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://offgridsure.com/how-offline-navigation-works#article",
+   "headline": "How offline navigation works",
+   "description": "A plain-English look at how offline navigation works: GPS positioning, vector map tiles, on-device address search and route calculation with no internet.",
+   "url": "https://offgridsure.com/how-offline-navigation-works",
+   "mainEntityOfPage": "https://offgridsure.com/how-offline-navigation-works",
+   "inLanguage": "en-US",
+   "datePublished": "2026-12-02",
+   "dateModified": "2026-12-02",
+   "image": "https://offgridsure.com/img/og.png",
+   "author": {
+    "@id": "https://offgridsure.com/#org"
+   },
+   "publisher": {
+    "@id": "https://offgridsure.com/#org"
+   },
+   "about": {
+    "@id": "https://offgridsure.com/#app"
+   }
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://offgridsure.com/#org",
+   "name": "Tiblogics",
+   "url": "https://offgridsure.com/",
+   "email": "info@offgridsure.com",
+   "logo": "https://offgridsure.com/apple-touch-icon.png",
+   "parentOrganization": {
+    "@type": "Organization",
+    "name": "Tilo Group LLC",
+    "address": {
+     "@type": "PostalAddress",
+     "addressRegion": "MD",
+     "addressCountry": "US"
+    }
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "OffgridSure",
+     "item": "https://offgridsure.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://offgridsure.com/guides"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How offline navigation works",
+     "item": "https://offgridsure.com/how-offline-navigation-works"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://offgridsure.com/how-offline-navigation-works#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does OffgridSure use Google Maps?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. OffgridSure uses only OpenStreetMap data (© OpenStreetMap contributors), downloaded to your phone."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How much storage does a state map need?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It varies by state, roughly from tens of megabytes to a few hundred megabytes. The app shows the exact size before downloading."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does offline routing include traffic?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Routes are computed on your phone from the downloaded road network and do not include live traffic or closures."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/" aria-label="OffgridSure home"><img src="/icon.svg" alt="" width="32" height="32" /><span>OffgridSure</span></a>
+      <nav class="links" aria-label="Site">
+        <a href="/#features">Features</a>
+        <a href="/guides">Guides</a>
+        <a href="/faq">FAQ</a>
+      </nav>
+      <div class="top-actions"><a class="btn btn-accent btn-sm" href="/app/">Open the app</a></div>
+    </div>
+  </header>
+
+  <main id="main" class="section article">
+    <div class="wrap narrow">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">OffgridSure</a> › <a href="/guides">Guides</a> › How offline navigation works</nav>
+      <p class="eyebrow">Guide</p>
+      <h1>How offline navigation works</h1>
+      <p class="lead">Online map apps ask a server for every map image, search and route. Offline navigation keeps all three on your phone. Here is what that means, using OffgridSure as the example.</p>
+      <p class="updated">Updated December 2, 2026</p>
+      <div class="tldr"><p>Offline navigation works by storing the map, a search index and the road network on your phone, then using GPS (which needs no internet) for your position. OffgridSure downloads these for a whole state from OpenStreetMap and computes search and routes on the device.</p></div>
+
+<h2>The four pieces of navigation</h2>
+<ol>
+  <li><strong>Position.</strong> Your phone’s GPS receiver works out where you are from satellite signals. This never needed the internet.</li>
+  <li><strong>The map you see.</strong> Roads, buildings, water and labels have to be drawn on screen.</li>
+  <li><strong>Search.</strong> Turning “123 Main Street” or “hospital” into a point on the map.</li>
+  <li><strong>Routing.</strong> Finding the best path through the road network and turning it into step-by-step instructions.</li>
+</ol>
+<p>An online app fetches 2, 3 and 4 from a server. An offline app downloads the data ahead of time and does the work on the phone.</p>
+
+<h2>What OffgridSure downloads</h2>
+<p>When you download a state, OffgridSure saves a “pack” built from <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap</a> data (© OpenStreetMap contributors):</p>
+<ul>
+  <li><strong>Vector map tiles</strong> in a single file, so the map is drawn on your phone at any zoom level instead of downloaded as images.</li>
+  <li><strong>A search database</strong> of addresses, places, streets and towns, plus emergency categories such as hospitals, clinics, pharmacies, shelters, drinking water, fuel, EV charging, police and fire stations.</li>
+  <li><strong>A road graph</strong> for driving and walking, including one-way streets.</li>
+</ul>
+<p>Every file is checked after download so a broken download is never used. Sizes vary by state, from tens of megabytes to a few hundred; the app shows the size before it starts and suggests Wi-Fi.</p>
+
+<h2>What happens on your phone</h2>
+<ul>
+  <li>Search runs against the local database, so results appear with no connection.</li>
+  <li>A routing engine in the background computes the route through the downloaded road graph, then builds turn-by-turn instructions with voice guidance.</li>
+  <li>While you navigate, GPS updates your position; if you leave the route, it reroutes on the phone.</li>
+  <li>When you are back online, the app checks for newer maps. An update downloads next to the old map and replaces it only after it is verified.</li>
+</ul>
+
+<h2>Limits to know about</h2>
+<ul>
+  <li>Offline routes do not include live traffic, road closures, flooding or fire. Follow signs and officials.</li>
+  <li>Map data is as good as OpenStreetMap in your area: very detailed in most U.S. cities and towns, and improving everywhere thanks to volunteers.</li>
+  <li>Routes that cross into a state you have not downloaded need that state’s map too.</li>
+  <li>GPS can be slow or inaccurate indoors and between tall buildings.</li>
+</ul>
+<p>Next: <a href="/navigate-without-cell-service">navigating without cell service</a> and <a href="/offline-maps-for-emergencies">choosing an emergency offline map</a>.</p>
+<section class="helps" aria-labelledby="helps-title">
+  <h2 id="helps-title">How OffgridSure helps</h2>
+  <ul>
+  <li>One download per state; then the map, search, directions and the nearest-help list work offline.</li>
+  <li>Built only on OpenStreetMap data. OffgridSure does not use Google Maps.</li>
+  <li>No account and no tracking: your searches and routes are computed and kept on your phone.</li>
+</ul>
+  <a class="btn btn-accent" href="/app/">Open the web app</a>
+</section>
+<h2 id="faq">Questions people ask</h2>
+<details><summary>Does OffgridSure use Google Maps?</summary><p>No. OffgridSure uses only OpenStreetMap data (© OpenStreetMap contributors), downloaded to your phone.</p></details>
+<details><summary>How much storage does a state map need?</summary><p>It varies by state, roughly from tens of megabytes to a few hundred megabytes. The app shows the exact size before downloading.</p></details>
+<details><summary>Does offline routing include traffic?</summary><p>No. Routes are computed on your phone from the downloaded road network and do not include live traffic or closures.</p></details>
+<h2 id="related">Related guides</h2>
+<ul class="related grid"><li><a href="/offline-maps-for-emergencies">Offline maps for emergencies<span>Why phone maps fail in a crisis, and how to keep one that works.</span></a></li><li><a href="/navigate-without-cell-service">Navigate without cell service<span>GPS works with no signal. Here is how to get directions anyway.</span></a></li><li><a href="/off-grid-navigation">Off-grid navigation<span>Hiking, camping and back roads beyond cell coverage.</span></a></li><li><a href="/faq">OffgridSure FAQ<span>Straight answers on offline use, coverage, storage and privacy.</span></a></li></ul>
+<h2 id="sources">Sources</h2>
+<ul class="src"><li><a href="https://www.gps.gov/systems/gps/" rel="noopener noreferrer" target="_blank">GPS.gov: GPS overview (U.S. government)</a></li><li><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap copyright and license</a></li></ul>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <nav class="foot-guides" aria-label="Guides"><strong><a href="/guides">Guides</a></strong><a href="/offline-maps-for-emergencies">Offline maps for emergencies</a><a href="/navigate-without-cell-service">Navigate without cell service</a><a href="/how-offline-navigation-works">How offline navigation works</a><a href="/power-outage-preparedness-checklist">Power outage checklist</a><a href="/evacuation-routes">Evacuation routes</a><a href="/hurricane-preparedness">Hurricane preparedness</a><a href="/earthquake-preparedness">Earthquake preparedness</a><a href="/wildfire-evacuation">Wildfire evacuation</a><a href="/bug-out-bag-checklist">Bug-out bag checklist</a><a href="/off-grid-navigation">Off-grid navigation</a><a href="/faq">OffgridSure FAQ</a></nav>
+      <p>© 2026 Tilo Group LLC · OffgridSure is a product of Tiblogics, a division of Tilo Group LLC</p>
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">OpenStreetMap contributors</a></p>
+      <p>No tracking. No cookies.</p>
+      <p><a href="mailto:info@offgridsure.com">info@offgridsure.com</a></p>
+      <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+    </div>
+  </footer>
+</body>
+</html>

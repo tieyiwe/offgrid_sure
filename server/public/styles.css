@@ -194,3 +194,35 @@ details p { color: var(--text-2); margin-top: 10px; }
 .callout { margin-top: 22px; border: 1px solid #2e7d4f; background: var(--success-soft); color: #b9e8c9; border-radius: var(--radius); padding: 18px; }
 .callout-danger { border-color: #8a2a2e; background: var(--danger-soft); color: #ffc2c4; }
 .foot a { color: var(--text-2); }
+
+/* Guides and content pages (static, no scripts) */
+.crumbs { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+.crumbs a { color: var(--text-2); }
+.article h1 { font-size: clamp(32px, 5.4vw, 48px); margin: 6px 0 14px; max-width: 22ch; }
+.article h2 { font-size: clamp(22px, 3vw, 28px); margin: 44px 0 12px; max-width: none; }
+.article h3 { margin: 26px 0 8px; }
+.article p, .article li { color: var(--text-2); }
+.article p + p { margin-top: 12px; }
+.article ul, .article ol { padding-left: 22px; display: grid; gap: 8px; margin: 12px 0 0; }
+.article a { color: var(--accent-text); }
+.article .updated { color: var(--muted); font-size: 14px; margin-top: 10px; }
+.article details summary { color: var(--text); }
+.tldr { margin-top: 22px; border: 1px solid var(--accent-soft-border); background: var(--accent-soft); border-radius: var(--radius); padding: 18px 20px; }
+.tldr p { color: var(--text); }
+.helps { margin-top: 44px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 22px; }
+.helps h2 { margin-top: 0; }
+.helps .btn { margin-top: 18px; }
+.related { list-style: none; padding: 0 !important; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.related a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; }
+.related a:hover { border-color: var(--accent-soft-border); }
+.related span { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; font-size: 14px; }
+.src { font-size: 14px; }
+.foot-guides { width: 100%; display: flex; flex-wrap: wrap; gap: 6px 18px; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.foot-guides strong { color: var(--text-2); width: 100%; }
+.hub { margin-top: 28px !important; }
+.hub-more { margin-top: 28px; }
+.what { padding-bottom: 0; }
+.what h2 { margin-bottom: 16px; }
+.what-more { color: var(--text-2); margin-top: 14px; }
+.faq-more { margin-top: 22px; font-weight: 600; }
+.article .btn-accent { color: var(--on-accent); }

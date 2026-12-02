@@ -1,0 +1,822 @@
+# OffgridSure (full text)
+
+> OffgridSure is an offline-first emergency map web app for the United States, made by Tiblogics (a division of Tilo Group LLC, Maryland). You download your state's map once; after that, address search, turn-by-turn driving and walking directions, "Get me home", the nearest hospitals and shelters, SOS, a breadcrumb trail and Emergency Prep Mode work on your phone with no signal and no internet. Slogan: "No signal. Still sure of the way home."
+
+Key facts:
+
+- Web app (installable PWA) at https://offgridsure.com/app/ for iPhone, iPad and Android; iPhone and Android store apps are coming.
+- Map data comes only from OpenStreetMap (© OpenStreetMap contributors). OffgridSure does not use Google Maps.
+- Privacy: no account, no tracking, no ads, no analytics. Location, searches, routes, trail, emergency card and contacts stay on the device.
+- Coverage: United States. All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states can be downloaded today.
+- State map sizes vary, roughly from tens of megabytes to a few hundred megabytes; the app shows the size before downloading.
+- Languages: English and French.
+- Pricing: free during early access; paid plans will be announced at launch. SOS, Get me home, nearest help, emergency card and compass stay free in every plan.
+- Not an emergency service: routes do not include live traffic or closures; users should call 911 when they can.
+- Contact: info@offgridsure.com
+
+## What OffgridSure does
+
+- Offline map of your state, built from OpenStreetMap data, downloaded once over Wi-Fi.
+- Offline search for addresses, places, streets and towns.
+- Turn-by-turn driving and walking directions with voice, computed on the phone, with offline rerouting.
+- "Get me home": one tap starts directions home.
+- Nearest help: hospitals, urgent care, shelters, pharmacies, drinking water, fuel, EV charging, police and fire stations, sorted by distance, with a call button when a number is known.
+- SOS: hold for 3 seconds to prepare a text message with your GPS location and emergency card for up to 3 contacts (you press Send; some cell service is needed to send).
+- Emergency card (blood type, allergies, meeting point) with an emergency QR code and lock-screen image; flashlight, loud alarm and first-aid steps.
+- Breadcrumb trail: record your path and backtrack to where you started.
+- Emergency Prep Mode: readiness checklist, ready routes to the nearest hospital, shelter and home prepared in advance, battery saver, and a Ready.gov-based 3-day supplies checklist sized to the household.
+- Map updates: when online, the app checks for newer maps; updates download next to the old map and replace it after verification.
+
+---
+
+Source: https://offgridsure.com/faq
+
+## Frequently asked questions
+
+Straight answers about how OffgridSure works with no signal, what it covers and what it does with your data.
+
+**What is OffgridSure?**
+
+OffgridSure is an offline-first emergency map web app for the United States. You download your state’s map once; after that, address search, turn-by-turn directions, “Get me home”, the nearest hospitals and shelters, a breadcrumb trail and an SOS screen work on your phone with no signal or internet. Its slogan is “No signal. Still sure of the way home.”
+
+**Does OffgridSure work without internet or cell signal?**
+
+Yes. After you download your state, the map, address search, driving and walking directions, the nearest-help list, the breadcrumb trail, the emergency card and Emergency Prep Mode all run on your phone with no connection. Your position comes from GPS, which uses satellites, not cell towers.
+
+**Does OffgridSure work during a power outage?**
+
+Yes, as long as your phone has battery. It does not depend on cell towers or the internet once your state is downloaded. Emergency Prep Mode includes a battery saver.
+
+**Does OffgridSure use Google Maps?**
+
+No. OffgridSure uses only OpenStreetMap data (© OpenStreetMap contributors), the free map built by volunteers. It never uses Google Maps.
+
+**Which states are covered?**
+
+All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states you can download today. OffgridSure covers the United States only for now.
+
+**How much storage does a state map need?**
+
+It varies by state, roughly from tens of megabytes to a few hundred megabytes. The app shows the size before downloading and uses Wi-Fi by default.
+
+**Does OffgridSure track me?**
+
+No. There is no account, no tracking, no ads and no analytics. Your location, searches, routes, trail, emergency card and contacts stay on your device. The app only downloads public map data.
+
+**Do I need an account?**
+
+No. There is nothing to sign up for.
+
+**Is OffgridSure free?**
+
+The web app is free during early access. Paid plans will be announced at launch, and SOS, Get me home, nearest help, the emergency card and the compass stay free in every plan.
+
+**How do I install it?**
+
+Open [offgridsure.com/app](https://offgridsure.com/app/) in your phone’s browser and add it to your home screen (an installable web app, or PWA). It works on iPhone, iPad and Android. Store apps for iPhone and Android are coming.
+
+**Does the SOS feature need mobile data?**
+
+No. SOS prepares a regular text message (SMS) with your GPS location and emergency card for up to 3 contacts, and you press Send. Texts often get through when data does not, but some cell service is needed to send. You can always try calling 911.
+
+**What is Emergency Prep Mode?**
+
+A mode you switch on before a storm or outage. It shows a readiness checklist (map installed and current, home set, SOS contacts, emergency card, location, storage), prepares ready routes to the nearest hospital, shelter and home, adds a battery saver, and includes a 3-day supplies checklist based on Ready.gov.
+
+**Does it show traffic or road closures?**
+
+No. Routes are computed on your phone from OpenStreetMap data and do not include live traffic, closures, flooding or fire. Always follow road signs and emergency officials.
+
+**Is OffgridSure an emergency service?**
+
+No. Call 911 whenever you can. OffgridSure is a tool to help you find your way and find help when the network is down.
+
+**Which languages does it support?**
+
+English and French.
+
+**Who makes OffgridSure?**
+
+Tiblogics, a division of Tilo Group LLC, based in Maryland. Contact: info@offgridsure.com.
+
+---
+
+Source: https://offgridsure.com/offline-maps-for-emergencies
+
+## Offline maps for emergencies
+
+In a blackout, a hurricane or a dead zone, the map on your phone is often the first thing to stop working. Here is why, and how to keep a map that works with no signal at all.
+
+Updated December 2, 2026
+
+**OffgridSure** is an offline-first emergency map web app. You download your state’s map once; after that, address search, turn-by-turn directions, the nearest hospitals and shelters, and an SOS text work on your phone with no signal or internet.
+
+### Why phone maps stop working in an emergency
+
+Most map apps download map images, search results and directions from the internet as you use them. That works until the network fails, which is exactly what tends to happen in an emergency:
+
+- **Power outages reach cell towers.** Cell sites run on backup batteries or generators during a blackout, and in a long or widespread outage those can run out.
+- **Networks get congested.** When everyone in an area tries to call or load the news at the same time, data slows to a crawl. Ready.gov advises using text messages, which often get through when calls and data don’t.
+- **Storms and fires damage infrastructure.** Fiber lines, towers and power lines can be cut by wind, flooding, fire or an earthquake.
+- **Dead zones are everywhere.** Rural roads, mountains, parks and parking garages often have no coverage on an ordinary day.
+
+Your phone’s GPS still works in all of these cases, because it receives signals directly from satellites. What disappears is the map data, the address search and the route calculation. An offline emergency map keeps those three things on your phone.
+
+### What a good emergency map needs
+
+- **The whole area you might need, already downloaded.** Not just the few blocks you saved, but your state or region, so a detour or an evacuation does not take you off the map.
+- **Offline address search.** A map you can see but not search is of little use when you need to find a specific shelter or a relative’s address.
+- **Offline routing.** Directions must be computed on the phone, including rerouting when you miss a turn.
+- **The nearest help.** Hospitals, urgent care, shelters, pharmacies, water and fuel, listed by distance, without a connection.
+- **A way to tell people where you are.** A text message with your coordinates can get through when data cannot.
+- **Low battery use and no account.** In an emergency you do not want to log in, and you want your battery to last.
+
+### Set it up before you need it
+
+- Download the map of your state over Wi-Fi while you have a good connection.
+- Add nearby states if you live near a border or might evacuate across a state line.
+- Save your home and your family meeting place.
+- Turn on airplane mode, keep Location on, and test: search an address, route to the nearest hospital.
+- Keep a paper map of your area in your emergency kit too. Ready.gov lists local maps as part of a basic kit.
+
+For how this works under the hood, read [how offline navigation works](https://offgridsure.com/how-offline-navigation-works). If you are already without signal, see [how to navigate without cell service](https://offgridsure.com/navigate-without-cell-service).
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- Downloads a whole state at once: map, address search and road network, built from OpenStreetMap.
+- Search, turn-by-turn driving and walking directions, and rerouting all run on the phone.
+- **Get me home** starts directions home in one tap. **Find help near me** lists hospitals, shelters, pharmacies, water and fuel by distance.
+- The SOS screen prepares a text with your location for your emergency contacts, and holds your emergency card and QR code.
+- No account, no tracking, no analytics. Everything personal stays on your device.
+
+### Questions people ask
+
+**Is there a map app that works without signal?**
+
+Yes. Apps that store the map, the search index and the road network on your phone keep working with no signal. OffgridSure downloads your whole state once and then works fully offline, using your phone’s GPS for your position.
+
+**Do offline maps use mobile data?**
+
+Not after the download. Download over Wi-Fi; afterwards searching, viewing the map and getting directions use no data.
+
+**Can I use offline maps in airplane mode?**
+
+Yes, as long as Location stays on. On most phones you can turn Location back on after enabling airplane mode, which also saves battery.
+
+**Which states does OffgridSure cover?**
+
+All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states you can download today.
+
+### Sources
+
+- [Ready.gov: Build a Kit](https://www.ready.gov/kit)
+- [Ready.gov: Power Outages](https://www.ready.gov/power-outages)
+- [Ready.gov: Make a Plan](https://www.ready.gov/plan)
+- [GPS.gov: GPS overview (U.S. government)](https://www.gps.gov/systems/gps/)
+- [OpenStreetMap copyright and license](https://www.openstreetmap.org/copyright)
+
+---
+
+Source: https://offgridsure.com/navigate-without-cell-service
+
+## How to navigate without cell service
+
+No bars does not mean no GPS. Your phone can still find where you are; what it needs is a map and directions that are already stored on it.
+
+Updated December 2, 2026
+
+GPS works without cell service because it uses satellites, not cell towers. To navigate with no signal you also need the map, address search and routing stored on your phone, which is what an offline map app like OffgridSure provides.
+
+### Does GPS work without cell service?
+
+Yes. GPS is a free, U.S. government satellite system. Your phone’s GPS receiver calculates your position from satellite signals and does not need cell service or internet to do it. Without data, the first fix can take longer, especially indoors or in dense cities; going outside with a clear view of the sky helps.
+
+What usually breaks is everything around the GPS dot: map images, address search and directions are downloaded on demand by most apps. With no connection you see a blue dot on a blank grid.
+
+### If you already have no signal
+
+- **Check what is already on your phone.** Open any map app you have used recently; some keep recently viewed areas for a while. Offline map apps keep everything you downloaded.
+- **Get outside or near a window** so GPS can see the sky.
+- **Save battery.** Lower screen brightness, close other apps, and turn on airplane mode with Location left on, which stops the phone from searching for a tower.
+- **Try text instead of calls or data.** Ready.gov recommends texting during emergencies; texts often get through when calls do not. In many areas you can text 911 (“call if you can, text if you can’t”), but it is not available everywhere: check with the FCC guidance below.
+- **Move to higher ground or open areas** to look for a signal, if it is safe to do so.
+- **Use landmarks and road signs** and a paper map if you have one. Note where you came from so you can backtrack.
+
+### Before you lose signal next time
+
+- Download an offline map that includes address search and routing for your whole state, not just map tiles. See [offline maps for emergencies](https://offgridsure.com/offline-maps-for-emergencies).
+- Test it in airplane mode at home.
+- Save your home and a family meeting place, and add emergency contacts.
+- Keep a charged power bank and a car charger.
+- Keep a paper road map in your car and your [go bag](https://offgridsure.com/bug-out-bag-checklist).
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- After a one-time state download, OffgridSure searches addresses and computes driving or walking directions on your phone with no signal.
+- Voice turn-by-turn guidance and automatic offline rerouting if you leave the route.
+- A breadcrumb trail records your path so you can backtrack to where you started.
+- The SOS screen prepares a text with your GPS location for up to 3 contacts. You press Send; it needs some cell service to go out.
+
+### Questions people ask
+
+**Does GPS work in airplane mode?**
+
+On most phones, yes, if you turn Location back on after enabling airplane mode. GPS only receives satellite signals, so it does not need the cellular radio.
+
+**Can I get directions with no internet?**
+
+Only if the app has the map and road network stored on the phone and computes routes locally. OffgridSure does this for every state you have downloaded.
+
+**How do I share my location with no data?**
+
+A text message (SMS) with your coordinates can go through when data cannot, as long as there is at least some cell service. OffgridSure’s SOS prepares such a text for your emergency contacts.
+
+**Can I text 911?**
+
+In many U.S. areas, yes. Text-to-911 is not available everywhere, so call if you can and text if you can’t. The FCC keeps details on availability.
+
+### Sources
+
+- [GPS.gov: GPS overview (U.S. government)](https://www.gps.gov/systems/gps/)
+- [Ready.gov: Make a Plan](https://www.ready.gov/plan)
+- [FCC: What you need to know about text-to-911](https://www.fcc.gov/consumers/guides/what-you-need-know-about-text-911)
+- [Ready.gov: Build a Kit](https://www.ready.gov/kit)
+
+---
+
+Source: https://offgridsure.com/how-offline-navigation-works
+
+## How offline navigation works
+
+Online map apps ask a server for every map image, search and route. Offline navigation keeps all three on your phone. Here is what that means, using OffgridSure as the example.
+
+Updated December 2, 2026
+
+Offline navigation works by storing the map, a search index and the road network on your phone, then using GPS (which needs no internet) for your position. OffgridSure downloads these for a whole state from OpenStreetMap and computes search and routes on the device.
+
+### The four pieces of navigation
+
+- **Position.** Your phone’s GPS receiver works out where you are from satellite signals. This never needed the internet.
+- **The map you see.** Roads, buildings, water and labels have to be drawn on screen.
+- **Search.** Turning “123 Main Street” or “hospital” into a point on the map.
+- **Routing.** Finding the best path through the road network and turning it into step-by-step instructions.
+
+An online app fetches 2, 3 and 4 from a server. An offline app downloads the data ahead of time and does the work on the phone.
+
+### What OffgridSure downloads
+
+When you download a state, OffgridSure saves a “pack” built from [OpenStreetMap](https://www.openstreetmap.org/copyright) data (© OpenStreetMap contributors):
+
+- **Vector map tiles** in a single file, so the map is drawn on your phone at any zoom level instead of downloaded as images.
+- **A search database** of addresses, places, streets and towns, plus emergency categories such as hospitals, clinics, pharmacies, shelters, drinking water, fuel, EV charging, police and fire stations.
+- **A road graph** for driving and walking, including one-way streets.
+
+Every file is checked after download so a broken download is never used. Sizes vary by state, from tens of megabytes to a few hundred; the app shows the size before it starts and suggests Wi-Fi.
+
+### What happens on your phone
+
+- Search runs against the local database, so results appear with no connection.
+- A routing engine in the background computes the route through the downloaded road graph, then builds turn-by-turn instructions with voice guidance.
+- While you navigate, GPS updates your position; if you leave the route, it reroutes on the phone.
+- When you are back online, the app checks for newer maps. An update downloads next to the old map and replaces it only after it is verified.
+
+### Limits to know about
+
+- Offline routes do not include live traffic, road closures, flooding or fire. Follow signs and officials.
+- Map data is as good as OpenStreetMap in your area: very detailed in most U.S. cities and towns, and improving everywhere thanks to volunteers.
+- Routes that cross into a state you have not downloaded need that state’s map too.
+- GPS can be slow or inaccurate indoors and between tall buildings.
+
+Next: [navigating without cell service](https://offgridsure.com/navigate-without-cell-service) and [choosing an emergency offline map](https://offgridsure.com/offline-maps-for-emergencies).
+
+### How OffgridSure helps
+
+- One download per state; then the map, search, directions and the nearest-help list work offline.
+- Built only on OpenStreetMap data. OffgridSure does not use Google Maps.
+- No account and no tracking: your searches and routes are computed and kept on your phone.
+
+### Questions people ask
+
+**Does OffgridSure use Google Maps?**
+
+No. OffgridSure uses only OpenStreetMap data (© OpenStreetMap contributors), downloaded to your phone.
+
+**How much storage does a state map need?**
+
+It varies by state, roughly from tens of megabytes to a few hundred megabytes. The app shows the exact size before downloading.
+
+**Does offline routing include traffic?**
+
+No. Routes are computed on your phone from the downloaded road network and do not include live traffic or closures.
+
+### Sources
+
+- [GPS.gov: GPS overview (U.S. government)](https://www.gps.gov/systems/gps/)
+- [OpenStreetMap copyright and license](https://www.openstreetmap.org/copyright)
+
+---
+
+Source: https://offgridsure.com/power-outage-preparedness-checklist
+
+## Power outage preparedness checklist
+
+Storms, heat waves, winter weather, equipment failures and attacks on the grid can all cut power, sometimes for days. This checklist follows Ready.gov guidance from FEMA.
+
+Updated December 2, 2026
+
+Before a power outage: water, food, light, radio, charged batteries, CO detectors and a plan for medical needs. During: keep the fridge closed (about 4 hours cold) and run generators only outdoors, 20+ feet from windows. After: discard food above 40°F for 2+ hours. Source: Ready.gov.
+
+### Before an outage
+
+- **Build a kit** with at least several days of water (one gallon per person per day) and non-perishable food, flashlights, extra batteries, a first-aid kit and a battery-powered or hand-crank radio. See the [full kit checklist](https://offgridsure.com/bug-out-bag-checklist).
+- **Plan for anything that needs power.** If someone relies on a power-dependent medical device or refrigerated medicine, talk to a medical provider about a plan, and register with your utility if it offers a medical priority list.
+- **Install carbon monoxide detectors** with battery backup in central locations on every level of your home.
+- **Keep phones and power banks charged**, and have a car charger.
+- **Know how to open your garage door manually.**
+- **Download your offline map** while you have internet, so directions and the nearest hospitals and shelters still work when cell service fails.
+- **Sign up for local alerts** and know your community’s cooling and warming centers.
+
+### During an outage
+
+- **Keep the refrigerator and freezer closed.** A refrigerator keeps food cold for about 4 hours; a full freezer holds its temperature for about 48 hours (about 24 hours if half full).
+- **Use generators only outdoors**, at least 20 feet from windows, doors and vents. Never run a generator, grill or camp stove inside a home or garage.
+- **Never use a gas stove or oven to heat your home.**
+- **Disconnect appliances and electronics** to avoid damage from power surges when power returns.
+- **Stay cool or warm safely.** In extreme heat or cold, go to a community cooling or warming center if needed.
+- **Check on neighbors**, especially older adults and people with disabilities.
+- **Use flashlights, not candles**, to reduce fire risk.
+- **Save your phone battery:** lower brightness, close apps, and use text instead of calls.
+
+### After an outage
+
+- **When in doubt, throw it out.** Discard refrigerated food that has been above 40°F for 2 hours or more, or that has an unusual odor, color or texture.
+- If medication that needs refrigeration has been without power, check with a pharmacist or doctor.
+- Stay away from downed power lines and report them to your utility.
+- Restock what you used from your kit.
+
+### When the cell network goes down too
+
+Cell sites have backup power, but long or widespread blackouts can outlast it. Plan as if your phone will have GPS but no data: a [map stored on the phone](https://offgridsure.com/offline-maps-for-emergencies), contacts written on paper, and a family meeting place everyone knows. See [navigating without cell service](https://offgridsure.com/navigate-without-cell-service).
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- **Emergency Prep Mode** turns on a readiness checklist (is your map installed and current, is home set, are SOS contacts and your emergency card ready), prepares ready routes to the nearest hospital, shelter and home, and adds a battery saver.
+- A 3-day supplies checklist based on Ready.gov, sized to your household and kept on your device.
+- Maps, directions and the nearest hospitals, shelters, pharmacies, water and fuel keep working when cell service and internet are down.
+
+### Questions people ask
+
+**How long does food last in the fridge during a power outage?**
+
+About 4 hours if the door stays closed. A full freezer keeps its temperature for about 48 hours, or about 24 hours if half full (Ready.gov).
+
+**Where should I put a generator during a power outage?**
+
+Outdoors only, at least 20 feet from windows, doors and vents, never in a home or garage, because of carbon monoxide.
+
+**Do cell phones work during a power outage?**
+
+Often at first, because cell sites have backup power, but long or widespread outages can exhaust it and networks get congested. Texts often get through when calls and data do not.
+
+**What map app works during a power outage?**
+
+One that stores the map, search and routing on your phone. OffgridSure works fully offline after you download your state.
+
+### Sources
+
+- [Ready.gov: Power Outages](https://www.ready.gov/power-outages)
+- [Ready.gov: Build a Kit](https://www.ready.gov/kit)
+- [Ready.gov: Make a Plan](https://www.ready.gov/plan)
+- [Ready.gov: Emergency Alerts](https://www.ready.gov/alerts)
+
+---
+
+Source: https://offgridsure.com/evacuation-routes
+
+## How to plan your evacuation routes
+
+When officials say to evacuate, there is little time to figure out where to go and how. A plan made in advance, with more than one route, saves those minutes.
+
+Updated December 2, 2026
+
+Plan at least two destinations and two routes to each, follow officially recommended routes, never drive through flood water, keep half a tank of gas, and leave early. Download an offline map beforehand so directions work if cell service fails. Sources: Ready.gov, NWS, Red Cross.
+
+### Know when and how you would be told
+
+- Sign up for your county or city emergency alerts, and keep Wireless Emergency Alerts turned on in your phone settings.
+- A NOAA Weather Radio or a battery-powered radio keeps you informed when power and internet are out.
+- If you live in a hurricane-prone coastal area, look up your evacuation zone now. See [hurricane preparedness](https://offgridsure.com/hurricane-preparedness).
+
+### Plan where you will go
+
+Pick at least two destinations: one nearby (a friend or relative in a safer area, or a hotel out of the risk area) and one farther away. Public shelters open during many disasters; the Red Cross lists open shelters and local officials announce them. Check ahead whether you can bring pets.
+
+### Plan several routes, not one
+
+- **Map at least two different routes** to each destination, in different directions where possible. Bridges, low-water crossings and canyon roads may close.
+- **Follow routes recommended by officials.** Shortcuts may be blocked or dangerous.
+- **Drive the routes once** on a normal day so they are familiar.
+- **Never drive into flood water.** Just six inches of moving water can knock you down, and one foot of moving water can sweep a vehicle away. Turn around, don’t drown.
+- **Watch for downed power lines** and washed-out roads.
+
+### Be ready to leave quickly
+
+- Keep at least half a tank of gas when a disaster may be coming, and fill up if an evacuation looks likely; stations can close or run out.
+- Keep a [go bag](https://offgridsure.com/bug-out-bag-checklist) ready for each person and pet.
+- If you do not have a car, plan with neighbors, family or your local emergency management office now.
+- Tell someone outside the area where you are going and which route you are taking.
+- Leave early when told to evacuate, or sooner if you feel unsafe. Traffic and conditions get worse with time.
+
+### Keep directions working without signal
+
+Evacuations often happen while cell networks are overloaded or damaged. Download your offline map ahead of time, including neighboring states you might drive to, and keep a paper road map in the car. See [how to navigate without cell service](https://offgridsure.com/navigate-without-cell-service).
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- Offline turn-by-turn driving and walking directions for every state you download, with rerouting on the phone.
+- Find the nearest shelters, hospitals, fuel and water by distance with no connection. Shelters listed come from OpenStreetMap; always check official announcements for which shelters are open.
+- Get me home in one tap, and a breadcrumb trail to backtrack.
+- Emergency Prep Mode prepares ready routes to the nearest hospital, shelter and home before you need them.
+
+### Questions people ask
+
+**How do I find my evacuation route?**
+
+Check your county or state emergency management website for official evacuation routes and zones, then plan at least two routes to two destinations. Follow officials’ instructions on the day; they may change routes.
+
+**How much gas should I keep for an evacuation?**
+
+Ready.gov advises keeping at least half a tank when a disaster may be coming and a full tank if an evacuation seems likely.
+
+**How do I find an open emergency shelter?**
+
+Local officials announce open shelters, and the American Red Cross lists them online. OffgridSure lists shelters mapped in OpenStreetMap offline, but whether a shelter is open must be confirmed with officials.
+
+**Will evacuation directions work without cell service?**
+
+Only if your map app stores the map and computes routes on the phone. OffgridSure does, after you download your state.
+
+### Sources
+
+- [Ready.gov: Evacuation](https://www.ready.gov/evacuation)
+- [Ready.gov: Make a Plan](https://www.ready.gov/plan)
+- [Ready.gov: Emergency Alerts](https://www.ready.gov/alerts)
+- [National Weather Service: Turn Around Don’t Drown](https://www.weather.gov/safety/flood-turn-around-dont-drown)
+- [American Red Cross: Find an Open Shelter](https://www.redcross.org/get-help/disaster-relief-and-recovery-services/find-an-open-shelter.html)
+- [National Weather Service: NOAA Weather Radio](https://www.weather.gov/nwr/)
+
+---
+
+Source: https://offgridsure.com/hurricane-preparedness
+
+## Hurricane preparedness
+
+Hurricanes bring wind, storm surge, flooding and long power outages, and they can affect areas far inland. Most of the work happens before the season starts.
+
+Updated December 2, 2026
+
+Know your evacuation zone, plan two routes, and build a kit before the season. A hurricane watch means conditions are possible (about 48 hours out); a warning means they are expected (about 36 hours out). Leave when told; run from water, hide from wind. Sources: NHC, Ready.gov.
+
+### Before hurricane season
+
+- **Know your evacuation zone** from your local emergency management office. Zones are mostly about storm surge, not wind.
+- **Plan your evacuation routes** and destinations: see [how to plan evacuation routes](https://offgridsure.com/evacuation-routes).
+- **Build a kit** with water, food, medications, documents, a radio and batteries: see the [kit checklist](https://offgridsure.com/bug-out-bag-checklist).
+- **Review insurance.** Standard homeowners policies usually do not cover flood damage.
+- **Prepare your home:** know how to secure windows, bring in outdoor items and clear gutters.
+- **Download offline maps** for your state and any state you might evacuate to.
+
+### Watch or warning?
+
+- **Hurricane watch:** hurricane conditions are possible in the area, usually issued 48 hours before tropical-storm-force winds are expected. Review your plan and get ready to leave.
+- **Hurricane warning:** hurricane conditions are expected, usually issued 36 hours ahead. Finish preparations and leave if told to evacuate.
+- **Storm surge warning:** danger of life-threatening inundation from rising water. Follow evacuation orders.
+
+### Storm surge and flooding
+
+Storm surge and inland flooding cause a large share of hurricane deaths. The National Hurricane Center’s advice is to run from the water and hide from the wind: if you are in a surge zone and told to leave, leave. Never walk or drive through flood water: six inches of moving water can knock you down and one foot can carry away a vehicle.
+
+### During and after the storm
+
+- If you stay, shelter in a small interior room on the lowest floor that is not likely to flood.
+- Do not go outside during the eye of the storm; the wind returns from the other direction.
+- Expect power outages that last days. See the [power outage checklist](https://offgridsure.com/power-outage-preparedness-checklist), including generator safety.
+- After the storm, stay off flooded roads and away from downed power lines, and return home only when officials say it is safe.
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- Download your state before the storm; after landfall, search, directions and the nearest shelters, hospitals, fuel and water work with no signal.
+- Emergency Prep Mode checks your readiness and prepares routes to the nearest hospital, shelter and home, with a battery saver for long outages.
+- SOS prepares a text with your location for your emergency contacts.
+
+### Questions people ask
+
+**What is the difference between a hurricane watch and a hurricane warning?**
+
+A watch means hurricane conditions are possible, usually issued 48 hours before tropical-storm-force winds. A warning means they are expected, usually issued 36 hours ahead.
+
+**When should I evacuate for a hurricane?**
+
+When local officials tell you to, or earlier if you live in a surge zone, a mobile home, or feel unsafe. Do not wait for the storm to arrive.
+
+**How do I find my hurricane evacuation zone?**
+
+Your county or state emergency management office publishes evacuation zones; many have an address lookup online.
+
+### Sources
+
+- [National Hurricane Center: Hurricane Preparedness](https://www.nhc.noaa.gov/prepare/ready.php)
+- [Ready.gov: Hurricanes](https://www.ready.gov/hurricanes)
+- [Ready.gov: Floods](https://www.ready.gov/floods)
+- [National Weather Service: Turn Around Don’t Drown](https://www.weather.gov/safety/flood-turn-around-dont-drown)
+- [Ready.gov: Evacuation](https://www.ready.gov/evacuation)
+- [National Weather Service: NOAA Weather Radio](https://www.weather.gov/nwr/)
+
+---
+
+Source: https://offgridsure.com/earthquake-preparedness
+
+## Earthquake preparedness
+
+Earthquakes strike without warning. What you do in the first seconds matters most, and what you prepare in advance decides how the following days go.
+
+Updated December 2, 2026
+
+During an earthquake: Drop, Cover, and Hold On; do not run outside or stand in a doorway. After: expect aftershocks, leave damaged buildings, move to high ground if near the coast after strong shaking, and text instead of calling. Sources: Ready.gov, USGS, Earthquake Country Alliance.
+
+### During the shaking: Drop, Cover, and Hold On
+
+- **Drop** to your hands and knees, so the earthquake cannot knock you down.
+- **Cover** your head and neck with one arm. Get under a sturdy table or desk if one is nearby; otherwise get down next to an interior wall, away from windows.
+- **Hold on** until the shaking stops.
+- Do not run outside during shaking, and do not stand in a doorway.
+- In bed: stay there, and cover your head and neck with a pillow.
+- Outdoors: stay outdoors, away from buildings, trees, streetlights and power lines.
+- Driving: pull over and stop when it is safe, set the parking brake, and stay inside until the shaking stops. Avoid bridges and overpasses.
+- Using a wheelchair or walker: lock your wheels, bend over, and cover your head and neck.
+
+### Right after
+
+- **Expect aftershocks.** Drop, cover and hold on again each time.
+- Check yourself and others for injuries. If you are in a damaged building, go outside and move away from it.
+- If you are near the coast and the shaking was strong or long, move to high ground or inland right away: a tsunami may follow.
+- Use text messages rather than calls so emergency lines stay free.
+- Stay away from damaged areas and downed power lines. If you smell gas, leave and report it from a safe place.
+
+### Prepare before
+
+- Secure heavy furniture, TVs and water heaters to walls; store heavy objects low.
+- Practice Drop, Cover, and Hold On with your household.
+- Build a [kit](https://offgridsure.com/bug-out-bag-checklist) with water, food, a flashlight, a first-aid kit, sturdy shoes and a whistle.
+- Agree on a family meeting place and an out-of-area contact.
+- In California, Oregon and Washington, turn on earthquake early warnings on your phone (ShakeAlert, operated by the USGS and partners).
+- Download your offline map: roads and bridges may be closed, and cell networks are often overloaded after a large quake.
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- After a large quake, the nearest hospitals, urgent care, shelters and water are listed by distance with no connection.
+- Walking and driving directions are computed on the phone, so detours work without signal.
+- Your emergency card and QR code show blood type, allergies and your meeting point to responders without unlocking your phone, if you mark those fields public.
+
+### Questions people ask
+
+**Should I stand in a doorway during an earthquake?**
+
+No. In modern homes doorways are no stronger than other parts of the house and do not protect you from falling objects. Drop, cover and hold on instead.
+
+**Should I run outside during an earthquake?**
+
+No. Most injuries happen when people try to move during shaking. Stay where you are until the shaking stops.
+
+**What should I do after an earthquake?**
+
+Expect aftershocks, check for injuries, leave damaged buildings, move to high ground if you are near the coast and the shaking was strong, and use text messages rather than calls.
+
+### Sources
+
+- [Ready.gov: Earthquakes](https://www.ready.gov/earthquakes)
+- [Earthquake Country Alliance: Drop, Cover, and Hold On](https://www.earthquakecountry.org/dropcoverholdon/)
+- [USGS Earthquake Hazards Program](https://www.usgs.gov/programs/earthquake-hazards)
+- [Ready.gov: Build a Kit](https://www.ready.gov/kit)
+- [Ready.gov: Make a Plan](https://www.ready.gov/plan)
+
+---
+
+Source: https://offgridsure.com/wildfire-evacuation
+
+## Wildfire evacuation
+
+Wildfires can move faster than people expect and close roads quickly. Leaving early, by a route you already know, is the most important thing you can do.
+
+Updated December 2, 2026
+
+For wildfire: sign up for alerts, know two ways out, keep a go bag with N95 masks, and leave immediately when told to evacuate, or earlier if you feel unsafe. Sources: Ready.gov, Ready, Set, Go!, AirNow.
+
+### Ready: before fire season
+
+- **Sign up for local emergency alerts** and keep Wireless Emergency Alerts on.
+- **Know your evacuation routes**, ideally at least two ways out of your neighborhood. See [planning evacuation routes](https://offgridsure.com/evacuation-routes).
+- **Pack a go bag** for each person and pet, including N95 masks for smoke: see the [go bag checklist](https://offgridsure.com/bug-out-bag-checklist).
+- **Create defensible space** around your home by clearing dry vegetation and debris, following your local fire agency’s guidance.
+- **Download your offline map.** Fires can damage cell towers and power lines.
+
+### Set: when fire is nearby
+
+- Monitor official alerts, local news and radio.
+- Put your go bag, documents and medications in the car, and park facing out.
+- Fill your gas tank and charge phones and power banks.
+- Check air quality; smoke can be dangerous far from the fire. Limit time outdoors and use a well-fitted N95 respirator.
+
+### Go: leave early
+
+- **Leave immediately when told to evacuate**, and do not wait for an order if you feel unsafe.
+- Follow the routes officials give; fire can block the way you normally use.
+- Drive with headlights on and watch for people, animals and emergency vehicles.
+- Tell someone outside the area where you are going.
+
+### If you are trapped
+
+Call 911 and give your location. Stay in a building or vehicle with windows and vents closed, away from vegetation, and stay low if there is smoke. Ready.gov has more detailed guidance.
+
+**OffgridSure is not an emergency service.** Call 911 whenever you can, and follow instructions from local officials. Routes are computed from OpenStreetMap data and do not know about live closures, flooding or fire, so always obey road closures and emergency personnel.
+
+### How OffgridSure helps
+
+- Offline driving and walking directions, with rerouting on the phone, when towers are down or overloaded.
+- Get me home in one tap, and the nearest shelters, hospitals, fuel and water by distance with no connection.
+- SOS prepares a text with your GPS location for up to 3 emergency contacts.
+- Routes do not know where the fire is: always follow evacuation orders and road closures.
+
+### Questions people ask
+
+**When should I evacuate for a wildfire?**
+
+Immediately when officials tell you to, and earlier if you feel unsafe. Fires can move fast and close roads.
+
+**What masks protect against wildfire smoke?**
+
+A well-fitted N95 respirator. Cloth and surgical masks do not filter the fine particles in smoke well.
+
+**What should be in a wildfire go bag?**
+
+Water, food, medications, copies of documents, N95 masks, a flashlight, phone chargers, cash, and supplies for pets. See the full go bag checklist.
+
+### Sources
+
+- [Ready.gov: Wildfires](https://www.ready.gov/wildfires)
+- [Ready, Set, Go! (International Association of Fire Chiefs)](https://www.wildlandfirersg.org/)
+- [AirNow (EPA): Air quality and smoke](https://www.airnow.gov/)
+- [Ready.gov: Evacuation](https://www.ready.gov/evacuation)
+- [Ready.gov: Emergency Alerts](https://www.ready.gov/alerts)
+
+---
+
+Source: https://offgridsure.com/bug-out-bag-checklist
+
+## Bug-out bag checklist
+
+A bug-out bag, or go bag, is what you grab when you have to leave in minutes. This list follows the basic emergency kits recommended by Ready.gov and the American Red Cross.
+
+Updated December 2, 2026
+
+A go bag should hold, per person: water (one gallon per day, 3 days), 3 days of non-perishable food, first aid and medications, a flashlight, a radio, a whistle, a dust mask, documents, cash, chargers and a power bank, and local maps. Sources: Ready.gov, American Red Cross.
+
+### The basics (per person)
+
+- **Water:** one gallon per person per day. The Red Cross suggests a 3-day supply for evacuation and 2 weeks at home.
+- **Food:** at least a 3-day supply of non-perishable food, and a manual can opener.
+- **First-aid kit** and a 7-day supply of prescription medications, plus glasses or contact lenses.
+- **Flashlight** and extra batteries.
+- **Battery-powered or hand-crank radio**, ideally a NOAA Weather Radio.
+- **Whistle** to signal for help.
+- **Dust mask** (N95 for smoke), plastic sheeting and duct tape.
+- **Moist towelettes, garbage bags and plastic ties** for sanitation.
+- **Wrench or pliers** to turn off utilities.
+- **Phone with chargers and a backup battery.**
+- **Local maps.**
+
+### Documents and money
+
+- Copies of IDs, insurance policies, medical information, and deeds or leases, in a waterproof bag.
+- A written list of family and emergency contacts, in case your phone dies.
+- Some cash in small bills: card readers and ATMs may not work without power.
+
+### Comfort and special needs
+
+- A change of clothes, sturdy shoes, and an emergency blanket or sleeping bag.
+- Supplies for babies, older adults and anyone with a disability or medical device.
+- Pet food, water, leash and carrier.
+- Hand sanitizer and personal hygiene items.
+
+### Keep it ready
+
+- Keep one bag at home and a smaller kit in your car and at work.
+- Check expiration dates and batteries every six months.
+- Put your plan on paper: meeting places, out-of-area contact and [evacuation routes](https://offgridsure.com/evacuation-routes).
+
+### Your phone is part of the kit
+
+Ready.gov lists a phone with chargers and a backup battery, plus local maps. A phone can only replace the paper map if the map, search and directions are stored on it. See [offline maps for emergencies](https://offgridsure.com/offline-maps-for-emergencies).
+
+### How OffgridSure helps
+
+- Emergency Prep Mode includes a 3-day supplies checklist based on Ready.gov, sized to the number of people in your household and kept on your phone.
+- An emergency card (blood type, allergies, meeting point) with a QR code and lock-screen image responders can read without unlocking your phone.
+- Offline maps and directions for your state: the “local maps” item in your kit, on your phone.
+- A flashlight, a loud alarm and first-aid steps on the SOS screen.
+
+### Questions people ask
+
+**What is the difference between a bug-out bag and an emergency kit?**
+
+A bug-out bag (go bag) is a portable kit for leaving quickly, usually with 3 days of supplies. An emergency kit at home can hold more, such as 2 weeks of water and food.
+
+**How much water should I pack in a go bag?**
+
+One gallon per person per day. The Red Cross recommends a 3-day supply for evacuation.
+
+**How often should I check my emergency kit?**
+
+About every six months: replace expired food, water, medications and batteries.
+
+### Sources
+
+- [Ready.gov: Build a Kit](https://www.ready.gov/kit)
+- [American Red Cross: Survival Kit Supplies](https://www.redcross.org/get-help/how-to-prepare-for-emergencies/survival-kit-supplies.html)
+- [Ready.gov: Make a Plan](https://www.ready.gov/plan)
+- [National Weather Service: NOAA Weather Radio](https://www.weather.gov/nwr/)
+
+---
+
+Source: https://offgridsure.com/off-grid-navigation
+
+## Off-grid navigation
+
+Parks, forests, mountain roads and long rural highways often have no coverage at all. A little preparation keeps you oriented when the bars disappear.
+
+Updated December 2, 2026
+
+For off-grid navigation, download maps before you leave, tell someone your plan, carry a paper map and compass, use airplane mode with Location on to save battery, and record a breadcrumb trail so you can backtrack. Sources: National Park Service, GPS.gov.
+
+### Before you go
+
+- **Tell someone your plan:** where you are going, your route, and when you expect to be back.
+- **Download offline maps** for the whole area, including neighboring states if you are near a border.
+- **Carry the Ten Essentials.** The National Park Service list starts with navigation: a map, compass and GPS device or app, plus light, sun protection, first aid, a knife, fire, shelter, extra food, extra water and extra clothes.
+- **Bring power:** a charged power bank and a cable, and keep the phone warm in cold weather.
+- **Check conditions:** weather forecasts, fire restrictions, and road or trail closures from the managing agency.
+
+### On the way
+
+- **Use airplane mode with Location on** to save battery; GPS keeps working.
+- **Record a breadcrumb trail** so you can retrace your path to the car or trailhead.
+- **Check your position often**, not only when you think you are lost.
+- **Keep a paper map and compass** as backup; electronics fail, get wet or run out of battery.
+
+### If you are lost
+
+Stop, stay calm and think. If you recorded a trail, backtrack along it. If not, stay put in a safe, visible spot, especially if people know your plan; it is easier for searchers to find someone who is not moving. Use a whistle (three blasts is a common distress signal) and try a text message to 911 or a contact from high ground if you have any signal.
+
+### About trail data
+
+OpenStreetMap includes many trails, forest roads and tracks, mapped by volunteers. Coverage varies by area, so check that the trails you plan to use appear on the map before you leave, and follow official signs on the ground.
+
+### How OffgridSure helps
+
+- Download a whole state, then search, view the map and get walking or driving directions with no signal.
+- The breadcrumb trail records your path on the phone and can route you back to where you started.
+- The SOS screen has a flashlight, a loud alarm and a prepared text with your coordinates.
+- No account, no tracking: your trail stays on your phone.
+
+### Questions people ask
+
+**Can I use my phone as a GPS without service?**
+
+Yes. GPS uses satellites, not cell towers. You need the map stored on the phone, which is what offline map apps provide.
+
+**What is a breadcrumb trail?**
+
+A recording of the path you have taken, shown on the map, so you can retrace your steps to where you started.
+
+**Does OffgridSure show hiking trails?**
+
+It shows the paths and tracks mapped in OpenStreetMap, which include many trails. Coverage varies by area, so check before you go.
+
+### Sources
+
+- [National Park Service: The Ten Essentials](https://www.nps.gov/articles/10essentials.htm)
+- [GPS.gov: GPS overview (U.S. government)](https://www.gps.gov/systems/gps/)
+- [OpenStreetMap copyright and license](https://www.openstreetmap.org/copyright)
+- [FCC: What you need to know about text-to-911](https://www.fcc.gov/consumers/guides/what-you-need-know-about-text-911)
