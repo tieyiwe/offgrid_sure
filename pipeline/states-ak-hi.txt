@@ -1,0 +1,3 @@
+# Alaska and Hawaii, from Overpass tiles (merged by the AK/HI fetch).
+us-hi Hawaii 166563 packs/src/hawaii-latest.osm.pbf
+us-ak Alaska 1116270 packs/src/alaska-latest.osm.pbf
