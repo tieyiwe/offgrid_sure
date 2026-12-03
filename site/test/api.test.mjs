@@ -68,6 +68,9 @@ const ev = JSON.stringify({ type: 'charge.refunded', data: { object: { payment_i
 ok((await call('/api/webhook', ev, { 'Stripe-Signature': 't=1,v1=00' })).status === 400, 'bad webhook signature');
 const t = Math.floor(Date.now() / 1000);
 const sig = createHmac('sha256', 'whsec_x').update(`${t}.${ev}`).digest('hex');
+ok((await call('/api/webhook', ev, { 'Stripe-Signature': `t=${t},v1=${'0'.repeat(64)}` })).status === 400, 'wrong v1 rejected');
+// While a signing secret is rolled, Stripe sends one v1 per secret: any match is enough.
+ok((await call('/api/webhook', ev, { 'Stripe-Signature': `t=${t},v1=${sig},v1=${'0'.repeat(64)}` })).status === 200, 'webhook accepted (rolled secret, ours first)');
 ok((await call('/api/webhook', ev, { 'Stripe-Signature': `t=${t},v1=${sig}` })).status === 200, 'webhook accepted');
 ok((await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token }, 'GET')).status === 403, 'refund revokes downloads');
 ok((await call('/api/restore', { code, device: PHONE_A })).status === 403, 'refunded code cannot restore');
