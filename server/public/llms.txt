@@ -7,7 +7,7 @@ Key facts:
 - Web app (installable PWA) at https://offgridsure.com/app/ for iPhone, iPad and Android; iPhone and Android store apps are coming.
 - Map data comes only from OpenStreetMap (© OpenStreetMap contributors). OffgridSure does not use Google Maps.
 - Privacy: no account, no tracking, no ads, no personal analytics. Location, searches, routes, trail, emergency card and contacts stay on the device.
-- Coverage: United States. All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states can be downloaded today.
+- Coverage: United States. All 50 states and Washington, D.C., including Alaska and Hawaii. The app shows which states can be downloaded today.
 - State map sizes vary, roughly from tens of megabytes to a few hundred megabytes; the app shows the size before downloading.
 - Languages: English and French.
 - Pricing: trying the web app is free; offline maps need a one-time plan (no subscription): Essential $9.99 (1 state), Family $26.99 (5 states), Nationwide $89.99 (all states). SOS, Get me home, nearest help, emergency card and compass are included in every plan.

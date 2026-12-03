@@ -12,8 +12,10 @@ import json
 import math
 import sys
 
-from shapely.geometry import LineString, Polygon, mapping, shape
-from shapely.ops import linemerge, unary_union
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Polygon, box, mapping, shape
+from shapely.ops import linemerge, polygonize, unary_union
 
 
 def chain(lines: list[list[tuple[float, float]]]) -> list[tuple[float, float]]:
@@ -31,8 +33,32 @@ def chain(lines: list[list[tuple[float, float]]]) -> list[tuple[float, float]]:
     return ring
 
 
+def crosses_180(feats: list[dict]) -> bool:
+    """Whether the boundary has pieces on both sides of the 180° meridian (Alaska's Aleutians)."""
+    xs = [x for f in feats for x, *_ in shapely.get_coordinates(shape(f["geometry"]))]
+    return bool(xs) and min(xs) < -170 and max(xs) > 170
+
+
+def area_across_180(feats: list[dict]):
+    """
+    A boundary ring that crosses 180° never closes in plain lon/lat, so osmium can't assemble it.
+    Shift the eastern-hemisphere pieces by -360° (the ring then closes at -180), polygonize, and
+    keep the part in normal range: a box around the whole globe would be useless. For Alaska this
+    leaves out the uninhabited Near, Rat and Buldir islands west of 180°.
+    """
+    def west(g):
+        return shapely.transform(g, lambda c: np.column_stack([np.where(c[:, 0] > 0, c[:, 0] - 360, c[:, 0]), c[:, 1]]))
+    geoms = [west(shape(f["geometry"])) for f in feats]
+    lines = [g for g in geoms if g.geom_type == "LineString"]
+    polys = [g for g in geoms if "Polygon" in g.geom_type]
+    area = unary_union([*polys, *polygonize(unary_union(lines))])
+    return area.intersection(box(-180, -90, 0, 90))
+
+
 def area_of(feats: list[dict]):
     """The region's area from `osmium export` features: the polygon if osmium could assemble it, else the chained lines."""
+    if crosses_180(feats):
+        return area_across_180(feats)
     polys = [shape(f["geometry"]) for f in feats if "Polygon" in f["geometry"]["type"]]
     if polys:
         return unary_union(polys)
