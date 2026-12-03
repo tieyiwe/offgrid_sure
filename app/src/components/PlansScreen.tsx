@@ -1,0 +1,189 @@
+/**
+ * Plans: buy maps (Stripe checkout), see your plan and restore code, or unlock this phone with
+ * a restore code. Opens when a download needs a plan, from the maps tab, and after checkout.
+ */
+import { Check, Copy, KeyRound, Lock, ShieldCheck, X } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { showToast } from '../lib/backNav';
+import { restore, startCheckout, type TierId, TIERS, tierOf } from '../lib/billing';
+import { useApp } from '../store/appStore';
+
+const close = () => useApp.getState().set({ plansOpen: false, plansThanks: false });
+
+function errorText(err: unknown, t: (k: string) => string): string {
+  const code = err instanceof Error ? err.message : '';
+  if (!navigator.onLine) return t('plans.err.offline');
+  if (['unknown-code', 'bad-code', 'revoked'].includes(code)) return t(`plans.err.${code}`);
+  return t('plans.err.generic');
+}
+
+function PlanCard({ id, current }: { id: TierId; current: TierId | null }) {
+  const { t } = useTranslation();
+  const tier = TIERS.find((x) => x.id === id)!;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const popular = id === 2;
+  const owned = current !== null && id <= current;
+  const buy = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await startCheckout(id); // leaves the app for Stripe's page
+    } catch (err) {
+      setError(errorText(err, t));
+      setBusy(false);
+    }
+  };
+  return (
+    <article data-testid={`plan-${id}`}
+      className={`relative flex flex-col gap-3 rounded-card border p-[16px] ${popular ? 'border-accent bg-accent-soft' : 'border-border bg-surface'}`}>
+      {popular && (
+        <span className="absolute -top-3 right-4 rounded-chip bg-accent px-3 py-1 text-[12px] font-bold text-on-accent">{t('plans.popular')}</span>
+      )}
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-[18px] font-bold text-text">{t(`plans.tier${id}.name`)}</h3>
+        <p className="text-[22px] font-bold text-text">{tier.price}</p>
+      </div>
+      <p className="-mt-2 text-[13px] text-text-2">{t(`plans.tier${id}.tagline`)}</p>
+      <ul className="flex flex-col gap-1.5">
+        {[t(`plans.tier${id}.maps`), t('plans.contacts', { count: tier.contacts }), t('plans.feat.offline'), t('plans.feat.prep'),
+          ...(id === 3 ? [t('plans.feat.everywhere')] : [])].map((f) => (
+          <li key={f} className="flex items-start gap-2 text-[14px] text-text">
+            <Check size={18} strokeWidth={2.6} className="mt-0.5 shrink-0 text-success" aria-hidden />{f}
+          </li>
+        ))}
+      </ul>
+      {owned ? (
+        <p className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-success-soft-border bg-success-soft text-[15px] font-semibold text-success-soft-text">
+          <ShieldCheck size={18} aria-hidden /> {id === current ? t('plans.yourPlan') : t('plans.included')}
+        </p>
+      ) : (
+        <button type="button" onClick={() => void buy()} disabled={busy} data-testid={`buy-${id}`}
+          className={`h-12 rounded-[12px] text-[16px] font-bold disabled:opacity-50 ${popular ? 'bg-accent text-on-accent' : 'border border-accent text-accent-text'}`}>
+          {busy ? t('plans.opening') : t('plans.buy', { price: tier.price })}
+        </button>
+      )}
+      {error && <p role="alert" className="text-[13px] text-danger-soft-text">{error}</p>}
+    </article>
+  );
+}
+
+function RestoreForm() {
+  const { t } = useTranslation();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const lic = await restore(code);
+      useApp.getState().set({ license: lic });
+      showToast(t('plans.restored', { plan: t(`plans.tier${lic.tier}.name`) }));
+      close();
+    } catch (err) {
+      setError(errorText(err, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="rounded-card border border-border bg-surface p-[14px]" data-testid="restore">
+      <summary className="flex cursor-pointer items-center gap-2 text-[15px] font-semibold text-text">
+        <KeyRound size={18} aria-hidden className="text-accent-text" /> {t('plans.haveCode')}
+      </summary>
+      <p className="mt-2 text-[13px] text-text-2">{t('plans.codeHint')}</p>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX" autoComplete="off"
+          autoCapitalize="characters" spellCheck={false} aria-label={t('plans.codeLabel')} maxLength={14}
+          className="h-12 min-w-0 flex-1 rounded-[12px] border border-border bg-bg px-3 font-mono text-[16px] tracking-wider text-text" />
+        <button type="submit" disabled={busy || code.trim().length < 14}
+          className="h-12 rounded-[12px] bg-accent px-4 text-[15px] font-bold text-on-accent disabled:opacity-40">{t('plans.restore')}</button>
+      </form>
+      {error && <p role="alert" className="mt-2 text-[13px] text-danger-soft-text">{error}</p>}
+    </details>
+  );
+}
+
+/** Shown right after checkout: the restore code, to keep. */
+function Thanks() {
+  const { t } = useTranslation();
+  const lic = useApp((s) => s.license);
+  if (!lic) return null;
+  const copy = () => void navigator.clipboard?.writeText(lic.code).then(() => showToast(t('plans.copied')), () => undefined);
+  return (
+    <section className="flex flex-col gap-3 rounded-card border border-success-soft-border bg-success-soft p-[16px]" data-testid="plans-thanks">
+      <h3 className="text-[18px] font-bold text-text">{t('plans.thanks', { plan: t(`plans.tier${lic.tier}.name`) })}</h3>
+      <p className="text-[14px] text-text-2">{t('plans.keepCode')}</p>
+      <button type="button" onClick={copy} className="flex h-14 items-center justify-center gap-3 rounded-[12px] border border-border bg-bg font-mono text-[20px] font-bold tracking-widest text-text">
+        {lic.code} <Copy size={18} aria-hidden className="text-text-muted" />
+      </button>
+      <button type="button" onClick={() => useApp.getState().set({ plansOpen: false, plansThanks: false, tab: 'packs' })}
+        className="h-12 rounded-[12px] bg-accent text-[16px] font-bold text-on-accent">{t('plans.chooseMaps')}</button>
+    </section>
+  );
+}
+
+export function PlansScreen() {
+  const { t } = useTranslation();
+  const lic = useApp((s) => s.license);
+  const thanks = useApp((s) => s.plansThanks);
+  const current = tierOf(lic)?.id ?? null;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t('plans.title')} data-testid="plans-screen"
+      className="safe-top safe-bottom fixed inset-0 z-50 overflow-y-auto bg-bg px-4">
+      <div className="mx-auto flex max-w-[520px] flex-col gap-4 pb-8 pt-3">
+        <header className="flex items-center justify-between">
+          <h2 className="text-[22px] font-bold text-text">{thanks ? t('plans.allSet') : t('plans.title')}</h2>
+          <button type="button" onClick={close} aria-label={t('plans.close')}
+            className="grid h-11 w-11 place-items-center rounded-[12px] border border-border bg-surface text-text"><X size={20} aria-hidden /></button>
+        </header>
+        {thanks ? <Thanks /> : (
+          <>
+            <p className="text-[14px] text-text-2">{t('plans.intro')}</p>
+            <div className="mt-2 flex flex-col gap-5">
+              {TIERS.map((x) => <PlanCard key={x.id} id={x.id} current={current} />)}
+            </div>
+            <p className="flex items-start gap-2 text-[13px] text-text-muted">
+              <Lock size={16} className="mt-0.5 shrink-0" aria-hidden /> {t('plans.trust')}
+            </p>
+            <section className="rounded-card border border-border bg-surface p-[14px]">
+              <h3 className="label-caps">{t('plans.freeTitle')}</h3>
+              <p className="mt-1 text-[13px] text-text-2">{t('plans.free')}</p>
+            </section>
+            <RestoreForm />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "Your plan" card on the maps tab (only when paid maps are on). */
+export function PlanSummary() {
+  const { t } = useTranslation();
+  const lic = useApp((s) => s.license);
+  const tier = tierOf(lic);
+  const open = () => useApp.getState().set({ plansOpen: true });
+  if (!lic || !tier) {
+    return (
+      <button type="button" onClick={open} data-testid="open-plans"
+        className="flex h-12 items-center justify-center rounded-[12px] bg-accent text-[15px] font-bold text-on-accent">{t('plans.choose')}</button>
+    );
+  }
+  const used = tier.maps === 'all' ? t('plans.allStates') : t('plans.used', { used: lic.states.length, total: tier.maps });
+  return (
+    <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-[14px]" data-testid="plan-summary">
+      <div className="flex items-center justify-between">
+        <h3 className="label-caps">{t('plans.yourPlan')}</h3>
+        <span className="text-[15px] font-semibold text-text">{t(`plans.tier${lic.tier}.name`)}</span>
+      </div>
+      <p className="text-[13px] text-text-2">{used}</p>
+      <p className="text-[13px] text-text-2">{t('plans.codeIs')} <span className="font-mono font-bold tracking-wider text-text">{lic.code}</span></p>
+      {tier.id < 3 && (
+        <button type="button" onClick={open} className="h-11 rounded-[10px] border border-border bg-bg text-[13px] font-semibold text-accent-text">{t('plans.upgrade')}</button>
+      )}
+    </section>
+  );
+}

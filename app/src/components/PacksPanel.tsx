@@ -13,6 +13,8 @@ import { saveProfile } from '../lib/profile';
 import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
 import { downloadSize, packSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
+import { PAYMENTS_ON } from '../lib/billing';
+import { PlanSummary } from './PlansScreen';
 import { PanelHeader } from './PanelHeader';
 import { InstallAppCard } from './InstallAppCard';
 import { UpdateBars } from './UpdateBars';
@@ -140,6 +142,8 @@ export function PacksPanel() {
           </div>
         </div>
       )}
+
+      {PAYMENTS_ON && <PlanSummary />}
 
       <h3 className="label-caps mt-1">{t('packs.installed')}</h3>
       {pack.regions.map(({ manifest: m }) => (

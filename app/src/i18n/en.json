@@ -489,5 +489,63 @@
   "billing": {
     "license-required": "Choose a plan to download maps. SOS, Get me home and your emergency card stay free.",
     "plan-full": "Your plan's maps are all chosen. Upgrade to a bigger plan to add more states."
+  },
+  "plans": {
+    "title": "Choose your plan",
+    "allSet": "You're all set",
+    "intro": "Pay once and your maps keep working offline for good. No subscription, no account.",
+    "popular": "Most popular",
+    "tier1": {
+      "name": "Essential",
+      "tagline": "For your home state",
+      "maps": "1 state map, works offline"
+    },
+    "tier2": {
+      "name": "Family",
+      "tagline": "For the whole household",
+      "maps": "5 state maps that work together"
+    },
+    "tier3": {
+      "name": "Nationwide",
+      "tagline": "Covered wherever you go",
+      "maps": "Every US state map"
+    },
+    "contacts": "{{count}} SOS contacts alerted with your location",
+    "feat": {
+      "offline": "Search and turn-by-turn directions with no signal",
+      "prep": "Emergency Prep Mode, emergency card and trail",
+      "everywhere": "Routes across state lines, coast to coast"
+    },
+    "buy": "Buy for {{price}}",
+    "opening": "Opening secure checkout…",
+    "yourPlan": "Your plan",
+    "included": "Included in your plan",
+    "trust": "One-time purchase. Secure checkout by Stripe: your card details never reach OffgridSure. Maps you download keep working offline, always.",
+    "freeTitle": "Free for everyone, never locked",
+    "free": "SOS, Get me home, nearest help, emergency card and compass.",
+    "haveCode": "I have a restore code",
+    "codeHint": "Bought OffgridSure before? Enter the restore code from your receipt email to unlock this phone.",
+    "codeLabel": "Restore code",
+    "restore": "Unlock",
+    "restored": "Welcome back. Your {{plan}} plan is active on this phone.",
+    "copied": "Restore code copied",
+    "thanks": "Thank you! Your {{plan}} plan is active.",
+    "keepCode": "This is your restore code. Keep it somewhere safe: it unlocks your plan on a new phone. It is also on your receipt email.",
+    "chooseMaps": "Choose my maps",
+    "choose": "Choose a plan to download maps",
+    "allStates": "All states included",
+    "used": "{{used}} of {{total}} state maps chosen",
+    "codeIs": "Restore code:",
+    "upgrade": "Get more states",
+    "close": "Close",
+    "cancelled": "Checkout cancelled. Nothing was charged.",
+    "err": {
+      "offline": "You need internet for this. Try again when you are connected.",
+      "unknown-code": "We couldn't find that code. Check it on your receipt email and try again.",
+      "bad-code": "Restore codes look like XXXX-XXXX-XXXX.",
+      "revoked": "This purchase was refunded, so it can no longer unlock maps.",
+      "generic": "Something went wrong. Please try again in a moment.",
+      "claim": "Your payment went through, but we couldn't finish setting up this phone. Use the restore code from your receipt email."
+    }
   }
 }

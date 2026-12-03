@@ -3,6 +3,7 @@
  * layouts re-render from this store instead of holding their own state.
  */
 import { loadPrep, type PrepState } from '../lib/prepState';
+import { currentLicense, type License } from '../lib/billing';
 import { create } from 'zustand';
 import type { RouteResponse, RouteError } from '../routing/engine';
 import type { LonLat } from '../routing/geo';
@@ -100,6 +101,11 @@ interface AppState {
   prepOpen: boolean;
   /** Emergency Prep Mode state (on-device only). */
   prep: PrepState;
+  /** Paid-maps license on this phone (lib/billing.ts), null if none. */
+  license: License | null;
+  /** Full-screen plans (buy / restore); `plansThanks` shows the restore code after checkout. */
+  plansOpen: boolean;
+  plansThanks: boolean;
   /** Private info opened with the phone lock for this session. */
   unlocked: boolean;
   /** Phone full-screen search view (results above the keyboard). */
@@ -138,6 +144,9 @@ export const useApp = create<AppState>((set) => ({
   sosOpen: false,
   prepOpen: false,
   prep: loadPrep(),
+  license: currentLicense(),
+  plansOpen: false,
+  plansThanks: false,
   unlocked: false,
   searchOpen: false,
   toast: null,

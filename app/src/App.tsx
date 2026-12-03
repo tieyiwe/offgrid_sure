@@ -23,6 +23,9 @@ import { SearchScreen } from './components/SearchScreen';
 import { installBackHandler } from './lib/backNav';
 import { setKeepAwake } from './lib/keepAwake';
 import { PrepScreen } from './components/PrepScreen';
+import { PlansScreen } from './components/PlansScreen';
+import { claimFromReturn, initBilling } from './lib/billing';
+import { showToast } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
 import { chooseDestination } from './lib/actions';
@@ -96,6 +99,14 @@ export default function App() {
   useUpdates();
   useOnline();
   useEffect(installBackHandler, []);
+  // Paid maps: set the download license; after Stripe checkout, fetch the license and show the restore code.
+  useEffect(() => {
+    initBilling();
+    void claimFromReturn().then((r) => {
+      if (r === 'cancelled') showToast(t('plans.cancelled'));
+      else if (r) set({ license: r, plansOpen: true, plansThanks: true });
+    }).catch(() => set({ plansOpen: true, toast: t('plans.err.claim') }));
+  }, [set, t]);
   // Screen stays on like a GPS app: always while open, or only while navigating (setting).
   // Emergency Prep battery saver lets the screen sleep except while navigating.
   const keepOn = useApp((s) => (s.profile.keepScreenOn === 'always' && !(s.prep.active && s.prep.batterySaver)) || s.nav !== null);
@@ -113,6 +124,7 @@ export default function App() {
   const tab = useApp((s) => s.tab);
   const sosOpen = useApp((s) => s.sosOpen);
   const prepOpen = useApp((s) => s.prepOpen);
+  const plansOpen = useApp((s) => s.plansOpen);
   const searchOpen = useApp((s) => s.searchOpen);
   useVisualViewport();
 
@@ -141,6 +153,7 @@ export default function App() {
         <>
           <BlockedScreen />
           {prepOpen && <PrepScreen />}
+          {plansOpen && <PlansScreen />}
           {sosOpen && <SosScreen />}
           <Toast />
         </>
@@ -150,6 +163,7 @@ export default function App() {
       <>
         <InstallScreen onInstall={(entry) => void install(entry)} />
         {prepOpen && <PrepScreen />}
+          {plansOpen && <PlansScreen />}
           {sosOpen && <SosScreen />}
         <Toast />
       </>
@@ -217,6 +231,7 @@ export default function App() {
         </>
       )}
       {prepOpen && <PrepScreen />}
+          {plansOpen && <PlansScreen />}
           {sosOpen && <SosScreen />}
       <Toast />
     </div>

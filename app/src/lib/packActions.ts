@@ -6,7 +6,7 @@ import { CATALOG, type CatalogEntry } from '../pack/config';
 import { type PackManifest, validateManifest } from '../pack/manifest';
 import { type InstalledPack, NotEnoughSpaceError, packStore } from '../pack/packStore';
 import i18n from '../i18n';
-import { canDownload, claimState, licenseToken, PAYMENTS_ON } from './billing';
+import { canDownload, claimState, currentLicense, licenseToken, PAYMENTS_ON } from './billing';
 import { formatBytes } from './format';
 import { routing } from '../routing/routingClient';
 import { search } from '../search/searchClient';
@@ -53,8 +53,12 @@ export async function installPack(entry: CatalogEntry, onPercent?: (file: string
   void packStore.requestPersistence();
   // Paid maps (off until launch): the plan must cover this state; a 1- or 5-map plan claims it now.
   const allowed = canDownload(entry.id);
-  if (allowed !== 'ok') throw new Error(allowed === 'buy' ? 'license-required' : 'plan-full');
+  if (allowed !== 'ok') {
+    useApp.getState().set({ plansOpen: true }); // show the plans right away
+    throw new Error(allowed === 'buy' ? 'license-required' : 'plan-full');
+  }
   await claimState(entry.id);
+  if (PAYMENTS_ON) useApp.getState().set({ license: currentLicense() });
   const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id,
     PAYMENTS_ON ? licenseToken() : null);
   await openPack(pack);

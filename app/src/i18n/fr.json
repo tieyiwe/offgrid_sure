@@ -489,5 +489,63 @@
   "billing": {
     "license-required": "Choisissez une offre pour télécharger des cartes. SOS, Rentrer chez moi et votre fiche d’urgence restent gratuits.",
     "plan-full": "Toutes les cartes de votre offre sont choisies. Passez à une offre supérieure pour ajouter des États."
+  },
+  "plans": {
+    "title": "Choisissez votre offre",
+    "allSet": "Tout est prêt",
+    "intro": "Payez une fois et vos cartes fonctionnent hors ligne pour de bon. Sans abonnement, sans compte.",
+    "popular": "La plus choisie",
+    "tier1": {
+      "name": "Essentiel",
+      "tagline": "Pour votre État",
+      "maps": "1 carte d’État, hors ligne"
+    },
+    "tier2": {
+      "name": "Famille",
+      "tagline": "Pour tout le foyer",
+      "maps": "5 cartes d’États qui fonctionnent ensemble"
+    },
+    "tier3": {
+      "name": "National",
+      "tagline": "Couvert partout où vous allez",
+      "maps": "Toutes les cartes des États-Unis"
+    },
+    "contacts": "{{count}} contacts SOS alertés avec votre position",
+    "feat": {
+      "offline": "Recherche et guidage pas à pas sans réseau",
+      "prep": "Mode Préparation, fiche d’urgence et trace",
+      "everywhere": "Itinéraires entre États, d’une côte à l’autre"
+    },
+    "buy": "Acheter pour {{price}}",
+    "opening": "Ouverture du paiement sécurisé…",
+    "yourPlan": "Votre offre",
+    "included": "Inclus dans votre offre",
+    "trust": "Achat unique. Paiement sécurisé par Stripe : vos données de carte n’arrivent jamais chez OffgridSure. Les cartes téléchargées fonctionnent toujours hors ligne.",
+    "freeTitle": "Gratuit pour tous, jamais bloqué",
+    "free": "SOS, Rentrer chez moi, aide la plus proche, fiche d’urgence et boussole.",
+    "haveCode": "J’ai un code de restauration",
+    "codeHint": "Déjà acheté OffgridSure ? Entrez le code de restauration de votre reçu pour débloquer ce téléphone.",
+    "codeLabel": "Code de restauration",
+    "restore": "Débloquer",
+    "restored": "Bon retour. Votre offre {{plan}} est active sur ce téléphone.",
+    "copied": "Code copié",
+    "thanks": "Merci ! Votre offre {{plan}} est active.",
+    "keepCode": "Voici votre code de restauration. Gardez-le en lieu sûr : il débloque votre offre sur un nouveau téléphone. Il figure aussi sur votre reçu.",
+    "chooseMaps": "Choisir mes cartes",
+    "choose": "Choisissez une offre pour télécharger des cartes",
+    "allStates": "Tous les États inclus",
+    "used": "{{used}} cartes sur {{total}} choisies",
+    "codeIs": "Code de restauration :",
+    "upgrade": "Plus d’États",
+    "close": "Fermer",
+    "cancelled": "Paiement annulé. Rien n’a été débité.",
+    "err": {
+      "offline": "Il faut Internet pour cela. Réessayez une fois connecté.",
+      "unknown-code": "Code introuvable. Vérifiez-le sur votre reçu et réessayez.",
+      "bad-code": "Les codes ressemblent à XXXX-XXXX-XXXX.",
+      "revoked": "Cet achat a été remboursé et ne peut plus débloquer de cartes.",
+      "generic": "Un problème est survenu. Réessayez dans un instant.",
+      "claim": "Votre paiement est passé, mais la configuration de ce téléphone n’a pas abouti. Utilisez le code de restauration de votre reçu."
+    }
   }
 }
