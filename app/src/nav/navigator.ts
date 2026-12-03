@@ -116,7 +116,11 @@ async function reroute(from: LonLat): Promise<void> {
   patchNav({ rerouting: true });
   try {
     const result = await routing.route({ from, to: destination.point, mode });
-    if (!useApp.getState().nav) return; // navigation ended meanwhile
+    // Navigation ended meanwhile, or a new trip started (other destination or mode): this
+    // answer belongs to the old trip and must not replace the new trip's route.
+    const now = useApp.getState();
+    if (!now.nav) return;
+    if (now.destination !== destination || now.mode !== mode) return patchNav({ rerouting: false });
     if (result.ok) {
       useApp.getState().set({ route: { status: 'ready', route: result } });
       index = indexRoute(result.coordinates, result.steps);
@@ -131,7 +135,7 @@ async function reroute(from: LonLat): Promise<void> {
       patchNav({ rerouting: false }); // try again on the next fixes
     }
   } catch {
-    patchNav({ rerouting: false });
+    patchNav({ rerouting: false }); // e.g. routing worker failed: try again on the next fixes
   }
 }
 

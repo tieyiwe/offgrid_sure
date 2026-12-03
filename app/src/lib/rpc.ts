@@ -36,6 +36,18 @@ export function client<H extends Handlers>(worker: Worker) {
     if (ev.data.ok) p.resolve(ev.data.result);
     else p.reject(new Error(ev.data.error));
   };
+  // Handler errors are answered above; these events mean the worker itself failed (script
+  // didn't load, out of memory loading a big graph, unreadable message). Without this, every
+  // waiting call would hang forever (route stuck on "calculating", reroute never retried).
+  const failAll = (reason: string) => {
+    for (const p of pending.values()) p.reject(new Error(reason));
+    pending.clear();
+  };
+  worker.onerror = (ev: ErrorEvent) => {
+    ev.preventDefault();
+    failAll(ev.message || 'Worker failed');
+  };
+  worker.onmessageerror = () => failAll('Worker message could not be read');
   return function call<M extends keyof H & string>(
     method: M,
     payload: Parameters<H[M]>[0],
