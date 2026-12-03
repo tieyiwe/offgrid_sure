@@ -1,4 +1,4 @@
-# Owner admin (offgridsure.com/admin)
+# Owner admin (offgridsure.com/admin_pro)
 
 A small admin for running the business from a phone: sales, licenses, comp codes, disaster unlocks,
 the payments switch, the maps catalog, an announcement banner and an audit log.
@@ -16,13 +16,13 @@ Nothing about customers is collected. The only email stored is the admin's own, 
 
 ## Security
 
-1. **Cloudflare Access** (Zero Trust) protects `offgridsure.com/admin*`. You log in with your email (one-time PIN).
+1. **Cloudflare Access** (Zero Trust) protects `offgridsure.com/admin_pro*`. You log in with your email (one-time PIN).
 2. The Worker **also verifies Access's JWT** (`Cf-Access-Jwt-Assertion`): RS256 signature against
    `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs` (cached for an hour), `aud` = `ACCESS_AUD`,
    `iss`, `exp`/`nbf`, and the email must be in `ADMIN_EMAILS`. If any of `ACCESS_TEAM`, `ACCESS_AUD`,
-   `ADMIN_EMAILS` is empty, `/admin` answers 404 (fail closed). Paths that look like the admin
-   (`//admin`, `/%61dmin`, `/admin.html`) go through the same check.
-3. API (`/admin/api/*`): JSON only. It requires `X-Admin: 1`, same-origin `Origin`/`Sec-Fetch-Site`,
+   `ADMIN_EMAILS` is empty, `/admin_pro` answers 404 (fail closed). Paths that look like the admin
+   (`//admin`, `/%61dmin`, `/admin.html`) go through the same check. The old `/admin` path always answers 404.
+3. API (`/admin_pro/api/*`): JSON only. It requires `X-Admin: 1`, same-origin `Origin`/`Sec-Fetch-Site`,
    and `Content-Type: application/json` on POST. There is no CORS, input is validated strictly, bodies
    are limited to 8 KB, and every response is `no-store`.
 4. Pages: CSP `script-src 'self'` with no inline code, `X-Frame-Options: DENY`, and `noindex`
@@ -35,13 +35,13 @@ Nothing about customers is collected. The only email stored is the admin's own, 
 1. Cloudflare dashboard → **Zero Trust** → choose a team name (e.g. `offgridsure`), Free plan.
 2. Settings → Authentication: keep **One-time PIN** (or add Google/GitHub).
 3. Access → Applications → **Add application → Self-hosted**:
-   - Domain `offgridsure.com`, path `admin` (Access also covers everything under it, `/admin/...`).
+   - Domain `offgridsure.com`, path `admin_pro` (Access also covers everything under it, `/admin_pro/...`).
    - Session duration: 24 h or less.
    - Policy: Action **Allow**, Include → **Emails** → your email.
 4. Copy the application's **Application Audience (AUD) Tag**.
 5. In `site/wrangler.jsonc` set `ACCESS_TEAM` (team name), `ACCESS_AUD` (the AUD tag) and
    `ADMIN_EMAILS` (your email). These are not secrets. Then deploy (`scripts/deploy-site.sh`).
-6. Open https://offgridsure.com/admin, log in, and check the Dashboard's setup list.
+6. Open https://offgridsure.com/admin_pro, log in, and check the Dashboard's setup list.
 
 ## Tests
 

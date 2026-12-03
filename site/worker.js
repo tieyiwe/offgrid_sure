@@ -6,7 +6,7 @@
  *   /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt   crawler and AI-assistant files
  *   /app/...     the installable app   (unknown /app/ paths fall back to the app shell)
  *   /api/..., /packs/...   paid maps: Stripe checkout, licenses, map downloads (api.js)
- *   /admin...    owner admin behind Cloudflare Access + JWT check (admin.js, see ADMIN.md)
+ *   /admin_pro...owner admin behind Cloudflare Access + JWT check (admin.js, see ADMIN.md)
  */
 import { handleApi } from './api.js';
 import { handleAdmin, isAdminPath } from './admin.js';

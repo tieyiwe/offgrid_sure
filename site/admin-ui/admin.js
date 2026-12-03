@@ -32,7 +32,7 @@ class ApiError extends Error {
 async function api(path, body) {
   let res;
   try {
-    res = await fetch(`/admin/api/${path}`, {
+    res = await fetch(`/admin_pro/api/${path}`, {
       method: body ? 'POST' : 'GET',
       headers: body ? { 'X-Admin': '1', 'Content-Type': 'application/json' } : { 'X-Admin': '1' },
       body: body ? JSON.stringify(body) : undefined,

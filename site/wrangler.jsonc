@@ -27,7 +27,7 @@
     "PRICE_TIER1": "price_1UiN6eDT5fJ8jWMUvd644jS7",
     "PRICE_TIER2": "price_1UiN8kDT5fJ8jWMUb6KgW4Gw",
     "PRICE_TIER3": "price_1UiN9mDT5fJ8jWMUQbm5Ou8d",
-    // Owner admin (site/admin.js, site/ADMIN.md). Empty = /admin answers 404.
+    // Owner admin (site/admin.js, site/ADMIN.md). Empty = /admin_pro answers 404 (old /admin always 404).
     // ACCESS_TEAM: Zero Trust team name ("myteam" or "myteam.cloudflareaccess.com").
     // ACCESS_AUD: the Access application's "Application Audience (AUD) Tag".
     // ADMIN_EMAILS: comma-separated emails allowed in (must also pass the Access policy).

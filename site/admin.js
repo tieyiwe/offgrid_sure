@@ -1,5 +1,6 @@
 /**
- * Owner admin at https://offgridsure.com/admin (see site/ADMIN.md).
+ * Owner admin at https://offgridsure.com/admin_pro (see site/ADMIN.md). Every other /admin… path,
+ * including the old /admin, answers 404.
  *
  * Security, in layers:
  *  1. Cloudflare Access (Zero Trust) sits in front of /admin*: nobody reaches the Worker without
@@ -69,11 +70,14 @@ const fail = (error, status, extra = {}) => json({ error, ...extra }, status);
 const notFound = () => new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
 const forbidden = () => new Response('Forbidden', { status: 403, headers: { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
 
+/** Where the admin lives. Cloudflare Access must protect this path (site/ADMIN.md). */
+export const ADMIN_BASE = '/admin_pro';
+const API_BASE = `${ADMIN_BASE}/api/`;
 const PAGES = {
-  '/admin': [INDEX_HTML, 'text/html; charset=utf-8'],
-  '/admin/': [INDEX_HTML, 'text/html; charset=utf-8'],
-  '/admin/admin.js': [ADMIN_JS, 'text/javascript; charset=utf-8'],
-  '/admin/admin.css': [ADMIN_CSS, 'text/css; charset=utf-8'],
+  [ADMIN_BASE]: [INDEX_HTML, 'text/html; charset=utf-8'],
+  [`${ADMIN_BASE}/`]: [INDEX_HTML, 'text/html; charset=utf-8'],
+  [`${ADMIN_BASE}/admin.js`]: [ADMIN_JS, 'text/javascript; charset=utf-8'],
+  [`${ADMIN_BASE}/admin.css`]: [ADMIN_CSS, 'text/css; charset=utf-8'],
 };
 
 // ---------- Cloudflare Access JWT ----------
@@ -526,7 +530,7 @@ async function catalogStatus(env) {
 // ---------- API ----------
 
 async function api(request, env, url, email) {
-  const path = url.pathname.slice('/admin/api/'.length);
+  const path = url.pathname.slice(API_BASE.length);
   const isWrite = request.method === 'POST';
   if (request.method !== 'GET' && request.method !== 'POST') return fail('method-not-allowed', 405);
   if (overLimit(email, 'all', REQUESTS_PER_MIN)) return fail('rate-limited', 429);
@@ -812,7 +816,7 @@ export async function handleAdmin(request, env, url) {
       headers: { ...BASE_HEADERS, 'Content-Type': page[1], 'Content-Security-Policy': PAGE_CSP },
     });
   }
-  if (!url.pathname.startsWith('/admin/api/')) return notFound();
+  if (!url.pathname.startsWith(API_BASE)) return notFound();
   if (!csrfOk(request, url)) return fail('forbidden', 403);
   try {
     return await api(request, env, url, email);
