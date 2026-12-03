@@ -15,3 +15,4 @@ dist-site/
 data/tmp/
 pipeline/.states-all.txt
 .dist-pay/
+pipeline/.remaining.*
