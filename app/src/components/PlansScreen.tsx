@@ -110,8 +110,13 @@ function RestoreForm() {
   };
   return (
     <details className="rounded-card border border-border bg-surface p-[14px]" data-testid="restore">
-      <summary className="flex cursor-pointer items-center gap-2 text-[15px] font-semibold text-text">
-        <KeyRound size={18} aria-hidden className="text-accent-text" /> {t('plans.haveCode')}
+      <summary className="flex cursor-pointer items-start gap-2 text-[15px] font-semibold text-text">
+        <KeyRound size={18} aria-hidden className="mt-[2px] shrink-0 text-accent-text" />
+        <span>
+          {t('plans.haveCode')}
+          {/* Visible even while closed: where the code is. */}
+          <span className="mt-[2px] block text-[12px] font-normal text-text-muted">{t('plans.receiptReminder')}</span>
+        </span>
       </summary>
       <p className="mt-2 text-[13px] text-text-2">{t('plans.codeHint')}</p>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); setFull(null); void submit(); }}>

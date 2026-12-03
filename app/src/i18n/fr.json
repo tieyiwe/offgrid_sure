@@ -531,6 +531,7 @@
     "freeTitle": "Gratuit pour tous, jamais bloqué",
     "free": "SOS, Rentrer chez moi, aide la plus proche, fiche d’urgence et boussole.",
     "haveCode": "J’ai un code de restauration",
+    "receiptReminder": "Votre code de restauration figure sur le reçu envoyé par e-mail le jour de votre achat (par Stripe). Pensez à vérifier vos spams.",
     "codeHint": "Déjà acheté OffgridSure ? Entrez le code de restauration de votre reçu pour débloquer ce téléphone.",
     "codeLabel": "Code de restauration",
     "restore": "Débloquer",

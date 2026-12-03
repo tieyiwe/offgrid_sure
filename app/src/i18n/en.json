@@ -531,6 +531,7 @@
     "freeTitle": "Free for everyone, never locked",
     "free": "SOS, Get me home, nearest help, emergency card and compass.",
     "haveCode": "I have a restore code",
+    "receiptReminder": "Your restore code is on the receipt we emailed you on the day you bought (from Stripe). Check your spam folder too.",
     "codeHint": "Bought OffgridSure before? Enter the restore code from your receipt email to unlock this phone.",
     "codeLabel": "Restore code",
     "restore": "Unlock",
