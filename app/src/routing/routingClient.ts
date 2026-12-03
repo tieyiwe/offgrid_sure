@@ -13,7 +13,7 @@
  * used graph is dropped first), so a long trip loads states one after another.
  */
 import { client } from '../lib/rpc';
-import { bboxContains } from '../pack/manifest';
+import { bboxContains, rankByPoint } from '../pack/manifest';
 import { type Region, useApp } from '../store/appStore';
 import type { RouteOutcome, RouteRequest, RouteResponse } from './engine';
 import { distance, type LonLat } from './geo';
@@ -63,10 +63,10 @@ async function routeIn(r: Region, req: RouteRequest): Promise<RouteOutcome> {
   return call('route', { ...req, region: r.key });
 }
 
-/** The state (smallest first) whose graph has a road near `p`; stops at the first, as each check may load a graph. */
+/** The state (best guess first, see rankByPoint) whose graph has a road near `p`; stops at the first, as each check may load a graph. */
 async function statesAt(regions: Region[], p: LonLat, req: RouteRequest): Promise<Region[]> {
   const out: Region[] = [];
-  for (const r of regions.filter((x) => bboxContains(x.manifest, ...p)).sort((a, b) => area(a) - area(b))) {
+  for (const r of rankByPoint(regions, (x) => x.manifest, p[0], p[1])) {
     await ensureGraph(r);
     const [ok] = await call('covers', { region: r.key, points: [p], mode: req.mode, maxSnap: ON_MAP });
     if (ok) {

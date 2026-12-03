@@ -1,4 +1,5 @@
 /** Pack manifest written by pipeline/manifest.py. */
+import { insideState } from './outlines';
 export interface PackFile {
   name: 'map.pmtiles' | 'search.sqlite' | 'route.graph';
   /** Size on the device (unpacked). */
@@ -32,6 +33,37 @@ export const downloadSize = (m: PackManifest) => m.files.reduce((s, f) => s + (f
 
 export const bboxContains = (m: PackManifest, lon: number, lat: number) =>
   lon >= m.bbox[0] && lon <= m.bbox[2] && lat >= m.bbox[1] && lat <= m.bbox[3];
+
+type BBox = PackManifest['bbox'];
+
+/** How far from its box's center a point is: 0 at the center, 1 on the edge (in the box's own units). */
+const offCenter = (b: BBox, lon: number, lat: number) =>
+  Math.max(Math.abs(lon - (b[0] + b[2]) / 2) / ((b[2] - b[0]) / 2), Math.abs(lat - (b[1] + b[3]) / 2) / ((b[3] - b[1]) / 2));
+
+const boxInside = (inner: BBox, outer: BBox) =>
+  inner !== outer && inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
+
+/**
+ * The states whose box contains the point, best guess first. Packs only carry a box, not the state's
+ * outline, and boxes overlap a lot (Virginia's center lies inside Maryland's box). So: the state the
+ * point sits most centrally inside wins, except that a box wholly inside another (D.C. in Maryland)
+ * beats the bigger one. When the state outlines are loaded (outlines.ts), a state whose outline holds
+ * the point comes first. Works on anything with a manifest.
+ */
+export function rankByPoint<T>(items: T[], manifestOf: (x: T) => PackManifest, lon: number, lat: number): T[] {
+  // A state whose outline is known and excludes the point has no map there, whatever its box says.
+  const hits = items.filter((x) => bboxContains(manifestOf(x), lon, lat) && insideState(manifestOf(x).id, lon, lat) !== false);
+  const box = (x: T) => manifestOf(x).bbox;
+  const size = (x: T) => (box(x)[2] - box(x)[0]) * (box(x)[3] - box(x)[1]);
+  // A known outline beats any box guess.
+  const fit = (x: T) => (insideState(manifestOf(x).id, lon, lat) ? 0 : 1);
+  return hits.sort((a, b) => {
+    if (fit(a) !== fit(b)) return fit(a) - fit(b);
+    if (boxInside(box(a), box(b))) return -1;
+    if (boxInside(box(b), box(a))) return 1;
+    return offCenter(box(a), lon, lat) - offCenter(box(b), lon, lat) || size(a) - size(b);
+  });
+}
 
 /** Largest file a pack may declare (Texas/California stay well under this). */
 const MAX_FILE_BYTES = 3e9;

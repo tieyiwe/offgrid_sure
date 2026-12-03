@@ -31,17 +31,20 @@ def chain(lines: list[list[tuple[float, float]]]) -> list[tuple[float, float]]:
     return ring
 
 
+def area_of(feats: list[dict]):
+    """The region's area from `osmium export` features: the polygon if osmium could assemble it, else the chained lines."""
+    polys = [shape(f["geometry"]) for f in feats if "Polygon" in f["geometry"]["type"]]
+    if polys:
+        return unary_union(polys)
+    merged = linemerge(unary_union([shape(f["geometry"]) for f in feats if f["geometry"]["type"] == "LineString"]))
+    parts = [list(g.coords) for g in getattr(merged, "geoms", [merged]) if isinstance(g, LineString)]
+    return Polygon(chain(parts)).buffer(0)
+
+
 def main() -> None:
     src, out = sys.argv[1], sys.argv[2]
     buffer_deg = float(sys.argv[3]) if len(sys.argv) > 3 else 0.05
-    feats = json.load(open(src))["features"]
-    polys = [shape(f["geometry"]) for f in feats if "Polygon" in f["geometry"]["type"]]
-    if polys:
-        area = unary_union(polys)
-    else:
-        merged = linemerge(unary_union([shape(f["geometry"]) for f in feats if f["geometry"]["type"] == "LineString"]))
-        parts = [list(g.coords) for g in getattr(merged, "geoms", [merged]) if isinstance(g, LineString)]
-        area = Polygon(chain(parts)).buffer(0)
+    area = area_of(json.load(open(src))["features"])
     clip = area.buffer(buffer_deg).simplify(0.005)
     json.dump({"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": mapping(clip)}]},
               open(out, "w"))

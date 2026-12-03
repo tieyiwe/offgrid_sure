@@ -12,15 +12,14 @@ import { goGetMap } from '../lib/actions';
 import { fitRegion } from '../map/mapController';
 import { pauseFollowing } from '../nav/navigator';
 import { showToast } from '../lib/backNav';
-import { bboxContains, type PackManifest } from '../pack/manifest';
+import { bboxContains, rankByPoint } from '../pack/manifest';
+import { ensureOutlines } from '../pack/outlines';
 import { type Region, useApp } from '../store/appStore';
 
-const area = (m: PackManifest) => (m.bbox[2] - m.bbox[0]) * (m.bbox[3] - m.bbox[1]);
-
-/** Smallest installed state containing the point (border buffers overlap). */
+/** Best-guess installed state at the point (state boxes overlap; see rankByPoint). */
 function regionAt(regions: Region[], at: [number, number] | null): Region | undefined {
   if (!at) return undefined;
-  return regions.filter((r) => bboxContains(r.manifest, at[0], at[1])).sort((a, b) => area(a.manifest) - area(b.manifest))[0];
+  return rankByPoint(regions, (r) => r.manifest, at[0], at[1])[0];
 }
 
 export function StatusPill() {
@@ -29,10 +28,18 @@ export function StatusPill() {
   const position = useApp((s) => s.position);
   const center = useApp((s) => s.mapCenter);
   const [open, setOpen] = useState(false);
+  // The state last picked in this list. It stays "the one on screen" while the map center is in its
+  // box, so picking Virginia shows Virginia even though Maryland's box overlaps Virginia's center.
+  const [picked, setPicked] = useState<string | null>(null);
+  // Exact state outlines load lazily; re-render once they're in so the label uses them.
+  const [, setOutlinesReady] = useState(false);
+  useEffect(() => { void ensureOutlines().then(() => setOutlinesReady(true)); }, []);
   const box = useRef<HTMLDivElement>(null);
   const regions = pack.status === 'ready' ? pack.regions : [];
   // The state on screen (after switching maps, that's the one you jumped to), else where you are.
-  const here = regionAt(regions, center) ?? regionAt(regions, position);
+  const chosen = regions.find((r) => r.manifest.id === picked);
+  const here = (chosen && center && bboxContains(chosen.manifest, center[0], center[1]) ? chosen : undefined)
+    ?? regionAt(regions, center) ?? regionAt(regions, position);
   // Amber means where YOU are has no map (SPEC), even while looking at another state's map.
   const mine = position ? regionAt(regions, position) : null;
   const state = pack.status !== 'ready' ? 'none' : !position || mine ? 'ok' : 'outside';
@@ -62,6 +69,7 @@ export function StatusPill() {
 
   const pick = (r: Region) => {
     setOpen(false);
+    setPicked(r.manifest.id);
     pauseFollowing(); // while navigating, the camera would otherwise snap straight back to you
     useApp.getState().set({ searchOpen: false });
     fitRegion(r.manifest.bbox);

@@ -10,7 +10,8 @@ import { PAYMENTS_ON } from '../lib/billing';
 import { fetchLatestManifest } from '../lib/packActions';
 import { formatBytes } from '../lib/format';
 import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
-import { bboxContains, downloadSize, type PackManifest } from '../pack/manifest';
+import { downloadSize, type PackManifest, rankByPoint } from '../pack/manifest';
+import { ensureOutlines } from '../pack/outlines';
 import { useApp } from '../store/appStore';
 
 type Detect = 'locating' | 'inside' | 'outside' | 'unknown';
@@ -49,12 +50,15 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   const position = useApp((s) => s.position);
   useEffect(() => {
     if (!position || Object.keys(manifests).length === 0) return;
-    // Smallest state box containing the user (boxes overlap: D.C. sits inside Maryland's).
-    const area = (m: PackManifest) => (m.bbox[2] - m.bbox[0]) * (m.bbox[3] - m.bbox[1]);
-    const hit = CATALOG.filter((c) => manifests[c.id] && bboxContains(manifests[c.id], position[0], position[1]))
-      .sort((a, b) => area(manifests[a.id]) - area(manifests[b.id]))[0];
-    setDetect(hit ? 'inside' : 'outside');
-    if (hit) setSelected((s) => s ?? hit.id);
+    let live = true;
+    // The user's state: exact outlines when they load, else the best box guess (see rankByPoint).
+    void ensureOutlines().then(() => {
+      if (!live) return;
+      const hit = rankByPoint(CATALOG.filter((c) => manifests[c.id]), (c) => manifests[c.id], position[0], position[1])[0];
+      setDetect(hit ? 'inside' : 'outside');
+      if (hit) setSelected((s) => s ?? hit.id);
+    });
+    return () => { live = false; };
   }, [position, manifests]);
 
   const entry = CATALOG.find((c) => c.id === selected) ?? null;
