@@ -38,6 +38,11 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
       () => setDetect('unknown'),
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
     );
+    // The geolocation timeout only starts once permission is given: an unanswered prompt, or a
+    // fix with no state list to match it against (offline), would leave the picker hidden for
+    // good. Fall back to the plain list.
+    const fallback = setTimeout(() => setDetect((d) => (d === 'locating' ? 'unknown' : d)), 20_000);
+    return () => clearTimeout(fallback);
   }, []);
 
   const position = useApp((s) => s.position);

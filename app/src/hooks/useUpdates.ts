@@ -22,7 +22,8 @@ export function useUpdates(): void {
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
       // Look for a new app version hourly while online.
-      if (reg) setInterval(() => navigator.onLine && void reg.update(), 60 * 60 * 1000);
+      // update() rejects when the check fails (flaky network, server down): not an error worth reporting.
+      if (reg) setInterval(() => navigator.onLine && void reg.update().catch(() => undefined), 60 * 60 * 1000);
     },
   });
   applyUpdate = () => updateServiceWorker(true);

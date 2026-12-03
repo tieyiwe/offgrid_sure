@@ -42,7 +42,8 @@ export function HelpPanel() {
     const categories = HELP_CHIPS.find((c) => c.id === chip)?.categories ?? ['hospital'];
     let live = true;
     setPlaces(null);
-    void search.nearby({ categories, near: anchor }).then((r) => live && setPlaces(r));
+    // A failed lookup shows "none found" instead of "Loading…" forever.
+    void search.nearby({ categories, near: anchor }).then((r) => live && setPlaces(r), () => live && setPlaces([]));
     return () => {
       live = false;
     };
