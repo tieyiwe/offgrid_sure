@@ -209,7 +209,8 @@
     "keepScreenOn": "Garder l’écran allumé",
     "keepScreenOn_always": "App ouverte",
     "keepScreenOn_navigating": "En navigation",
-    "keepScreenOnHint": "Comme les apps GPS, l’écran ne s’assombrit pas et ne se verrouille pas tant qu’OffgridSure est affiché. Choisissez « En navigation » pour économiser la batterie."
+    "keepScreenOnHint": "Comme les apps GPS, l’écran ne s’assombrit pas et ne se verrouille pas tant qu’OffgridSure est affiché. Choisissez « En navigation » pour économiser la batterie.",
+    "deleteFailed": "Impossible de supprimer la carte {{region}}. Fermez et rouvrez l’app, puis réessayez."
   },
   "me": {
     "title": "Moi",
@@ -582,5 +583,11 @@
     "bodyCellular": "Le Wi-Fi est généralement plus rapide et préserve votre forfait s’il est limité. Ou téléchargez maintenant pour avoir votre carte tout de suite.",
     "now": "Télécharger maintenant",
     "later": "J’attendrai le Wi-Fi"
+  },
+  "a11y": {
+    "panel": "Panneau",
+    "sheet": "Fiche de détails",
+    "map": "Carte",
+    "sos": "SOS urgence"
   }
 }

@@ -26,10 +26,30 @@
     var hover = false, focus = false, touching = false, visible = true;
     var timer = null, remaining = 0, startedAt = 0;
 
+    // Screen-reader labels in the page's language (i18n.js sets <html lang>; relabel when it changes).
+    var WORDS = {
+      en: { dot: 'Slide {i} of {n}', of: '{i} of {n}', prev: 'Previous slide', next: 'Next slide', choose: 'Choose a slide',
+        pause: 'Pause slideshow', play: 'Play slideshow', carousel: 'carousel', slide: 'slide' },
+      fr: { dot: 'Diapositive {i} sur {n}', of: '{i} sur {n}', prev: 'Diapositive précédente', next: 'Diapositive suivante',
+        choose: 'Choisir une diapositive', pause: 'Mettre en pause le diaporama', play: 'Lancer le diaporama', carousel: 'carrousel', slide: 'diapositive' },
+    };
+    function w(key, i) {
+      var d = WORDS[document.documentElement.lang === 'fr' ? 'fr' : 'en'];
+      return d[key].replace('{i}', String(i + 1)).replace('{n}', String(slides.length));
+    }
+    function relabel() {
+      root.setAttribute('aria-roledescription', w('carousel'));
+      root.querySelector('.slider-btn[data-dir="-1"]').setAttribute('aria-label', w('prev'));
+      root.querySelector('.slider-btn[data-dir="1"]').setAttribute('aria-label', w('next'));
+      dots.setAttribute('aria-label', w('choose'));
+      Array.prototype.forEach.call(dots.children, function (b, i) { b.setAttribute('aria-label', w('dot', i)); });
+      slides.forEach(function (s, i) { s.setAttribute('aria-roledescription', w('slide')); s.setAttribute('aria-label', w('of', i)); });
+      pauseBtn.setAttribute('aria-label', userPaused ? w('play') : w('pause'));
+    }
+
     slides.forEach(function (s, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.setAttribute('aria-label', 'Slide ' + (i + 1) + ' of ' + slides.length);
       b.addEventListener('click', function () { pauseByUser(); show(i); });
       dots.appendChild(b);
     });
@@ -80,7 +100,7 @@
     function pauseByUser() {
       userPaused = true;
       pauseBtn.setAttribute('aria-pressed', 'true');
-      pauseBtn.setAttribute('aria-label', 'Play slideshow');
+      pauseBtn.setAttribute('aria-label', w('play'));
       pauseBtn.textContent = '▶';
       sync();
     }
@@ -92,7 +112,7 @@
       if (!userPaused) { pauseByUser(); return; }
       userPaused = false;
       pauseBtn.setAttribute('aria-pressed', 'false');
-      pauseBtn.setAttribute('aria-label', 'Pause slideshow');
+      pauseBtn.setAttribute('aria-label', w('pause'));
       pauseBtn.textContent = '❚❚';
       show(index); // restart the current slide's reading time from the top
     });
@@ -130,7 +150,9 @@
     var onMotion = function () { if (motion.matches) pauseByUser(); };
     if (motion.addEventListener) motion.addEventListener('change', onMotion);
 
-    if (userPaused) { pauseBtn.setAttribute('aria-pressed', 'true'); pauseBtn.setAttribute('aria-label', 'Play slideshow'); pauseBtn.textContent = '▶'; }
+    if (userPaused) { pauseBtn.setAttribute('aria-pressed', 'true'); pauseBtn.setAttribute('aria-label', w('play')); pauseBtn.textContent = '▶'; }
+    relabel();
+    new MutationObserver(relabel).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     root.classList.add('is-ready');
     show(0);
   });

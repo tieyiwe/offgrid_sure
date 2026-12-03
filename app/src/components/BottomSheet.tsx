@@ -58,7 +58,7 @@ export function BottomSheet({ children }: { children: ReactNode }) {
   };
 
   return (
-    <section aria-label="Sheet" data-snap={snap}
+    <section aria-label={t('a11y.sheet')} data-snap={snap}
       className="rounded-t-sheet border-t border-border bg-bg px-4 pb-3 shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
       <button type="button" aria-label={t('sheet.resize')} onClick={cycle}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}

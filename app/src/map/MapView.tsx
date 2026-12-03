@@ -2,6 +2,7 @@
  * The single, always-mounted map. Layout changes only move/resize its container, so the map
  * (and its camera, route and tiles) survives rotation and phone <-> tablet transitions.
  */
+import { useTranslation } from 'react-i18next';
 import { AttributionControl, Map as MLMap, type MapTouchEvent, setWorkerUrl } from 'maplibre-gl';
 // MapLibre looks for its worker next to its own module, which bundlers move; let Vite bundle it.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -28,6 +29,7 @@ function unionBbox(regions: Region[]): [number, number, number, number] {
 setWorkerUrl(maplibreWorkerUrl);
 
 export function MapView({ regions, onBearing, onLongPress }: Props) {
+  const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const initialRegions = useRef(regions);
   const setState = useApp((s) => s.set);
@@ -93,5 +95,5 @@ export function MapView({ regions, onBearing, onLongPress }: Props) {
     };
   }, [setState]);
 
-  return <div ref={container} className="h-full w-full" data-testid="map" aria-label="Map" role="application" />;
+  return <div ref={container} className="h-full w-full" data-testid="map" aria-label={t('a11y.map')} role="application" />;
 }

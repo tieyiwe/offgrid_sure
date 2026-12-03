@@ -31,7 +31,9 @@ export function StatusPill() {
   const regions = pack.status === 'ready' ? pack.regions : [];
   // The state on screen (after switching maps, that's the one you jumped to), else where you are.
   const here = regionAt(regions, center) ?? regionAt(regions, position);
-  const state = pack.status !== 'ready' ? 'none' : here || !position ? 'ok' : 'outside';
+  // Amber means where YOU are has no map (SPEC), even while looking at another state's map.
+  const mine = position ? regionAt(regions, position) : null;
+  const state = pack.status !== 'ready' ? 'none' : !position || mine ? 'ok' : 'outside';
 
   // Close the list on a tap elsewhere or Escape.
   useEffect(() => {

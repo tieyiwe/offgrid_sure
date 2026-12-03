@@ -205,8 +205,16 @@ async function findCode(env, body) {
 
 async function readJson(request, max = 4096) {
   const text = await request.text();
-  if (text.length > max) throw new Error('too-large');
-  return JSON.parse(text);
+  if (text.length > max) throw new Error('bad-request');
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new Error('bad-request');
+  }
+  // Every endpoint takes a JSON object; anything else (null, a list, a number) is a client error, not a crash.
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('bad-request');
+  return body;
 }
 
 // ---------- endpoints ----------
@@ -372,18 +380,26 @@ export async function handleApi(request, env, url, security) {
   try {
     switch (url.pathname) {
       case '/api/webhook': return env.STRIPE_WEBHOOK_SECRET ? await webhook(env, request) : fail('not-configured', 503);
-      case '/api/checkout': return ready ? await checkout(env, await readJson(request)) : fail('not-configured', 503);
-      case '/api/license': return ready ? await license(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/checkout':
+        // Each call opens a Stripe session: limited per network so nobody can flood the account.
+        if (limited(request, 'checkout', 20)) return fail('rate-limited', 429);
+        return ready ? await checkout(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/license':
+        if (limited(request, 'license', 30)) return fail('rate-limited', 429);
+        return ready ? await license(env, await readJson(request)) : fail('not-configured', 503);
       case '/api/restore':
-        if (limited(request, 'restore', 30)) return fail('too-many', 429);
+        if (limited(request, 'restore', 30)) return fail('rate-limited', 429);
         return ready ? await restore(env, await readJson(request)) : fail('not-configured', 503);
       case '/api/find-code':
-        if (limited(request, 'find', 5)) return fail('too-many', 429);
+        if (limited(request, 'find', 5)) return fail('rate-limited', 429);
         return ready ? await findCode(env, await readJson(request)) : fail('not-configured', 503);
-      case '/api/assign': return ready ? await assign(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/assign':
+        if (limited(request, 'assign', 60)) return fail('rate-limited', 429);
+        return ready ? await assign(env, await readJson(request)) : fail('not-configured', 503);
       default: return fail('not-found', 404);
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === 'bad-request') return fail('bad-request', 400);
     return fail('server-error', 500); // no details: nothing about the buyer or Stripe leaks out
   }
 }

@@ -118,6 +118,7 @@ export function PacksPanel() {
   const profile = useApp((s) => s.profile);
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
   const [check, setCheck] = useState<'idle' | 'checking' | 'current' | 'offline'>('idle');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const regionCount = pack.status === 'ready' ? pack.regions.length : 0;
 
   useEffect(() => {
@@ -164,12 +165,17 @@ export function PacksPanel() {
             <p className="text-[13px] text-text-2">{t('packs.version', { date: m.version.slice(0, 10) })} · {formatBytes(packSize(m))}</p>
           </div>
           <button type="button" aria-label={t('packs.deleteState', { region: m.name })}
-            onClick={() => window.confirm(t('packs.deleteConfirm', { region: m.name })) && void deletePack(m.id)}
+            onClick={() => {
+              if (!window.confirm(t('packs.deleteConfirm', { region: m.name }))) return;
+              setDeleteError(null);
+              deletePack(m.id).catch(() => setDeleteError(t('packs.deleteFailed', { region: m.name })));
+            }}
             className="grid h-11 w-11 place-items-center rounded-[12px] border border-danger-soft-border bg-danger-soft text-danger-soft-text">
             <Trash2 size={18} strokeWidth={2.2} />
           </button>
         </div>
       ))}
+      {deleteError && <p role="alert" className="text-[13px] text-danger-soft-text">{deleteError}</p>}
 
       <UpdateBars />
       {check === 'current' && <p role="status" className="text-[13px] text-success-soft-text">{t('packs.upToDate')}</p>}

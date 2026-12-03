@@ -220,7 +220,7 @@ export default function App() {
         <aside
           className="safe-left absolute inset-y-0 left-0 flex border-r border-border bg-bg"
           style={{ width: mapLeft }}
-          aria-label="Panel"
+          aria-label={t('a11y.panel')}
         >
           {layout === 'tablet' && (
             <div className="safe-top safe-bottom border-r border-border">
@@ -249,7 +249,7 @@ export default function App() {
           </header>
           )}
           {tab !== 'map' && (
-            <section key={tab} aria-label="Panel" className="anim-slide safe-top absolute inset-x-0 top-0 bottom-[72px] z-10 overflow-y-auto overscroll-contain bg-bg px-4 pb-6">
+            <section key={tab} aria-label={t('a11y.panel')} className="anim-slide safe-top absolute inset-x-0 top-0 bottom-[72px] z-10 overflow-y-auto overscroll-contain bg-bg px-4 pb-6">
               <PanelContent />
             </section>
           )}

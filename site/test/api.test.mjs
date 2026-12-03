@@ -130,3 +130,11 @@ ok(f2 === 200 && fb2.ok && receipts.length === 2, 'unknown email: same answer, n
 let tooMany = 0;
 for (let i = 0; i < 6; i++) if ((await call('/api/find-code', { email: 'x@example.com' }, { 'CF-Connecting-IP': '9.9.9.9' })).status === 429) tooMany++;
 ok(tooMany >= 1, 'lost-code requests rate limited');
+// bad bodies are client errors, not crashes
+for (const body of ['null', '[]', '42', '{not json']) {
+  const r = await call('/api/checkout', body, { 'CF-Connecting-IP': '7.7.7.7' });
+  ok(r.status === 400, `checkout with body ${body} -> 400`);
+}
+let checkoutLimited = 0;
+for (let i = 0; i < 22; i++) if ((await call('/api/checkout', { tier: 1 }, { 'CF-Connecting-IP': '8.8.8.8' })).status === 429) checkoutLimited++;
+ok(checkoutLimited >= 1, 'checkout rate limited per network');

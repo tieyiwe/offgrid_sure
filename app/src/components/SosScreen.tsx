@@ -120,7 +120,7 @@ export function SosScreen() {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="SOS" className="safe-top safe-bottom fixed inset-0 z-50 overflow-y-auto bg-bg px-4" data-testid="sos-screen">
+    <div role="dialog" aria-modal="true" aria-label={t('a11y.sos')} className="safe-top safe-bottom fixed inset-0 z-50 overflow-y-auto bg-bg px-4" data-testid="sos-screen">
       <div className="mx-auto flex max-w-[480px] flex-col gap-4 pb-6">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-[22px] font-bold text-text">{t('sos.title')}</h2>

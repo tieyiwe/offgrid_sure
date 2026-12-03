@@ -28,7 +28,7 @@ export async function unlockPrivateInfo(): Promise<boolean> {
   return ok;
 }
 
-const input = 'h-12 w-full rounded-[12px] border border-border bg-bg px-3 text-[15px] text-text placeholder:text-text-muted';
+const input = 'h-12 w-full rounded-[12px] border border-border bg-bg px-3 text-[16px] text-text placeholder:text-text-muted'; // 16px: iOS zooms into smaller inputs
 const sosBtn = 'flex h-14 items-center justify-center gap-2 rounded-[14px] bg-danger text-[16px] font-bold text-white';
 
 function LockedMe() {

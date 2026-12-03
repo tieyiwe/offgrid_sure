@@ -209,7 +209,8 @@
     "keepScreenOn": "Keep screen on",
     "keepScreenOn_always": "While app is open",
     "keepScreenOn_navigating": "Only navigating",
-    "keepScreenOnHint": "Like GPS apps, the screen won't dim or lock while OffgridSure is on screen. Choose \"Only navigating\" to save battery."
+    "keepScreenOnHint": "Like GPS apps, the screen won't dim or lock while OffgridSure is on screen. Choose \"Only navigating\" to save battery.",
+    "deleteFailed": "Couldn't delete the {{region}} map. Close and reopen the app, then try again."
   },
   "me": {
     "title": "Me",
@@ -582,5 +583,11 @@
     "bodyCellular": "Wi-Fi is usually faster and saves your data if your plan is limited. Or download now and your map is ready right away.",
     "now": "Download now",
     "later": "I'll wait for Wi-Fi"
+  },
+  "a11y": {
+    "panel": "Panel",
+    "sheet": "Details sheet",
+    "map": "Map",
+    "sos": "SOS emergency"
   }
 }

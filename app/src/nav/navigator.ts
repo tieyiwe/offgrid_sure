@@ -50,7 +50,8 @@ function say(text: string): void {
 export function onFix(p: LonLat, heading: number | null, source: 'gps' | 'sim' = 'gps'): void {
   const state = useApp.getState();
   if (source === 'gps' && state.nav?.simulating) return;
-  const trail = addTrailPoint(state.trail, p);
+  // Test drives never touch the real breadcrumb trail (it's what gets you back home).
+  const trail = source === 'sim' ? state.trail : addTrailPoint(state.trail, p);
   if (trail !== state.trail) {
     saveTrail(trail);
     showTrail(trail.points);
