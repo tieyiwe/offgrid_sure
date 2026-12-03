@@ -162,6 +162,74 @@
             <span class="soon" data-i18n="cta.stores">iPhone and Android apps coming soon</span>
           </div>
           <p class="fine" data-i18n="hero.fine">Available now: 45 states and Washington, D.C. California, Oregon, Washington, Alaska and Hawaii are coming soon.</p>
+
+          <!-- Why now: real, sourced events, shown as a compact auto-advancing slideshow right under the
+               hero CTA (below the CTA on phones, in the hero's left column on desktop). Each slide stays
+               up for as long as it takes to read it (slider.js). Review every few months. -->
+          <section class="why" id="why" aria-labelledby="why-title">
+            <div class="slider" aria-roledescription="carousel" aria-labelledby="why-title">
+              <div class="why-head">
+                <h2 id="why-title" class="why-title"><span class="why-dot" aria-hidden="true"></span><span data-i18n="why.title">Why you need OffgridSure now</span></h2>
+                <div class="slider-nav">
+                  <button type="button" class="slider-btn" data-dir="-1" aria-label="Previous slide">‹</button>
+                  <div class="dots" role="group" aria-label="Choose a slide"></div>
+                  <button type="button" class="slider-btn" data-dir="1" aria-label="Next slide">›</button>
+                  <button type="button" class="slider-btn slider-pause" aria-label="Pause slideshow" aria-pressed="false">❚❚</button>
+                </div>
+              </div>
+              <div class="slider-frame">
+                <div class="slider-progress" aria-hidden="true"><span></span></div>
+                <div class="slides" tabindex="0" aria-live="off">
+                  <article class="slide slide-info is-active" role="group" aria-roledescription="slide" aria-label="1 of 6">
+                    <p class="slide-tag" data-i18n="why.spy.tag">Outage and breach · November 2026</p>
+                    <h3 data-i18n="why.spy.t">Even the NSA and the FBI were hit.</h3>
+                    <p data-i18n="why.spy.d">The NSA’s classified network was disrupted for about three days during maintenance. Days later, the FBI was investigating an apparent hack of its national crime database.</p>
+                  </article>
+                  <article class="slide slide-danger" role="group" aria-roledescription="slide" aria-label="2 of 6">
+                    <p class="slide-tag" data-i18n="why.quake.tag">Earthquake · November 28, 2026</p>
+                    <h3 data-i18n="why.quake.t">Los Angeles just got a warning shot.</h3>
+                    <p data-i18n="why.quake.d">A magnitude 5.0 quake hit off Manhattan Beach, the region’s strongest in over a decade, and more than 140 aftershocks followed.</p>
+                  </article>
+                  <article class="slide slide-accent" role="group" aria-roledescription="slide" aria-label="3 of 6">
+                    <p class="slide-tag" data-i18n="why.out.tag">Blackouts and outages</p>
+                    <h3 data-i18n="why.out.t">Everything can go dark in seconds.</h3>
+                    <p data-i18n="why.out.d">In November 2026, one week of outages knocked out US banks, air travel and major online services. In April 2025, nearly all of Spain and Portugal lost power at once.</p>
+                  </article>
+                  <article class="slide slide-info" role="group" aria-roledescription="slide" aria-label="4 of 6">
+                    <p class="slide-tag" data-i18n="why.canada.tag">Cyberattack · December 2026</p>
+                    <h3 data-i18n="why.canada.t">Canada’s government was hacked.</h3>
+                    <p data-i18n="why.canada.d">Prime Minister Carney confirmed data was stolen in a suspected AI-assisted attack. If a G7 government can be breached, so can your services.</p>
+                  </article>
+                  <article class="slide slide-warn" role="group" aria-roledescription="slide" aria-label="5 of 6">
+                    <p class="slide-tag" data-i18n="why.grid.tag">Attack on the power grid</p>
+                    <h3 data-i18n="why.grid.t">Hackers went after a nation’s electricity.</h3>
+                    <p data-i18n="why.grid.d">A coordinated cyberattack hit around 30 sites tied to Poland’s grid. When the power goes, cell towers follow.</p>
+                  </article>
+                  <article class="slide slide-danger" role="group" aria-roledescription="slide" aria-label="6 of 6">
+                    <p class="slide-tag" data-i18n="why.gov.tag">Governments are telling you to prepare</p>
+                    <h3 data-i18n="why.gov.t">Europe is preparing its people for the worst.</h3>
+                    <p data-i18n="why.gov.d">The EU tells all 450 million of its citizens to be ready to survive at least 72 hours on their own. In the US, FEMA urges every family to have a kit and a plan.</p>
+                  </article>
+                </div>
+              </div>
+            </div>
+            <details class="sources">
+              <summary data-i18n="why.sources">Sources</summary>
+              <p>
+                <a href="https://www.cnn.com/2026/11/17/politics/highly-classified-national-security-communications-network-goes-down" rel="noopener noreferrer" target="_blank">CNN (NSA)</a> ·
+                <a href="https://www.nextgov.com/cybersecurity/2026/11/outage-nsas-classified-communications-network-appears-fixed-people-familiar-say/417373/" rel="noopener noreferrer" target="_blank">Nextgov (NSA)</a> ·
+                <a href="https://www.cnn.com/2026/11/20/politics/fbi-hacked-again-target-crime-database" rel="noopener noreferrer" target="_blank">CNN (FBI)</a> ·
+                <a href="https://abcnews.com/US/wireStory/fbi-investigating-apparent-hack-key-criminal-justice-information-138345950" rel="noopener noreferrer" target="_blank">AP (FBI)</a> ·
+                <a href="https://www.cnn.com/2026/11/28/us/earthquake-california" rel="noopener noreferrer" target="_blank">CNN (LA)</a> ·
+                <a href="https://ktla.com/news/local-news/manhattan-beach-earthquake-aftershocks/" rel="noopener noreferrer" target="_blank">KTLA</a> ·
+                <a href="https://www.cnbc.com/2026/11/17/apple-microsoft-faa-jpmorgan-outages.html" rel="noopener noreferrer" target="_blank">CNBC</a> ·
+                <a href="https://www.npr.org/2026/12/01/g-s1-156298/canada-suspected-ai-assisted-cyberattack" rel="noopener noreferrer" target="_blank">NPR (Canada)</a> ·
+                <a href="https://www.csis.org/programs/strategic-technologies-program/significant-cyber-incidents" rel="noopener noreferrer" target="_blank">CSIS</a> ·
+                <a href="https://www.cnn.com/2025/04/12/europe/europe-citizens-war-ready-intl" rel="noopener noreferrer" target="_blank">CNN (Europe)</a> ·
+                <a href="https://www.ready.gov/kit" rel="noopener noreferrer" target="_blank">Ready.gov</a>
+              </p>
+            </details>
+          </section>
         </div>
         <div class="hero-phone">
           <figure class="phone">
@@ -186,60 +254,6 @@
         <h2 id="what-title" data-i18n="what.title">What is OffgridSure?</h2>
         <p class="lead" data-i18n="what.p1">OffgridSure is an offline-first emergency map app for the United States. You download your state’s map once; after that, address search, turn-by-turn directions, “Get me home”, the nearest hospitals and shelters, a breadcrumb trail and an SOS screen work on your phone with no signal and no internet.</p>
         <p class="what-more" data-i18n="what.p2">It runs in your browser and installs on iPhone and Android like an app. Maps come from OpenStreetMap, never Google Maps. There is no account, no tracking and no analytics: everything personal stays on your device.</p>
-      </div>
-    </section>
-
-    <!-- Why now: real, sourced events, shown as an auto-advancing slideshow. Review every few months. -->
-    <section class="section why" id="why" aria-labelledby="why-title">
-      <div class="wrap">
-        <p class="eyebrow" data-i18n="why.eyebrow">The world just changed</p>
-        <h2 id="why-title" class="why-title" data-i18n="why.title">Why you need OffgridSure now</h2>
-        <div class="slider" aria-roledescription="carousel" aria-label="Why you need OffgridSure now" data-autoplay="7000">
-          <div class="slides" tabindex="0">
-            <article class="slide slide-danger" role="group" aria-roledescription="slide" aria-label="1 / 5">
-              <p class="slide-tag" data-i18n="why.gov.tag">Governments are telling you to prepare</p>
-              <h3 data-i18n="why.gov.t">Europe is preparing its people for the worst.</h3>
-              <p data-i18n="why.gov.d">Sweden mailed a crisis-and-war survival booklet to every household. The European Union now tells all 450 million of its citizens to be ready to survive at least 72 hours on their own. In the US, FEMA urges every family to have a kit and a plan, before it’s too late to make one.</p>
-            </article>
-            <article class="slide slide-info" role="group" aria-roledescription="slide" aria-label="2 / 5">
-              <p class="slide-tag" data-i18n="why.canada.tag">Cyberattack · December 2026</p>
-              <h3 data-i18n="why.canada.t">Canada’s government was hacked.</h3>
-              <p data-i18n="why.canada.d">A suspected AI-assisted cyberattack broke into Canadian government networks. Prime Minister Carney confirmed data was stolen, and government websites were taken offline. If a G7 government can be breached, so can the services your phone depends on.</p>
-            </article>
-            <article class="slide slide-warn" role="group" aria-roledescription="slide" aria-label="3 / 5">
-              <p class="slide-tag" data-i18n="why.grid.tag">Attack on the power grid</p>
-              <h3 data-i18n="why.grid.t">Hackers went after a nation’s electricity.</h3>
-              <p data-i18n="why.grid.d">A coordinated cyberattack struck around 30 sites tied to Poland’s energy grid and damaged equipment. Power grids are now front-line targets, and when the power goes, cell towers follow.</p>
-            </article>
-            <article class="slide slide-accent" role="group" aria-roledescription="slide" aria-label="4 / 5">
-              <p class="slide-tag" data-i18n="why.out.tag">Blackouts and outages</p>
-              <h3 data-i18n="why.out.t">Everything can go dark in seconds.</h3>
-              <p data-i18n="why.out.d">In April 2025, a blackout plunged nearly all of Spain and Portugal into darkness in an instant: no trains, no traffic lights, no signal. In November 2026, a single week of outages knocked out banks, air travel and major online services in the US.</p>
-            </article>
-            <article class="slide slide-danger" role="group" aria-roledescription="slide" aria-label="5 / 5">
-              <p class="slide-tag" data-i18n="why.quake.tag">Earthquake · November 28, 2026</p>
-              <h3 data-i18n="why.quake.t">Los Angeles just got a warning shot.</h3>
-              <p data-i18n="why.quake.d">A magnitude 5.0 earthquake hit just off Manhattan Beach, the strongest in the region in over a decade. Windows shattered at LAX, and more than 140 aftershocks followed. Scientists say the big one is a question of when, not if.</p>
-            </article>
-          </div>
-          <div class="slider-nav">
-            <button type="button" class="slider-btn" data-dir="-1" aria-label="Previous">‹</button>
-            <div class="dots" role="tablist"></div>
-            <button type="button" class="slider-btn" data-dir="1" aria-label="Next">›</button>
-            <button type="button" class="slider-btn slider-pause" aria-label="Pause" aria-pressed="false">❚❚</button>
-          </div>
-        </div>
-        <p class="why-close"><strong data-i18n="why.close1">You can’t choose when the next outage, attack or disaster hits.</strong> <span data-i18n="why.close2">You can choose to have your maps, the nearest hospital and a way home already on your phone.</span></p>
-        <div class="cta-row"><a class="btn btn-accent" href="/app/" data-i18n="cta.try">Try the web app</a></div>
-        <p class="sources"><span data-i18n="why.sources">Sources:</span>
-          <a href="https://www.cnn.com/2025/04/12/europe/europe-citizens-war-ready-intl" rel="noopener noreferrer" target="_blank">CNN (Europe)</a> ·
-          <a href="https://www.ready.gov/kit" rel="noopener noreferrer" target="_blank">Ready.gov</a> ·
-          <a href="https://www.npr.org/2026/12/01/g-s1-156298/canada-suspected-ai-assisted-cyberattack" rel="noopener noreferrer" target="_blank">NPR (Canada)</a> ·
-          <a href="https://www.csis.org/programs/strategic-technologies-program/significant-cyber-incidents" rel="noopener noreferrer" target="_blank">CSIS</a> ·
-          <a href="https://www.cnbc.com/2026/11/17/apple-microsoft-faa-jpmorgan-outages.html" rel="noopener noreferrer" target="_blank">CNBC</a> ·
-          <a href="https://www.cnn.com/2026/11/28/us/earthquake-california" rel="noopener noreferrer" target="_blank">CNN (LA)</a> ·
-          <a href="https://ktla.com/news/local-news/manhattan-beach-earthquake-aftershocks/" rel="noopener noreferrer" target="_blank">KTLA</a>
-        </p>
       </div>
     </section>
 
@@ -382,6 +396,7 @@
     <!-- Final CTA -->
     <section class="section final">
       <div class="wrap"><div class="final-box">
+        <p class="why-close"><strong data-i18n="why.close1">You can’t choose when the next outage, attack or disaster hits.</strong> <span data-i18n="why.close2">You can choose to have your maps, the nearest hospital and a way home already on your phone.</span></p>
         <h2 data-i18n="final.title">Get ready while you still have signal</h2>
         <a class="btn btn-accent" href="/app/" data-i18n="cta.try">Try the web app</a>
       </div></div>
