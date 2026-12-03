@@ -44,7 +44,7 @@
     // The admin's own host (admin.offgridsure.com, also in "routes" below). While moving over,
     // ADMIN_ON_MAIN "on" keeps offgridsure.com/admin_pro working too; "off" closes it (404).
     "ADMIN_HOST": "admin.offgridsure.com",
-    "ADMIN_ON_MAIN": "on"
+    "ADMIN_ON_MAIN": "off"
   },
   "routes": [
     { "pattern": "offgridsure.com", "custom_domain": true },
