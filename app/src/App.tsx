@@ -103,15 +103,19 @@ export default function App() {
   useEffect(() => {
     initBilling();
     // From the website's plan buttons (/app/#plan=2): open the plans with that one highlighted.
-    const pick = /[#&]plan=([123])\b/.exec(location.hash);
-    if (pick && PAYMENTS_ON) {
+    const openPicked = () => {
+      const pick = /[#&]plan=([123])\b/.exec(location.hash);
+      if (!pick || !PAYMENTS_ON) return;
       history.replaceState(null, '', location.pathname);
       set({ plansOpen: true, plansTier: Number(pick[1]) as 1 | 2 | 3 });
-    }
+    };
+    openPicked();
+    window.addEventListener('hashchange', openPicked);
     void claimFromReturn().then((r) => {
       if (r === 'cancelled') showToast(t('plans.cancelled'));
       else if (r) set({ license: r, plansOpen: true, plansThanks: true });
     }).catch(() => set({ plansOpen: true, toast: t('plans.err.claim') }));
+    return () => window.removeEventListener('hashchange', openPicked);
   }, [set, t]);
   // Screen stays on like a GPS app: always while open, or only while navigating (setting).
   // Emergency Prep battery saver lets the screen sleep except while navigating.

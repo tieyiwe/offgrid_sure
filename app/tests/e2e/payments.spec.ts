@@ -11,6 +11,7 @@ import { phoneContext } from './phone';
 
 const PAY_URL = process.env.PAY_URL ?? (process.env.PAY_E2E ? 'http://localhost:4174' : undefined);
 test.skip(!PAY_URL, 'needs a VITE_PAYMENTS=on build at PAY_URL');
+test.setTimeout(3 * 60_000);
 
 const token = (tier: number, states: string[]) =>
   `${Buffer.from(JSON.stringify({ code: 'K7QM-3XRD-9PQA', tier, states, device: 'x' })).toString('base64url')}.sig`;

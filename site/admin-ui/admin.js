@@ -124,7 +124,7 @@ const money = (cents, cur) => new Intl.NumberFormat(undefined, { style: 'currenc
 const moneyMap = (m) => (Object.keys(m ?? {}).length ? Object.entries(m).map(([c, v]) => money(v, c)).join(' + ') : money(0, 'usd'));
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const fmtSize = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${Math.round(b / 1e6)} MB`);
-const TIER_NAMES = { 1: 'One state', 2: '5 states', 3: 'All US states' };
+const TIER_NAMES = { 1: 'Essential (1 state)', 2: 'Family (5 states)', 3: 'Nationwide (all states)' };
 const stat = (label, value, sub) => h('div', { class: 'stat' }, h('div', { class: 'label' }, label), h('div', { class: 'value' }, value), sub ? h('div', { class: 'sub' }, sub) : null);
 const pill = (text, kind) => h('span', { class: `pill ${kind}` }, text);
 
@@ -411,7 +411,32 @@ async function showLicense(el, d) {
     lic.created ? h('p', { class: 'muted small' }, `Created ${fmtDate(lic.created)}`) : null,
     lic.updated ? h('p', { class: 'muted small' }, `Last changed ${fmtDate(lic.updated)}`) : null,
     payCard,
+    phones(lic, el),
     editor(lic.code, { tier: lic.tier, states: lic.states.map((s) => s.id), revoked: lic.revoked, maps: lic.maps }, list, el)));
+}
+
+/** Phones using the license, and the controls for a customer who lost or replaced phones. */
+function phones(lic, el) {
+  const list = lic.devices ?? [];
+  const change = (patch, btn) => busy(btn, async () => {
+    const r = await api('license/update', { code: lic.code, ...patch });
+    flash(r.unchanged ? 'Nothing changed.' : 'Saved.');
+    showLicense(el, { ...(await api(`license?q=${encodeURIComponent(lic.code)}`)) });
+  });
+  const reset = h('button', { class: 'btn', type: 'button', onclick: async () => {
+    if (!(await confirmDialog('Reset phones?', 'Clears every phone and the monthly move counter. The next phone to enter the code takes a slot. Maps already on phones keep working offline.', { ok: 'Reset phones' }))) return;
+    change({ resetDevices: true, reason: 'phones reset by admin' }, reset);
+  } }, 'Reset phones');
+  const extra = h('input', { id: 'eextra', type: 'number', min: 0, max: 20, value: lic.extraDevices ?? 0 });
+  const saveExtra = h('button', { class: 'btn', type: 'button', onclick: () => change({ extraDevices: Number(extra.value) }, saveExtra) }, 'Save');
+  return h('div', {},
+    h('h3', {}, `Phones (${list.length} of ${lic.deviceLimit ?? '?'})`),
+    list.length ? h('ul', { class: 'small' }, list.map((d) => h('li', {}, `${d.label || 'Phone'} · ${d.id} · added ${d.added ? fmtDate(d.added) : '?'} · last used ${d.seen ? fmtDate(d.seen) : '?'}`)))
+      : h('p', { class: 'muted small' }, 'No phone has used this code yet.'),
+    h('p', { class: 'muted small' }, `Moves to a new phone in the last 30 days: ${lic.swaps30 ?? 0} of ${lic.swapLimit ?? 3}.`),
+    h('label', { for: 'eextra' }, 'Extra phones (on top of the plan)'),
+    h('div', { class: 'row' }, extra, saveExtra),
+    h('div', { class: 'row end' }, reset));
 }
 
 /** Plan, states and revoke controls for one license. */
