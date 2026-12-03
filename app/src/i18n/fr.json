@@ -371,7 +371,8 @@
     "unlock": "Déverrouiller",
     "failed": "Vérification impossible. Réessayez.",
     "forgot": "Impossible de déverrouiller ?",
-    "resetConfirm": "Retirer le verrouillage ? Pour votre confidentialité, cela supprime aussi vos contacts, votre domicile et les champs privés. Les champs publics restent."
+    "resetConfirm": "Retirer le verrouillage ? Pour votre confidentialité, cela supprime aussi vos contacts, votre domicile et les champs privés. Les champs publics restent.",
+    "needPublic": "Remplissez d’abord au moins un champ de votre fiche d’urgence et cochez « Public ». C’est ce que les secours verront sur votre QR pendant que vos infos sont verrouillées."
   },
   "qr": {
     "heading": "QR d’urgence",
@@ -642,5 +643,28 @@
     "sheet": "Fiche de détails",
     "map": "Carte",
     "sos": "SOS urgence"
+  },
+  "quickStart": {
+    "title": "Votre carte est prête. Testez-la sans réseau.",
+    "intro": "Prenez une minute maintenant pour savoir qu’elle fonctionne avant d’en avoir besoin.",
+    "stillOnline": "Vous êtes encore connecté. Activez le mode Avion pour commencer le test.",
+    "offlineNow": "Vous êtes hors ligne. Tout ce que vous essayez maintenant fonctionne uniquement sur votre téléphone.",
+    "airplane": "Activez le mode Avion",
+    "airplaneHint": "iPhone : balayez vers le bas depuis le coin supérieur droit et touchez l’avion. Android : balayez vers le bas depuis le haut et touchez Mode Avion. Coupez aussi le Wi-Fi s’il reste actif.",
+    "search": "Cherchez une adresse",
+    "searchHint": "Votre domicile, votre travail ou une ville proche.",
+    "route": "Lancez un itinéraire",
+    "routeHint": "Allez-y, ou enregistrez votre domicile dans Moi et touchez « Rentrer chez moi ».",
+    "help": "Trouvez de l’aide à proximité",
+    "helpHint": "Ouvrez Aide pour voir les hôpitaux et abris les plus proches, triés par distance.",
+    "done": "Désactivez le mode Avion",
+    "doneHint": "Quand vous avez fini. Vos cartes restent sur le téléphone.",
+    "sosNote": "Ne testez pas le SOS en mode Avion : les SMS ont besoin du réseau mobile. Vos cartes, votre fil d’Ariane et votre fiche d’urgence fonctionnent dans tous les cas.",
+    "go": "Essayons",
+    "goOffline": "Je suis hors ligne, essayons",
+    "later": "Plus tard",
+    "close": "Fermer",
+    "entry": "Démarrage rapide : testez hors ligne",
+    "entryHint": "Mode Avion activé, puis recherche, itinéraire et aide."
   }
 }

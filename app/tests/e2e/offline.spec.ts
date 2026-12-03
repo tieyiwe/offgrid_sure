@@ -63,6 +63,19 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.getByTestId('download-now').click();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
 
+  // 1a. First map on this phone: the quick start asks for an Airplane-mode test, and its badge
+  // turns green as soon as the connection drops.
+  const quick = page.getByTestId('quickstart-screen');
+  await expect(quick).toContainText('test it with no signal');
+  await expect(page.getByTestId('quickstart-status')).toContainText('still connected');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/quickstart-online.png` });
+  await context.setOffline(true);
+  await expect(page.getByTestId('quickstart-status')).toContainText('You’re offline'.replace('’', "'"));
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/quickstart-offline.png` });
+  await context.setOffline(false);
+  await page.getByTestId('quickstart-go').click();
+  await expect(quick).toBeHidden();
+
   // 1b. One-tap map update: the server now offers a newer version of the same region.
   await page.route('**/packs/us-md/manifest.json', async (route) => {
     const res = await route.fetch();
@@ -82,6 +95,9 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(page.getByTestId('installed-us-de')).toBeVisible({ timeout: 4 * 60_000 });
   await expect(page.getByTestId('installed-us-md')).toBeVisible();
   await page.getByTestId('tab-map').click();
+
+  // The guide shows only once, but stays reachable from the Me tab.
+  await expect(page.getByTestId('quickstart-screen')).toBeHidden();
 
   // 1d. Switch between the two maps, and back again (twice: the second return used to be the reported bug).
   for (const [id, name] of [['us-de', 'Delaware'], ['us-md', 'Maryland'], ['us-de', 'Delaware'], ['us-md', 'Maryland']]) {
@@ -217,8 +233,14 @@ test('installs the pack, then searches and routes with the network disabled', as
 
   // 9b. Emergency QR (offline, plain text) and phone-lock protection. A virtual
   //     authenticator stands in for the fingerprint sensor.
+  // Nothing public filled in yet: no QR, and the lock refuses with a hint instead of locking.
+  await expect(page.getByTestId('emergency-qr').getByRole('img')).toHaveCount(0);
+  await page.getByTestId('lock-enable').click();
+  await expect(page.getByTestId('lock-need-public')).toContainText('tick “Public”');
+  await expect(page.getByTestId('lock-now')).toHaveCount(0);
   await page.getByLabel('Blood type', { exact: true }).fill('O+');
   await expect(page.getByTestId('emergency-qr').getByRole('img')).toBeVisible();
+  await expect(page.getByTestId('lock-need-public')).toHaveCount(0);
   await page.getByTestId('lock-enable').click();
   await page.getByTestId('lock-now').click();
   await expect(page.getByTestId('public-card')).toContainText('O+'); // public stays readable

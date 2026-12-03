@@ -23,6 +23,7 @@ interface Snapshot {
   prepOpen: boolean;
   plansOpen: boolean;
   supportOpen: boolean;
+  quickStartOpen: boolean;
   destination: Destination | null;
   route: RouteState;
   query: string;
@@ -40,6 +41,7 @@ let restoring = false;
 function screenKey(s: AppState): string {
   if (s.sosOpen) return 'sos';
   if (s.supportOpen) return 'support';
+  if (s.quickStartOpen) return 'quickstart';
   if (s.plansOpen) return 'plans';
   if (s.prepOpen) return 'prep';
   if (s.searchOpen) return 'searching';
@@ -51,7 +53,7 @@ function screenKey(s: AppState): string {
 }
 
 const snapshot = (s: AppState): Snapshot => ({
-  tab: s.tab, sosOpen: s.sosOpen, prepOpen: s.prepOpen, plansOpen: s.plansOpen, supportOpen: s.supportOpen, destination: s.destination, route: s.route,
+  tab: s.tab, sosOpen: s.sosOpen, prepOpen: s.prepOpen, plansOpen: s.plansOpen, supportOpen: s.supportOpen, quickStartOpen: s.quickStartOpen, destination: s.destination, route: s.route,
   query: s.query, results: s.results, searchNote: s.searchNote, searchOpen: s.searchOpen, navigating: s.nav !== null,
 });
 
@@ -61,7 +63,7 @@ function restore(snap: Snapshot): void {
     const s = useApp.getState();
     if (s.nav && !snap.navigating) endNavigation(); // leaving navigation -> its route preview
     s.set({
-      tab: snap.tab, sosOpen: snap.sosOpen, prepOpen: snap.prepOpen, plansOpen: snap.plansOpen, supportOpen: snap.supportOpen, destination: snap.destination, route: snap.route,
+      tab: snap.tab, sosOpen: snap.sosOpen, prepOpen: snap.prepOpen, plansOpen: snap.plansOpen, supportOpen: snap.supportOpen, quickStartOpen: snap.quickStartOpen, destination: snap.destination, route: snap.route,
       query: snap.query, results: snap.results, searchNote: snap.searchNote, searchOpen: snap.searchOpen,
     });
     // Going back never leaves the keyboard covering the screen (e.g. back into the results list).
@@ -84,7 +86,7 @@ export function goBack(): boolean {
   const s = useApp.getState();
   if (screenKey(s) === 'home') return false;
   // No recorded history (e.g. just after start-up): fall back to the home map.
-  restore({ tab: 'map', sosOpen: false, prepOpen: false, plansOpen: false, supportOpen: false, destination: null, route: { status: 'idle' }, query: '', results: [], searchNote: null, searchOpen: false, navigating: false });
+  restore({ tab: 'map', sosOpen: false, prepOpen: false, plansOpen: false, supportOpen: false, quickStartOpen: false, destination: null, route: { status: 'idle' }, query: '', results: [], searchNote: null, searchOpen: false, navigating: false });
   return true;
 }
 

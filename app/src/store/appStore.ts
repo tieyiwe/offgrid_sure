@@ -108,6 +108,8 @@ interface AppState {
   plansThanks: boolean;
   /** Full-screen "Contact support" form; `supportIssue` pre-selects the issue (e.g. from a failed download). */
   supportOpen: boolean;
+  /** Full-screen quick start (test it in Airplane mode), shown once after the first map download. */
+  quickStartOpen: boolean;
   supportIssue: SupportIssue | null;
   /** Open "download now or wait for Wi-Fi?" question (lib/dataPrompt.ts). */
   dataPrompt: { bytes: number | null; cellular: boolean } | null;
@@ -159,6 +161,7 @@ export const useApp = create<AppState>((set) => ({
   plansOpen: false,
   plansThanks: false,
   supportOpen: false,
+  quickStartOpen: false,
   supportIssue: null,
   dataPrompt: null,
   plansFor: null,

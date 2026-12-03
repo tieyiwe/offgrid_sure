@@ -371,7 +371,8 @@
     "unlock": "Unlock",
     "failed": "Couldn't verify. Try again.",
     "forgot": "Can't unlock?",
-    "resetConfirm": "Remove the lock? For your privacy this also deletes your contacts, home and private card fields. Public card fields stay."
+    "resetConfirm": "Remove the lock? For your privacy this also deletes your contacts, home and private card fields. Public card fields stay.",
+    "needPublic": "Fill in at least one emergency card field and tick “Public” first. That's what responders see on your QR while your info is locked."
   },
   "qr": {
     "heading": "Emergency QR",
@@ -642,5 +643,28 @@
     "sheet": "Details sheet",
     "map": "Map",
     "sos": "SOS emergency"
+  },
+  "quickStart": {
+    "title": "Your map is ready. Now test it with no signal.",
+    "intro": "Take one minute now so you know it works before you need it.",
+    "stillOnline": "You're still connected. Turn on Airplane mode to start the test.",
+    "offlineNow": "You're offline. Everything you try now runs on your phone alone.",
+    "airplane": "Turn on Airplane mode",
+    "airplaneHint": "iPhone: swipe down from the top-right corner and tap the plane. Android: swipe down from the top and tap Airplane mode. Turn Wi-Fi off too if it stays on.",
+    "search": "Search an address",
+    "searchHint": "Your home, your work or a nearby town.",
+    "route": "Get directions",
+    "routeHint": "Route there, or set your home in Me and tap “Get me home”.",
+    "help": "Find help nearby",
+    "helpHint": "Open Help to see the nearest hospitals and shelters, sorted by distance.",
+    "done": "Turn Airplane mode off",
+    "doneHint": "When you're done. Your maps stay on the phone.",
+    "sosNote": "Don't test SOS in Airplane mode: texts need cell service. Your maps, trail and emergency card work either way.",
+    "go": "Let's try it",
+    "goOffline": "I'm offline, let's try it",
+    "later": "Later",
+    "close": "Close",
+    "entry": "Quick start: test it offline",
+    "entryHint": "Airplane mode on, then search, route and find help."
   }
 }

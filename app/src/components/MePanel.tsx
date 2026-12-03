@@ -13,6 +13,7 @@ import { useApp } from '../store/appStore';
 import { EmergencyQr } from './EmergencyQr';
 import { PanelHeader } from './PanelHeader';
 import { SupportEntry } from './SupportScreen';
+import { QuickStartEntry } from './QuickStartScreen';
 
 function update(patch: Partial<Profile>): void {
   const next = { ...useApp.getState().profile, ...patch };
@@ -72,10 +73,16 @@ function LockSettings() {
   const p = useApp((s) => s.profile);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
+  const [needPublic, setNeedPublic] = useState(false);
   useEffect(() => void phoneLockAvailable().then(setAvailable), []);
+  // What responders still see while locked (the public card and its QR). Empty = nothing to show.
+  const hasPublic = publicCardLines(p, (f) => f).length > 0;
+  useEffect(() => { if (hasPublic) setNeedPublic(false); }, [hasPublic]);
 
   const enable = async () => {
     setError(false);
+    // Locking with no public field filled in would leave responders an empty card and no QR.
+    if (!hasPublic) return setNeedPublic(true);
     try {
       update({ lock: { credentialId: await createPhoneLock() } });
       useApp.getState().set({ unlocked: true });
@@ -102,6 +109,7 @@ function LockSettings() {
             className="h-11 rounded-[10px] border border-border bg-bg text-[13px] font-semibold text-text-2">{t('lock.disable')}</button>
         </div>
       )}
+      {needPublic && <p role="alert" data-testid="lock-need-public" className="text-[13px] text-danger-soft-text">{t('lock.needPublic')}</p>}
       {error && <p role="alert" className="text-[13px] text-danger-soft-text">{t('lock.enableFailed')}</p>}
     </div>
   );
@@ -183,6 +191,7 @@ export function MePanel() {
 
       <EmergencyQr />
       <LockSettings />
+      <QuickStartEntry />
       <SupportEntry />
       <p className="text-[12px] text-text-muted">{t('me.privacy')}</p>
     </section>

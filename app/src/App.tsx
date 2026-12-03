@@ -25,6 +25,7 @@ import { setKeepAwake } from './lib/keepAwake';
 import { PrepScreen } from './components/PrepScreen';
 import { PlansScreen } from './components/PlansScreen';
 import { SupportScreen } from './components/SupportScreen';
+import { offerQuickStart, QuickStartScreen } from './components/QuickStartScreen';
 import { canDownload, claimFromReturn, initBilling, PAYMENTS_ON } from './lib/billing';
 import { showToast } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
@@ -140,6 +141,7 @@ export default function App() {
   const prepOpen = useApp((s) => s.prepOpen);
   const plansOpen = useApp((s) => s.plansOpen);
   const supportOpen = useApp((s) => s.supportOpen);
+  const quickStartOpen = useApp((s) => s.quickStartOpen);
   const searchOpen = useApp((s) => s.searchOpen);
   useVisualViewport();
 
@@ -154,6 +156,7 @@ export default function App() {
     set({ pack: { status: 'installing', file: '', percent: 0 } });
     try {
       await installPack(entry, (file, percent) => set({ pack: { status: 'installing', file, percent } }));
+      offerQuickStart(); // first map on this phone: invite them to test it in Airplane mode
     } catch (err) {
       set({ pack: { status: 'error', error: installErrorText(err) } });
     }
@@ -266,6 +269,7 @@ export default function App() {
       {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
           {supportOpen && <SupportScreen />}
+          {quickStartOpen && <QuickStartScreen />}
           {sosOpen && <SosScreen />}
       <DataPrompt />
           <Toast />
