@@ -31,7 +31,7 @@
     // ACCESS_TEAM: Zero Trust team name ("myteam" or "myteam.cloudflareaccess.com").
     // ACCESS_AUD: the Access application's "Application Audience (AUD) Tag".
     // ADMIN_EMAILS: comma-separated emails allowed in (must also pass the Access policy).
-    "ACCESS_TEAM": "",
+    "ACCESS_TEAM": "offgridsure",
     "ACCESS_AUD": "",
     "ADMIN_EMAILS": ""
   },
