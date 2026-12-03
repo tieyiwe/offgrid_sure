@@ -1,5 +1,5 @@
 /**
- * Owner admin at https://offgridsure.com/admin_pro (see site/ADMIN.md). Every other /admin… path,
+ * Owner admin at https://admin.offgridsure.com/admin_pro (see site/ADMIN.md). Every other /admin… path,
  * including the old /admin, answers 404.
  *
  * Security, in layers:
@@ -40,7 +40,17 @@ export const STATES = {
   'us-wv': 'West Virginia', 'us-wi': 'Wisconsin', 'us-wy': 'Wyoming',
 };
 
-const ORIGIN = 'https://offgridsure.com';
+const MAIN_HOST = 'offgridsure.com';
+
+/**
+ * Where the admin answers. With ADMIN_HOST set (admin.offgridsure.com) it lives on its own host,
+ * away from the public site; ADMIN_ON_MAIN=on keeps the old offgridsure.com/admin_pro working
+ * too, only while moving over (both hosts must be in the same Cloudflare Access application).
+ */
+export function adminHosts(env) {
+  const own = /^[a-z0-9.-]+\.offgridsure\.com$/.test(env.ADMIN_HOST ?? '') ? env.ADMIN_HOST : null;
+  return own ? (env.ADMIN_ON_MAIN === 'on' ? [own, MAIN_HOST] : [own]) : [MAIN_HOST];
+}
 const AUDIT_PREFIX = '.admin/audit/';
 const LICENSE_PREFIX = '.licenses/';
 const MAX_BODY = 8192;
@@ -1139,7 +1149,7 @@ export function isAdminPath(pathname) {
 export async function handleAdmin(request, env, url) {
   // Fail closed: without the Access settings the admin does not exist.
   if (!env.ACCESS_AUD || !teamDomain(env.ACCESS_TEAM) || !allowedEmails(env).length) return notFound();
-  if (url.origin !== ORIGIN) return notFound();
+  if (url.protocol !== 'https:' || url.port || !adminHosts(env).includes(url.hostname)) return notFound();
   let email;
   try {
     email = await verifyAccess(env, request.headers.get('Cf-Access-Jwt-Assertion'));

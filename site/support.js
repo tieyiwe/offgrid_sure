@@ -17,7 +17,8 @@ import { mailReady, sendMail } from './mail.js';
 
 const TICKET_PREFIX = '.support/tickets/';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // same as restore codes: no 0/O, 1/I/L
-const ADMIN_URL = 'https://offgridsure.com/admin_pro#tickets';
+/** The admin's tickets tab, on the admin's own host once it has moved (admin.js adminHosts). */
+const adminUrl = (env) => `https://${/^[a-z0-9.-]+\.offgridsure\.com$/.test(env.ADMIN_HOST ?? '') ? env.ADMIN_HOST : 'offgridsure.com'}/admin_pro#tickets`;
 
 /** Issues the app offers, with the owner-facing label (keep in step with site/admin.js ISSUES). */
 export const ISSUES = {
@@ -117,7 +118,7 @@ export function buildNotice(env, t) {
     'Message:',
     t.message,
     '',
-    `Open it in the admin: ${ADMIN_URL}`,
+    `Open it in the admin: ${adminUrl(env)}`,
     'Reply to this email to answer the customer.',
   ];
   const headers = [

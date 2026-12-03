@@ -561,6 +561,8 @@ const PLAYBOOKS = [
     ol('In the app: Plans → “I have a restore code” → “Lost your code?”.',
       'They enter the email they paid with. If a purchase exists, Stripe re-sends the original receipt (with the code). The app shows the same message either way, so nobody can find out who bought.',
       'Nothing arrives? Ask them to check spam/promotions, and whether they paid with another email (Apple Pay / Google Pay can use a different one).'),
+    h4('Copies of a phone are shut out'),
+    p('Each phone slot has an unlock key that changes every time the phone refreshes it (automatically, before a download, at most once a day). Keys run out after 14 days and renew by themselves when the phone is online. If someone copies a phone’s app data to a second phone, whichever refreshes first keeps the slot; the other gets “Your plan was moved to another phone” and must enter the code, which uses one of the 3 moves per 30 days. So a copied phone can’t keep downloading for free.'),
     h4('What never breaks'),
     p('Maps already on a phone keep working offline forever, even if the code is revoked, refunded or moved to another phone. Restoring only matters for new downloads and map updates.'),
   ]],

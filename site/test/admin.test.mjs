@@ -208,6 +208,28 @@ ok((await req('/.admin/config.json', { token: null })).status === 404 && (await 
 ok((await req('/', { token: null })).status === 200, 'public site unaffected');
 ok(certFetches === 1, 'Access keys fetched once and cached');
 
+// ---------- admin on its own host (admin.offgridsure.com) ----------
+{
+  const ADM = 'https://admin.offgridsure.com';
+  const at = (origin, path, init = {}) => worker.fetch(new Request(origin + path, { ...init, headers: { 'Cf-Access-Jwt-Assertion': GOOD, ...(init.headers ?? {}) } }), env);
+  const api = (origin) => at(origin, '/admin_pro/api/me', { headers: { 'X-Admin': '1', 'Sec-Fetch-Site': 'same-origin', Origin: origin } });
+  ok((await at(ADM, '/admin_pro')).status === 404, 'before the move: the admin host has no admin');
+  Object.assign(env, { ADMIN_HOST: 'admin.offgridsure.com', ADMIN_ON_MAIN: 'on' });
+  ok((await at(ADM, '/admin_pro')).status === 200 && (await api(ADM)).status === 200, 'moving: admin answers on its own host');
+  ok((await at(ORIGIN, '/admin_pro')).status === 200, 'moving: the old address still works');
+  ok((await worker.fetch(new Request(ADM + '/admin_pro'), env)).status === 403, 'admin host still needs the Access login');
+  const root = await at(ADM, '/');
+  ok(root.status === 302 && root.headers.get('Location') === ADM + '/admin_pro/', 'admin host root -> the admin');
+  ok((await at(ADM, '/app/')).status === 404 && (await at(ADM, '/api/announcement')).status === 404, 'admin host serves nothing of the public site');
+  ok((await worker.fetch(new Request(ADM + '/admin_pro/api/me', { headers: { 'Cf-Access-Jwt-Assertion': GOOD, 'X-Admin': '1', Origin: ORIGIN } }), env)).status === 403, 'cross-host API call refused');
+  env.ADMIN_ON_MAIN = 'off';
+  ok((await at(ORIGIN, '/admin_pro')).status === 404 && (await api(ORIGIN)).status === 404, 'moved: offgridsure.com has no admin at all');
+  ok((await at(ADM, '/admin_pro')).status === 200, 'moved: admin host works');
+  env.ADMIN_HOST = 'evil.example.com';
+  ok((await at(ORIGIN, '/admin_pro')).status === 200 && (await worker.fetch(new Request('https://evil.example.com/admin_pro', { headers: { 'Cf-Access-Jwt-Assertion': GOOD } }), env)).status === 404, 'a host outside offgridsure.com is ignored');
+  delete env.ADMIN_HOST; delete env.ADMIN_ON_MAIN;
+}
+
 // ---------- CSRF / same-origin ----------
 ok((await req('/admin_pro/api/me', { csrf: false })).status === 403, 'missing X-Admin header -> 403');
 ok((await req('/admin_pro/api/me', { csrf: false, headers: { 'X-Admin': '1', 'Sec-Fetch-Site': 'cross-site' } })).status === 403, 'cross-site fetch -> 403');

@@ -10,7 +10,7 @@
  *   /admin_pro...owner admin behind Cloudflare Access + JWT check (admin.js, see ADMIN.md)
  */
 import { handleApi, preconditionStatus } from './api.js';
-import { handleAdmin, isAdminPath } from './admin.js';
+import { adminHosts, handleAdmin, isAdminPath } from './admin.js';
 import { track } from './stats.js';
 
 const PACKS_ORIGIN = 'https://packs.offgridsure.com';
@@ -90,8 +90,16 @@ export default {
 
 /** Routes one request (the counting happens in fetch above, after the response is known). */
 async function route(request, env, url, ctx) {
+  // The admin's own host (admin.offgridsure.com) serves the admin and nothing else.
+  if (url.hostname !== 'offgridsure.com' && url.hostname === env.ADMIN_HOST) {
+    if (url.pathname === '/') return Response.redirect(`${url.origin}/admin_pro/`, 302);
+    return isAdminPath(url.pathname) ? handleAdmin(request, env, url) : new Response('Not found', { status: 404, headers: SECURITY });
+  }
   if (url.hostname === 'offgridsure.com') {
-    if (isAdminPath(url.pathname)) return handleAdmin(request, env, url);
+    if (isAdminPath(url.pathname)) {
+      // Once moved to its own host, the public site has no admin at all (not even a redirect).
+      return adminHosts(env).includes('offgridsure.com') ? handleAdmin(request, env, url) : new Response('Not found', { status: 404, headers: SECURITY });
+    }
     const api = await handleApi(request, env, url, SECURITY, ctx);
     if (api) return api;
   }
