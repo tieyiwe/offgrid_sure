@@ -47,9 +47,17 @@ let boot: Promise<void> | null = null;
 
 /** Opens every installed state (all show on one map, in one search), or reports that none is installed. */
 async function openInstalled(): Promise<void> {
-  await packStore.cleanup().catch(() => undefined);
+  await packStore.cleanup().catch(() => undefined); // can't read the list: delete nothing
   let lastError: unknown = null;
-  for (const id of await packStore.installedIds()) {
+  let ids: string[];
+  try {
+    ids = await packStore.installedIds();
+  } catch (err) {
+    // Storage answered with an error (not "empty"): say so; never offer to download over the maps.
+    useApp.getState().set({ pack: { status: 'openError', error: err instanceof Error ? err.message : String(err) } });
+    return;
+  }
+  for (const id of ids) {
     try {
       const p = await packStore.load(id);
       // Recorded but files gone (interrupted install, or storage cleared): forget it, so it
@@ -165,13 +173,15 @@ export default function App() {
   // A state picked before checkout: on the first-run screen, download it here; otherwise the
   // maps tab picks it up (PacksPanel) so its progress shows where people expect it.
   const autoInstall = useApp((s) => s.autoInstall);
-  const firstRun = pack.status !== 'ready';
+  // Only once boot has finished and found no map: during boot, cleanup could delete the new
+  // download's folder, and in another tab the search storage is locked.
+  const canAutoInstall = pack.status === 'missing' || pack.status === 'error';
   useEffect(() => {
-    if (!autoInstall || !firstRun) return;
+    if (!autoInstall || !canAutoInstall) return;
     const entry = CATALOG.find((c) => c.id === autoInstall);
     set({ autoInstall: null });
     if (entry) void install(entry);
-  }, [autoInstall, firstRun, install, set]);
+  }, [autoInstall, canAutoInstall, install, set]);
 
   const onLongPress = useCallback(
     (p: [number, number]) => chooseDestination({ name: t('route.to'), subtitle: `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`, point: p }),

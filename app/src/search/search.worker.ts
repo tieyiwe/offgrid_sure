@@ -125,6 +125,9 @@ export const handlers = {
   async install({ packId, base, file, token }: { packId: string; base: string; file: PackFile; token: string | null }, progress: Progress) {
     setDownloadToken(token);
     const p = await getPool();
+    // The pool has a fixed number of file slots; with many states (an update briefly needs two, plus
+    // journals) it fills up and importDb fails with "No available handles". Grow it first.
+    if (Number(p.getCapacity()) - Number(p.getFileCount()) < 4) await p.addCapacity(8);
     const hasher = await createSHA256();
     hasher.init();
     // Compressed when offered; reconnects and resumes on a dropped connection.

@@ -56,7 +56,7 @@ export function onFix(p: LonLat, heading: number | null, source: 'gps' | 'sim' =
     saveTrail(trail);
     showTrail(trail.points);
   }
-  state.set({ position: p, heading, trail });
+  state.set({ position: p, positionAt: Date.now(), heading, trail });
   if (heading !== null) lastHeading = heading;
 
   const nav = state.nav;

@@ -20,10 +20,11 @@ import { distance, type LonLat } from './geo';
 import type { handlers } from './routing.worker';
 import RoutingWorker from './routing.worker?worker';
 
-const call = client<typeof handlers>(new RoutingWorker());
 /** Road graphs kept in memory at once (Virginia and Pennsylvania are ~170 MB each). */
 const MAX_GRAPH_BYTES = 200e6;
 const loaded: { key: string; bytes: number }[] = []; // least recently used first
+// A routing worker that dies is replaced; its graphs are gone, so they load again on the next route.
+const call = client<typeof handlers>(() => new RoutingWorker(), { onRestart: () => { loaded.length = 0; } });
 
 /** A point counts as "on this state's map" when a road is this close (metres). */
 const ON_MAP = 1500;

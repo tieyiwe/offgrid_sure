@@ -40,9 +40,11 @@ async function lockScreenImage(title: string, lines: string[], qrText: string, f
   return c.toDataURL('image/png');
 }
 
-export function EmergencyQr() {
+/** `locked`: private info is locked, so the QR leaves out the SOS contact (contacts are private) and its switch is hidden. */
+export function EmergencyQr({ locked = false }: { locked?: boolean }) {
   const { t } = useTranslation();
-  const p = useApp((s) => s.profile);
+  const stored = useApp((s) => s.profile);
+  const p = locked ? { ...stored, qrIncludesContact: false } : stored;
   const [src, setSrc] = useState<string | null>(null);
   const label = (f: CardField) => t(`me.${f}`);
   const lines = publicCardLines(p, label);
@@ -76,11 +78,11 @@ export function EmergencyQr() {
         <>
           <img src={src} alt={t('qr.alt')} className="mx-auto w-[220px] rounded-[12px] bg-white" />
           <p className="text-[12px] text-text-muted">{t('qr.explain')}</p>
-          <label className="flex min-h-[44px] items-center justify-between gap-3 text-[13px] text-text-2">
+          {!locked && <label className="flex min-h-[44px] items-center justify-between gap-3 text-[13px] text-text-2">
             {t('qr.includeContact')}
             <input type="checkbox" checked={p.qrIncludesContact} className="h-6 w-6 accent-[#FF7A1A]"
-              onChange={(e) => { const next = { ...p, qrIncludesContact: e.target.checked }; saveProfile(next); useApp.getState().set({ profile: next }); }} />
-          </label>
+              onChange={(e) => { const next = { ...stored, qrIncludesContact: e.target.checked }; saveProfile(next); useApp.getState().set({ profile: next }); }} />
+          </label>}
           <button type="button" onClick={() => void save()}
             className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-border bg-bg text-[13px] font-semibold text-text-2">
             <Download size={18} strokeWidth={2.2} aria-hidden /> {t('qr.save')}

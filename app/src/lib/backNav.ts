@@ -62,15 +62,19 @@ function restore(snap: Snapshot): void {
   try {
     const s = useApp.getState();
     if (s.nav && !snap.navigating) endNavigation(); // leaving navigation -> its route preview
+    // A route saved while still "calculating" is out of date: that calculation has finished (or is
+    // still running and will update the live state). Restoring it would leave "Calculating…" forever.
+    const sameDest = snap.destination?.point.join() === s.destination?.point.join();
+    const route = snap.route.status === 'calculating' ? (sameDest ? s.route : { status: 'idle' as const }) : snap.route;
     s.set({
-      tab: snap.tab, sosOpen: snap.sosOpen, prepOpen: snap.prepOpen, plansOpen: snap.plansOpen, supportOpen: snap.supportOpen, quickStartOpen: snap.quickStartOpen, destination: snap.destination, route: snap.route,
+      tab: snap.tab, sosOpen: snap.sosOpen, prepOpen: snap.prepOpen, plansOpen: snap.plansOpen, supportOpen: snap.supportOpen, quickStartOpen: snap.quickStartOpen, destination: snap.destination, route,
       query: snap.query, results: snap.results, searchNote: snap.searchNote, searchOpen: snap.searchOpen,
     });
     // Going back never leaves the keyboard covering the screen (e.g. back into the results list).
     (document.activeElement as HTMLElement | null)?.blur?.();
     // Keep the map overlays in step with the restored screen.
     showDestination(snap.destination?.point ?? null);
-    showRoute(snap.route.status === 'ready' ? snap.route.route.coordinates : null, false);
+    showRoute(route.status === 'ready' ? route.route.coordinates : null, false);
   } finally {
     restoring = false;
   }

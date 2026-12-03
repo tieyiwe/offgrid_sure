@@ -74,6 +74,8 @@ interface AppState {
   pack: PackState;
   /** Last GPS fix, or null when unknown. */
   position: LonLat | null;
+  /** When `position` was fixed (ms). An SOS says so when the fix is old (GPS lost in a canyon, a tunnel). */
+  positionAt: number | null;
   /** Direction of travel in degrees from GPS (null when standing still or unknown). */
   heading: number | null;
   positionError: 'denied' | 'unavailable' | null;
@@ -139,6 +141,7 @@ interface AppState {
 export const useApp = create<AppState>((set) => ({
   pack: { status: 'checking' },
   position: null,
+  positionAt: null,
   heading: null,
   positionError: null,
   mapCenter: null,

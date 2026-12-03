@@ -3,6 +3,7 @@
  * Tap a place to route there; Call when the map data has a phone number.
  */
 import { Navigation, Phone } from 'lucide-react';
+import { dialable } from '../lib/sos';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { goToPlace } from '../lib/actions';
@@ -81,7 +82,7 @@ export function HelpPanel() {
               </button>
               <span className="shrink-0 text-[15px] font-bold text-text">{formatDistance(p.distance, t, i18n.language)}</span>
               {p.phone && (
-                <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={t('help.call', { name: p.name })}
+                <a href={`tel:${dialable(p.phone)}`} aria-label={t('help.call', { name: p.name })}
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border border-success-soft-border bg-success-soft text-success-soft-text">
                   <Phone size={20} strokeWidth={2.2} />
                 </a>

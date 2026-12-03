@@ -63,7 +63,7 @@ function LockedMe() {
         {failed && <p role="alert" className="text-[13px] text-danger-soft-text">{t('lock.failed')}</p>}
         <button type="button" onClick={forgot} className="h-11 text-[13px] font-semibold text-text-muted underline">{t('lock.forgot')}</button>
       </div>
-      <EmergencyQr />
+      <EmergencyQr locked />
     </section>
   );
 }

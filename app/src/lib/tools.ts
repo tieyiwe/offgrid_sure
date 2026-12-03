@@ -1,15 +1,19 @@
 /** Emergency tools that work offline: flashlight (camera torch) and a loud siren. */
 
 let torchTrack: MediaStreamTrack | null = null;
+/** Bumped on every call: a slow "on" that a later call overtook must not leave the camera running. */
+let torchCall = 0;
 
 /** Turns the camera LED on/off. Returns false when the device/browser has no torch control. */
 export async function setTorch(on: boolean): Promise<boolean> {
+  const mine = ++torchCall;
   try {
     if (!on) {
       torchTrack?.stop();
       torchTrack = null;
       return true;
     }
+    if (torchTrack) return true; // already on
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     const track = stream.getVideoTracks()[0];
     const caps = track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean };
@@ -18,6 +22,12 @@ export async function setTorch(on: boolean): Promise<boolean> {
       return false;
     }
     await track.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] });
+    if (mine !== torchCall) {
+      // Turned off (or on again) while the camera was starting: release this one.
+      track.stop();
+      return false;
+    }
+    (torchTrack as MediaStreamTrack | null)?.stop(); // another call may have set one meanwhile
     torchTrack = track;
     return true;
   } catch {

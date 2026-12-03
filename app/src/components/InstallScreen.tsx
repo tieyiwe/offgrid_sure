@@ -36,7 +36,7 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   useEffect(() => {
     if (!('geolocation' in navigator) || !window.isSecureContext) return void setDetect('unknown');
     navigator.geolocation.getCurrentPosition(
-      (p) => useApp.getState().set({ position: [p.coords.longitude, p.coords.latitude] }),
+      (p) => useApp.getState().set({ position: [p.coords.longitude, p.coords.latitude], positionAt: Date.now() }),
       () => setDetect('unknown'),
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
     );

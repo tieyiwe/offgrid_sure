@@ -25,10 +25,17 @@ export function serve(handlers: Handlers): void {
 }
 
 /** Main-thread side: call a worker method and await its result. */
-export function client<H extends Handlers>(worker: Worker) {
+/**
+ * `source` is a worker, or a function making one: then a worker that dies (out of memory loading a
+ * big road graph, say) is replaced by a fresh one and `onRestart` runs, so later calls work again
+ * instead of failing forever. Only for workers whose state can be rebuilt on demand.
+ */
+export function client<H extends Handlers>(source: Worker | (() => Worker), { onRestart }: { onRestart?: () => void } = {}) {
   let nextId = 1;
   const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; onProgress?: Progress }>();
-  worker.onmessage = (ev: MessageEvent<Response>) => {
+  const make = typeof source === 'function' ? source : null;
+  let worker = make ? make() : (source as Worker);
+  const onmessage = (ev: MessageEvent<Response>) => {
     const p = pending.get(ev.data.id);
     if (!p) return;
     if (ev.data.progress !== undefined) return p.onProgress?.(ev.data.progress);
@@ -43,11 +50,21 @@ export function client<H extends Handlers>(worker: Worker) {
     for (const p of pending.values()) p.reject(new Error(reason));
     pending.clear();
   };
-  worker.onerror = (ev: ErrorEvent) => {
-    ev.preventDefault();
-    failAll(ev.message || 'Worker failed');
+  const attach = (w: Worker) => {
+    w.onmessage = onmessage;
+    w.onerror = (ev: ErrorEvent) => {
+      ev.preventDefault();
+      failAll(ev.message || 'Worker failed');
+      if (make) {
+        w.terminate();
+        worker = make();
+        attach(worker);
+        onRestart?.();
+      }
+    };
+    w.onmessageerror = () => failAll('Worker message could not be read');
   };
-  worker.onmessageerror = () => failAll('Worker message could not be read');
+  attach(worker);
   return function call<M extends keyof H & string>(
     method: M,
     payload: Parameters<H[M]>[0],

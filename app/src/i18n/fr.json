@@ -262,7 +262,8 @@
     "message": "SOS depuis OffgridSure : j’ai besoin d’aide.",
     "messageLocation": "Ma position : {{lat}}, {{lon}}",
     "messageNoLocation": "Ma position GPS n’est pas disponible.",
-    "willTextCount": "Envoie votre position à vos {{count}} contacts SOS"
+    "willTextCount": "Envoie votre position à vos {{count}} contacts SOS",
+    "messageLocationOld": "Ma dernière position connue (à {{time}}, GPS perdu depuis) : {{lat}}, {{lon}}"
   },
   "installApp": {
     "title": "Installer OffgridSure sur l’écran d’accueil",

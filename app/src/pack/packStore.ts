@@ -20,6 +20,8 @@ export interface InstalledPack {
   /** Random-access handle to the vector tiles. */
   tiles: File;
   graph: File;
+  /** After an install: deletes the version this one replaced. Call once the new one is open. */
+  retire?: () => Promise<void>;
 }
 
 export type InstallProgress = (p: { file: string; loaded: number; total: number; overall: number }) => void;
@@ -29,14 +31,45 @@ async function packsDir(): Promise<FileSystemDirectoryHandle> {
   return root.getDirectoryHandle('packs', { create: true });
 }
 
+const isNotFound = (err: unknown) => err instanceof DOMException && err.name === 'NotFoundError';
+
+/**
+ * The installed states (id -> folder). Only a missing file means "nothing installed": any other
+ * error is thrown, because treating a passing storage hiccup as "nothing installed" would make
+ * cleanup() delete every map on the phone (and an offline user couldn't download them again).
+ * A damaged list is rebuilt from the verified folders on disk.
+ */
 async function readActive(): Promise<Record<string, string>> {
+  const dir = await packsDir();
+  let text: string;
   try {
-    const dir = await packsDir();
-    const file = await (await dir.getFileHandle('active.json')).getFile();
-    return JSON.parse(await file.text()) as Record<string, string>;
-  } catch {
-    return {};
+    text = await (await (await dir.getFileHandle('active.json')).getFile()).text();
+  } catch (err) {
+    if (isNotFound(err)) return {};
+    throw err;
   }
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as Record<string, string>;
+  } catch { /* damaged: rebuilt below */ }
+  return rebuildActive(dir);
+}
+
+/** From the folders that finished installing (they hold manifest.json): the newest per state. */
+async function rebuildActive(dir: FileSystemDirectoryHandle): Promise<Record<string, string>> {
+  const best: Record<string, string> = {};
+  for await (const [name, handle] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+    if (handle.kind !== 'directory') continue;
+    try {
+      await (handle as FileSystemDirectoryHandle).getFileHandle('manifest.json');
+    } catch {
+      continue; // an interrupted download
+    }
+    const id = name.split('@')[0];
+    if (!best[id] || name > best[id]) best[id] = name; // version then nonce sort as text
+  }
+  await writeJson(dir, 'active.json', best);
+  return best;
 }
 
 /**
@@ -186,11 +219,16 @@ export const packStore = {
       active[manifest.id] = key;
       return prev;
     });
-    if (previous && previous !== key) {
+    // The previous version stays on disk (and open on screen) until the caller has switched to the
+    // new one: deleting it first would blank the map and search if switching failed.
+    const retire = async () => {
+      if (!previous || previous === key) return;
       await root.removeEntry(previous, { recursive: true }).catch(() => undefined);
       await search.remove(previous).catch(() => undefined);
-    }
-    return (await this.load(manifest.id))!;
+    };
+    const tiles = await (await dir.getFileHandle('map.pmtiles')).getFile();
+    const graph = await (await dir.getFileHandle('route.graph')).getFile();
+    return { key, manifest, tiles, graph, retire };
   },
 
   /** Opens the active version of a region, or null if it is not installed. */
@@ -203,8 +241,11 @@ export const packStore = {
       const tiles = await (await dir.getFileHandle('map.pmtiles')).getFile();
       const graph = await (await dir.getFileHandle('route.graph')).getFile();
       return { key, manifest, tiles, graph };
-    } catch {
-      return null;
+    } catch (err) {
+      // Missing files (storage cleared by the OS): not installed. Anything else is a real error,
+      // and must not lead to forgetting (and then deleting) a map that is still there.
+      if (isNotFound(err)) return null;
+      throw err;
     }
   },
 

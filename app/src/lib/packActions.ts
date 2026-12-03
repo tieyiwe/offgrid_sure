@@ -60,6 +60,7 @@ export async function installPack(entry: CatalogEntry, onPercent?: (file: string
     const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id,
       PAYMENTS_ON ? licenseToken() : null);
     await openPack(pack);
+    await pack.retire?.(); // only now: the old version was still on screen until openPack switched
   } catch (err) {
     // The plan was moved to another phone (or refunded): forget it here; maps on the phone stay.
     if (err instanceof Error && (err.message === 'device-removed' || err.message === 'revoked')) {

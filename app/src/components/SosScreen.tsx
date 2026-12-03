@@ -92,7 +92,7 @@ export function SosScreen() {
   }, []);
 
   const send = () => {
-    const link = sosLink(profile, sosMessage(profile, position, t, locked));
+    const link = sosLink(profile, sosMessage(profile, position, t, locked, useApp.getState().positionAt));
     if (!link) return setStatus('noContacts');
     setStatus('opened');
     window.location.href = link;

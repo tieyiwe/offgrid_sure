@@ -262,7 +262,8 @@
     "message": "SOS from OffgridSure: I need help.",
     "messageLocation": "My location: {{lat}}, {{lon}}",
     "messageNoLocation": "My GPS location is not available.",
-    "willTextCount": "Texts your location to your {{count}} SOS contacts"
+    "willTextCount": "Texts your location to your {{count}} SOS contacts",
+    "messageLocationOld": "My last known location (at {{time}}, GPS lost since): {{lat}}, {{lon}}"
   },
   "installApp": {
     "title": "Install OffgridSure on your home screen",
