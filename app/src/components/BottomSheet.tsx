@@ -21,6 +21,8 @@ export function BottomSheet({ children }: { children: ReactNode }) {
   const [snap, setSnap] = useState<Snap>('half');
   const [drag, setDrag] = useState<number | null>(null); // live max-height while dragging
   const start = useRef<{ y: number; h: number } | null>(null);
+  /** The handle was dragged: the click that follows pointerup must not also cycle the height. */
+  const dragged = useRef(false);
   const destination = useApp((s) => s.destination);
   const navigating = useApp((s) => s.nav !== null);
 
@@ -30,9 +32,11 @@ export function BottomSheet({ children }: { children: ReactNode }) {
   const onDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     start.current = { y: e.clientY, h: snapHeight(snap) };
+    dragged.current = false;
   };
   const onMove = (e: React.PointerEvent) => {
     if (!start.current) return;
+    if (Math.abs(start.current.y - e.clientY) > 6) dragged.current = true;
     const h = start.current.h + (start.current.y - e.clientY);
     setDrag(Math.max(snapHeight('peek') - 40, Math.min(snapHeight('full'), h)));
   };
@@ -45,7 +49,13 @@ export function BottomSheet({ children }: { children: ReactNode }) {
     const order: Snap[] = ['peek', 'half', 'full'];
     setSnap(order.reduce((best, s) => (Math.abs(snapHeight(s) - h) < Math.abs(snapHeight(best) - h) ? s : best)));
   };
-  const cycle = () => setSnap((s) => (s === 'peek' ? 'half' : s === 'half' ? 'full' : 'peek'));
+  const cycle = () => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    setSnap((s) => (s === 'peek' ? 'half' : s === 'half' ? 'full' : 'peek'));
+  };
 
   return (
     <section aria-label="Sheet" data-snap={snap}
