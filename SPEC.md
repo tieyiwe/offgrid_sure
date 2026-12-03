@@ -18,6 +18,7 @@ Rules:
 - Commit after each working step with a clear message.
 - Never use Google Maps data or APIs. Map data comes only from OpenStreetMap (OSM), and the app must show "© OpenStreetMap contributors" attribution.
 - Never collect user data. No analytics that send personal or location data. Everything personal stays on the device.
+  - Owner-approved exception (2026-12): the email a buyer enters at Stripe checkout is used for the receipt, restoring the purchase and purchase-related messages; news emails only to buyers who tick the unticked opt-in box, each with one-tap unsubscribe. The email stays in Stripe (no copy kept by us); unsubscribes are stored as a keyed hash.
 
 ---
 

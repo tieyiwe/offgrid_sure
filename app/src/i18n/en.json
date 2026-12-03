@@ -573,7 +573,9 @@
       "label": "Email used at checkout",
       "send": "Send",
       "sent": "If {{email}} bought OffgridSure, the receipt with your code is on its way. Check spam too."
-    }
+    },
+    "news": "Send me OffgridSure news: new states and features (a few emails a year). Unsubscribe any time.",
+    "emailUse": "Your email, from checkout, is used for your receipt and to restore your purchase. News only if you tick this box."
   },
   "dataPrompt": {
     "title": "Download now?",

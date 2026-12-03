@@ -18,6 +18,7 @@
 import {
   CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadRecord, newCode, paymentsOn, saveRecord, setConfigCache, stripe,
 } from './api.js';
+import { buildNews, mailReady, normEmail, sendMail, unsubKey } from './mail.js';
 import INDEX_HTML from './admin-ui/index.html';
 import ADMIN_JS from './admin-ui/admin.js';
 import ADMIN_CSS from './admin-ui/admin.css';
@@ -451,6 +452,53 @@ function licenseView(code, rec) {
   };
 }
 
+// ---------- news emails ----------
+
+/** Emails per "Send" press: one SMTP connection, well inside Titan's limits and the Worker's time. */
+const NEWS_BATCH = 40;
+const NEWS_PREFIX = '.admin/news/';
+/** Multi-line message text: control characters removed except new lines. */
+function cleanBody(v, max) {
+  need(typeof v === 'string', 'bad-text');
+  const s = v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim();
+  need(s.length > 0 && s.length <= max, 'text-too-long');
+  return s;
+}
+
+/**
+ * Buyers who ticked "Send me OffgridSure news" at checkout and haven't unsubscribed. Read from
+ * Stripe each time (the email lives there, with the payment), never copied into our storage.
+ */
+async function newsAudience(env) {
+  const seen = new Map(); // email -> unsubscribe key
+  let after = null;
+  for (let page = 0; page < 50; page++) {
+    const q = new URLSearchParams({ status: 'complete', limit: '100', ...(after ? { starting_after: after } : {}) });
+    const list = await stripe(env, 'GET', `checkout/sessions?${q}`);
+    for (const s of list.data ?? []) {
+      const email = normEmail(s.customer_details?.email);
+      if (s.metadata?.news === '1' && s.payment_status === 'paid' && email.includes('@') && !seen.has(email)) seen.set(email, null);
+    }
+    if (!list.has_more || !list.data?.length) break;
+    after = list.data[list.data.length - 1].id;
+  }
+  const out = [];
+  for (const email of seen.keys()) {
+    const key = await unsubKey(env, email);
+    if (!(await env.SITE.head(key))) out.push({ email, key: key.slice('.unsubscribed/'.length) });
+  }
+  return out;
+}
+
+const mailChecks = (env) => ({ mailbox: mailReady(env), postalAddress: Boolean(env.MAIL_POSTAL_ADDRESS), from: env.SMTP_USER ?? null });
+
+async function listCampaigns(env) {
+  const listed = await env.SITE.list({ prefix: NEWS_PREFIX, limit: 50 });
+  const all = await Promise.all(listed.objects.map(async (o) => (await env.SITE.get(o.key))?.json()));
+  return all.filter(Boolean).sort((a, b) => (a.created < b.created ? 1 : -1))
+    .map(({ sent, bounced, ...c }) => ({ ...c, sentCount: sent.length, failedCount: bounced?.length ?? 0 }));
+}
+
 // ---------- maps catalog ----------
 
 async function catalogStatus(env) {
@@ -532,6 +580,11 @@ async function api(request, env, url, email) {
       }
       case 'audit':
         return json({ entries: await readAudit(env) });
+      case 'news': {
+        const checks = mailChecks(env);
+        const audience = env.STRIPE_SECRET_KEY ? await newsAudience(env).then((a) => a.length, () => null) : null;
+        return json({ checks, audience, campaigns: await listCampaigns(env) });
+      }
       default:
         return fail('not-found', 404);
     }
@@ -582,6 +635,56 @@ async function api(request, env, url, email) {
       await saveRecord(env, code, next);
       await audit(env, email, 'license.update', code, { ...changes, ...(reason ? { reason } : {}) });
       return json({ license: licenseView(code, next) });
+    }
+    case 'news/test': {
+      need(mailReady(env), 'mail-not-configured');
+      const subject = cleanText(body.subject, 150);
+      need(subject, 'bad-subject');
+      const text = cleanBody(body.body, 6000);
+      const [r] = await sendMail(env, [{ to: email, data: await buildNews(env, email, `[Test] ${subject}`, text) }]);
+      if (!r.ok) return fail('send-failed', 502);
+      return json({ sentTo: email });
+    }
+    case 'news/send': {
+      need(mailReady(env), 'mail-not-configured');
+      need(env.MAIL_POSTAL_ADDRESS, 'postal-address-missing'); // required in marketing email (CAN-SPAM)
+      need(env.STRIPE_SECRET_KEY, 'stripe-not-configured');
+      let c;
+      if (body.id) {
+        need(/^[a-z0-9-]{8,40}$/.test(String(body.id)), 'bad-id');
+        c = await (await env.SITE.get(`${NEWS_PREFIX}${body.id}.json`))?.json();
+        need(c, 'unknown-campaign');
+      } else {
+        const subject = cleanText(body.subject, 150);
+        need(subject, 'bad-subject');
+        c = { id: crypto.randomUUID(), subject, body: cleanBody(body.body, 6000), created: new Date().toISOString(), by: email, sent: [], bounced: [], done: false };
+        await audit(env, email, 'news.create', c.id, { subject });
+      }
+      // Recomputed each batch: someone who unsubscribed meanwhile is skipped; nobody gets it twice.
+      const audience = await newsAudience(env);
+      const pending = (a) => !c.sent.includes(a.key) && !c.bounced.includes(a.key);
+      const batch = audience.filter(pending).slice(0, NEWS_BATCH);
+      if (batch.length) {
+        const msgs = await Promise.all(batch.map(async (a) => ({ to: a.email, data: await buildNews(env, a.email, c.subject, c.body) })));
+        let results;
+        try {
+          results = await sendMail(env, msgs);
+        } catch {
+          // Login refused or connection lost: nothing marked, the next press picks up where this stopped.
+          await env.SITE.put(`${NEWS_PREFIX}${c.id}.json`, JSON.stringify(c), { httpMetadata: { contentType: 'application/json' } });
+          return fail('send-failed', 502);
+        }
+        batch.forEach((a, i) => {
+          if (results[i]?.ok) c.sent.push(a.key);
+          else if (results[i]) c.bounced.push(a.key); // the mail server refused this address: don't retry it
+        });
+      }
+      const remaining = audience.filter(pending).length;
+      c.done = remaining === 0;
+      c.updated = new Date().toISOString();
+      await env.SITE.put(`${NEWS_PREFIX}${c.id}.json`, JSON.stringify(c), { httpMetadata: { contentType: 'application/json' } });
+      await audit(env, email, 'news.send', c.id, { sent: c.sent.length, remaining });
+      return json({ id: c.id, sent: c.sent.length, remaining, failed: c.bounced.length, done: c.done });
     }
     case 'comp': {
       const tier = parseTier(body.tier);

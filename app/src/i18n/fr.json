@@ -573,7 +573,9 @@
       "label": "E-mail utilisé au paiement",
       "send": "Envoyer",
       "sent": "Si {{email}} a acheté OffgridSure, le reçu avec votre code est en route. Vérifiez aussi les spams."
-    }
+    },
+    "news": "Envoyez-moi les nouvelles d’OffgridSure : nouveaux États et fonctions (quelques e-mails par an). Désinscription à tout moment.",
+    "emailUse": "Votre e-mail, saisi au paiement, sert à votre reçu et à restaurer votre achat. Les nouvelles, seulement si vous cochez cette case."
   },
   "dataPrompt": {
     "title": "Télécharger maintenant ?",

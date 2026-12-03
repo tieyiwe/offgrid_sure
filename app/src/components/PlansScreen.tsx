@@ -25,7 +25,7 @@ function errorText(err: unknown, t: TFunction): string {
   return t('plans.err.generic');
 }
 
-function PlanCard({ id, current, picked }: { id: TierId; current: TierId | null; picked: boolean }) {
+function PlanCard({ id, current, picked, news }: { id: TierId; current: TierId | null; picked: boolean; news: boolean }) {
   const { t } = useTranslation();
   const tier = TIERS.find((x) => x.id === id)!;
   const forState = useApp((s) => s.plansFor);
@@ -37,7 +37,7 @@ function PlanCard({ id, current, picked }: { id: TierId; current: TierId | null;
     setError(null);
     setBusy(true);
     try {
-      await startCheckout(id); // leaves the app for Stripe's page
+      await startCheckout(id, news); // leaves the app for Stripe's page
     } catch (err) {
       setError(errorText(err, t));
       setBusy(false);
@@ -218,6 +218,7 @@ export function PlansScreen() {
   const thanks = useApp((s) => s.plansThanks);
   const forState = useApp((s) => s.plansFor);
   const picked = useApp((s) => s.plansTier);
+  const [news, setNews] = useState(false); // opt-in only: never ticked for people
   const current = tierOf(lic)?.id ?? null;
   return (
     <div role="dialog" aria-modal="true" aria-label={t('plans.title')} data-testid="plans-screen"
@@ -238,8 +239,15 @@ export function PlansScreen() {
             )}
             <p className="text-[14px] text-text-2">{t('plans.intro')}</p>
             <div className="mt-2 flex flex-col gap-5">
-              {TIERS.map((x) => <PlanCard key={x.id} id={x.id} current={current} picked={picked === x.id} />)}
+              {TIERS.map((x) => <PlanCard key={x.id} id={x.id} current={current} picked={picked === x.id} news={news} />)}
             </div>
+            <label className="flex items-start gap-3 rounded-card border border-border bg-surface p-[14px]" data-testid="news-optin">
+              <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#FF7A1A]" />
+              <span className="text-[14px] text-text">
+                {t('plans.news')}
+                <span className="mt-1 block text-[12px] text-text-muted">{t('plans.emailUse')}</span>
+              </span>
+            </label>
             <p className="flex items-start gap-2 text-[13px] text-text-muted">
               <Lock size={16} className="mt-0.5 shrink-0" aria-hidden /> {t('plans.trust')}
             </p>

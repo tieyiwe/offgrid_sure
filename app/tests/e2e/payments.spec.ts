@@ -55,9 +55,13 @@ test('pick a state, pay, and the download starts from the thank-you screen', asy
   await expect(page.getByTestId('plans-for')).toContainText('Maryland');
   await expect(page.getByTestId('plan-1')).toContainText('The Maryland map');
 
+  // News is opt-in: unticked until the buyer ticks it, and only then sent with the checkout.
+  await expect(page.getByTestId('news-optin').getByRole('checkbox')).not.toBeChecked();
+  await page.getByTestId('news-optin').getByRole('checkbox').check();
   await page.getByTestId('buy-1').click();
   await expect(page.getByTestId('plans-thanks')).toContainText('K7QM-3XRD-9PQA');
   expect(seen.some((s) => s.startsWith('/api/license') && /"device":"[a-f0-9]{32}"/.test(s))).toBe(true);
+  expect(seen.find((s) => s.startsWith('/api/checkout'))).toContain('"news":true');
   await page.getByTestId('thanks-continue').click();
   await page.getByTestId('download-now').click();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });

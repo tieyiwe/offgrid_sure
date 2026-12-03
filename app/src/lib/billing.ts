@@ -160,8 +160,9 @@ export function pendingState(): string | null {
 }
 
 /** Sends the user to Stripe's checkout page for a plan. */
-export async function startCheckout(tier: TierId): Promise<void> {
-  const { url } = await post<{ url: string }>('checkout', { tier });
+export async function startCheckout(tier: TierId, news = false): Promise<void> {
+  // `news`: the buyer ticked "Send me OffgridSure news" (unticked by default).
+  const { url } = await post<{ url: string }>('checkout', { tier, news });
   if (!url.startsWith('https://checkout.stripe.com/')) throw new Error('bad-checkout-url');
   location.assign(url);
 }

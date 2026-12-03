@@ -53,6 +53,11 @@ async function api(path, body) {
 }
 
 const MESSAGES = {
+  'mail-not-configured': 'Email is not set up yet: add SMTP_PASSWORD (as a Secret) in Cloudflare.',
+  'postal-address-missing': 'Add your business postal address (MAIL_POSTAL_ADDRESS) first: US law requires it in news emails.',
+  'send-failed': 'The mail server refused or did not answer. Nothing was marked as sent; try again in a few minutes.',
+  'text-too-long': 'That text is too long.',
+  'bad-subject': 'Add a subject.',
   session: 'Your login expired. Reload the page to sign in again.',
   network: 'No connection. Check the network and try again.',
   'rate-limited': 'Too many changes in a minute. Wait a moment.',
@@ -349,6 +354,44 @@ const views = {
     main.replaceChildren(payCard, annCard);
   },
 
+  async email() {
+    const d = await api('news');
+    const c = d.checks;
+    const subject = h('input', { id: 'nsub', maxlength: 150, placeholder: 'e.g. California, Oregon and Washington maps are here' });
+    const text = h('textarea', { id: 'nbody', rows: 10, maxlength: 6000, placeholder: 'Write in plain words. A one-tap unsubscribe link and your business address are added at the bottom automatically.' });
+    const status = h('p', { class: 'muted small', role: 'status' });
+    const test = h('button', { class: 'btn', type: 'button', onclick: () => busy(test, async () => {
+      const r = await api('news/test', { subject: subject.value, body: text.value });
+      flash(`Test sent to ${r.sentTo}. Check how it looks before sending to everyone.`);
+    }) }, 'Send me a test');
+    let current = null;
+    const go = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+      if (!current && !(await confirmDialog('Send to everyone who opted in?', `${d.audience ?? '?'} people will get this email. It goes out in groups of 40: press "Send next group" until it says done.`, { ok: 'Start sending' }))) return;
+      busy(go, async () => {
+        const r = await api('news/send', current ? { id: current } : { subject: subject.value, body: text.value });
+        current = r.done ? null : r.id;
+        status.textContent = r.done ? `Done: sent to ${r.sent}${r.failed ? `, ${r.failed} address(es) refused by the mail server` : ''}.`
+          : `Sent ${r.sent} so far, ${r.remaining} to go.`;
+        go.textContent = r.done ? 'Send to everyone who opted in' : 'Send next group';
+        subject.disabled = text.disabled = Boolean(current);
+      });
+    } }, 'Send to everyone who opted in');
+    const setup = h('ul', { class: 'small' },
+      h('li', {}, c.mailbox ? `Mailbox: ${c.from} ✓` : 'Mailbox: not set (SMTP_USER var and SMTP_PASSWORD secret)'),
+      h('li', {}, c.postalAddress ? 'Postal address in footer ✓' : 'Postal address: missing (MAIL_POSTAL_ADDRESS var). Required to send news.'));
+    const history = (d.campaigns ?? []).map((x) => h('li', {}, `${fmtDate(x.created)} · "${x.subject}" · ${x.sentCount} sent${x.failedCount ? `, ${x.failedCount} refused` : ''}${x.done ? '' : ' (not finished)'}`, x.done ? null
+      : h('button', { class: 'btn small', type: 'button', onclick: () => { current = x.id; subject.value = x.subject; subject.disabled = text.disabled = true; go.textContent = 'Send next group'; go.click(); } }, 'Continue')));
+    main.replaceChildren(
+      h('div', { class: 'card' }, h('h2', {}, 'News email'),
+        h('p', {}, d.audience === null ? 'Could not read the opt-in list from Stripe right now.' : `${d.audience} buyer(s) asked for news and are still subscribed.`),
+        h('p', { class: 'muted small' }, 'Only buyers who ticked "Send me OffgridSure news" at checkout get these. Receipts and restore codes come from Stripe, not from here.'),
+        setup),
+      h('div', { class: 'card' },
+        h('label', { for: 'nsub' }, 'Subject'), subject,
+        h('label', { for: 'nbody' }, 'Message'), text,
+        h('div', { class: 'row end' }, test, go), status),
+      history.length ? h('div', { class: 'card' }, h('h3', {}, 'Sent before'), h('ul', { class: 'small' }, history)) : '');
+  },
   async audit() {
     const { entries } = await api('audit');
     main.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Audit log'),

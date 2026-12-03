@@ -18,6 +18,7 @@
  * of a state until a date) and an announcement, all in R2 `.admin/config.json`.
  * Secrets (Cloudflare dashboard, never in code): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, LICENSE_SECRET.
  */
+import { checkUnsubscribe, unsubKey } from './mail.js';
 
 /** Maps per plan; 'all' = every state. Keep in step with app/src/lib/billing.ts. */
 export const TIERS = { 1: { name: 'One state', maps: 1 }, 2: { name: '5 states', maps: 5 }, 3: { name: 'All US states', maps: 'all' } };
@@ -235,6 +236,9 @@ async function checkout(env, body) {
     'metadata[tier]': String(tier),
     'payment_intent_data[metadata][code]': code,
     'payment_intent_data[metadata][tier]': String(tier),
+    // The buyer ticked "Send me OffgridSure news" (unticked by default). Stored with the
+    // payment in Stripe, nowhere else; the admin's news emails go only to these buyers.
+    ...(body.news === true ? { 'metadata[news]': '1' } : {}),
     // Shown on Stripe's receipt email: how the buyer unlocks a new phone.
     'payment_intent_data[description]': `OffgridSure - ${TIERS[tier].name}. Restore code: ${code}`,
   });
@@ -367,6 +371,30 @@ async function announcement(env) {
   return json(body, 200, { 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' });
 }
 
+const page = (title, text, security, form = '') => new Response(
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>`
+  + '<body style="font:17px/1.5 system-ui,sans-serif;background:#0d1117;color:#e6edf3;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px">'
+  + `<main style="max-width:420px"><h1 style="font-size:22px">${title}</h1><p>${text}</p>${form}</main></body></html>`,
+  { status: 200, headers: { ...security, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+    // This page's own policy: inline styles, and its one form posts back to itself.
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" } });
+
+/**
+ * News unsubscribe. GET shows a confirm button (mail scanners open links, they don't press
+ * buttons); POST unsubscribes (also the one-click POST Gmail and Apple Mail send).
+ */
+async function unsubscribe(env, request, url, security) {
+  const email = await checkUnsubscribe(env, url.searchParams.get('e'), url.searchParams.get('t'));
+  if (!email) return page('Link not valid', 'This unsubscribe link is incomplete. Reply to any OffgridSure email with "unsubscribe" and we will take you off the list.', security);
+  if (request.method === 'POST') {
+    await env.SITE.put(await unsubKey(env, email), '1');
+    return page('You are unsubscribed', 'You will not get OffgridSure news anymore. Receipts and your restore code are not affected, and your maps keep working.', security);
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') return fail('method-not-allowed', 405);
+  return page('Unsubscribe from OffgridSure news?', 'One tap and you will not get our news emails anymore.', security,
+    '<form method="post"><button style="font:inherit;font-weight:700;padding:14px 22px;border:0;border-radius:12px;background:#ff7a1a;color:#1a0e04">Unsubscribe</button></form>');
+}
+
 /** Handles /api/* and /packs/*; null for anything else. */
 export async function handleApi(request, env, url, security) {
   if (url.pathname.startsWith('/packs/')) {
@@ -375,6 +403,7 @@ export async function handleApi(request, env, url, security) {
   }
   if (!url.pathname.startsWith('/api/')) return null;
   if (url.pathname === '/api/announcement' && (request.method === 'GET' || request.method === 'HEAD')) return announcement(env);
+  if (url.pathname === '/api/unsubscribe') return unsubscribe(env, request, url, security);
   if (request.method !== 'POST') return fail('method-not-allowed', 405);
   const ready = env.STRIPE_SECRET_KEY && env.LICENSE_SECRET;
   try {

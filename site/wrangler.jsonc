@@ -18,6 +18,11 @@
   // Secrets are set in the Cloudflare dashboard, never here: STRIPE_SECRET_KEY,
   // STRIPE_WEBHOOK_SECRET, LICENSE_SECRET.
   "vars": {
+    // News email through the Titan mailbox (site/mail.js). The password is the Secret SMTP_PASSWORD.
+    "SMTP_HOST": "smtp.titan.email",
+    "SMTP_USER": "info@offgridsure.com",
+    // Business postal address printed in every news email (US CAN-SPAM). Sending news is blocked while empty.
+    "MAIL_POSTAL_ADDRESS": "",
     "PAYMENTS": "off",
     "PRICE_TIER1": "price_1UiN6eDT5fJ8jWMUvd644jS7",
     "PRICE_TIER2": "price_1UiN8kDT5fJ8jWMUb6KgW4Gw",
