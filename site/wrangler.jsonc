@@ -33,7 +33,7 @@
     // ADMIN_EMAILS: comma-separated emails allowed in (must also pass the Access policy).
     "ACCESS_TEAM": "offgridsure",
     "ACCESS_AUD": "be215cea40ef0b67c5af41097598fe516d979bb8a1f3d8184cf64c6868b5aaaf",
-    "ADMIN_EMAILS": ""
+    "ADMIN_EMAILS": "tieyiwebass@gmail.com"
   },
   "routes": [
     { "pattern": "offgridsure.com", "custom_domain": true },
