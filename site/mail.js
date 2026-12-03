@@ -62,6 +62,13 @@ export async function checkUnsubscribe(env, e, t) {
 
 // ---------- message ----------
 
+/** Base64 of any length (spreading a long body into fromCharCode overflows the call stack). */
+function toBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
 const encodeWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${btoa(String.fromCharCode(...enc.encode(s)))}?=`);
 const wrap76 = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 
@@ -92,7 +99,7 @@ export async function buildNews(env, to, subject, body, kind = 'news') {
     'Content-Type: text/plain; charset=utf-8',
     'Content-Transfer-Encoding: base64',
   ];
-  const b64 = btoa(String.fromCharCode(...enc.encode(text.replace(/\r?\n/g, '\r\n'))));
+  const b64 = toBase64(enc.encode(text.replace(/\r?\n/g, '\r\n')));
   return `${headers.join('\r\n')}\r\n\r\n${wrap76(b64)}`;
 }
 
@@ -109,7 +116,7 @@ export function buildPlain(env, { to, subject, text, replyTo }) {
     'Content-Type: text/plain; charset=utf-8',
     'Content-Transfer-Encoding: base64',
   ];
-  const b64 = btoa(String.fromCharCode(...enc.encode(text.replace(/\r?\n/g, '\r\n'))));
+  const b64 = toBase64(enc.encode(text.replace(/\r?\n/g, '\r\n')));
   return `${headers.join('\r\n')}\r\n\r\n${wrap76(b64)}`;
 }
 
@@ -131,10 +138,12 @@ export async function sendMail(env, messages, connect) {
   /** Reads one (possibly multi-line) reply; throws unless its code is one of `ok`. */
   const reply = async (ok) => {
     for (;;) {
-      const lines = buffer.split('\r\n');
+      // Only complete lines: a packet can end mid-line ("250" of "250-PIPELINING"), which would
+      // otherwise look like a final reply and put every later answer one step out of sync.
+      const lines = buffer.split('\r\n').slice(0, -1);
       const end = lines.findIndex((l) => /^\d{3}( |$)/.test(l));
       if (end >= 0) {
-        buffer = lines.slice(end + 1).join('\r\n');
+        buffer = buffer.split('\r\n').slice(end + 1).join('\r\n');
         const code = Number(lines[end].slice(0, 3));
         if (!ok.includes(code)) throw new Error(`smtp ${code}`);
         return code;

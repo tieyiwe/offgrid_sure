@@ -9,7 +9,7 @@
  *   /api/..., /packs/...   paid maps: Stripe checkout, licenses, map downloads (api.js)
  *   /admin_pro...owner admin behind Cloudflare Access + JWT check (admin.js, see ADMIN.md)
  */
-import { handleApi } from './api.js';
+import { handleApi, preconditionStatus } from './api.js';
 import { handleAdmin, isAdminPath } from './admin.js';
 import { track } from './stats.js';
 
@@ -69,24 +69,30 @@ async function serve(env, request, key, status = 200) {
   headers.set('Cache-Control', cacheControl(key));
   headers.set('ETag', obj.httpEtag);
   // onlyIf matched (If-None-Match): R2 returns metadata without a body.
-  if (!('body' in obj) || obj.body === undefined) return new Response(null, { status: 304, headers });
+  if (!('body' in obj) || obj.body === undefined) return new Response(null, { status: preconditionStatus(request), headers });
   return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const res = await route(request, env, url);
+    let res;
+    try {
+      res = await route(request, env, url, ctx);
+    } catch {
+      // Never Cloudflare's bare error page: a plain 500 with the usual security headers, no details.
+      res = new Response(JSON.stringify({ error: 'server-error' }), { status: 500, headers: { ...SECURITY, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (url.hostname === 'offgridsure.com' && !isAdminPath(url.pathname)) track(env, request, url, res.status);
     return res;
   },
 };
 
 /** Routes one request (the counting happens in fetch above, after the response is known). */
-async function route(request, env, url) {
+async function route(request, env, url, ctx) {
   if (url.hostname === 'offgridsure.com') {
     if (isAdminPath(url.pathname)) return handleAdmin(request, env, url);
-    const api = await handleApi(request, env, url, SECURITY);
+    const api = await handleApi(request, env, url, SECURITY, ctx);
     if (api) return api;
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') {

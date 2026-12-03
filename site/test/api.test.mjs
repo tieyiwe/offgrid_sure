@@ -6,10 +6,17 @@ const bucket = (prefix) => ({
   async get(key, opts = {}) {
     const v = store.get(prefix + key); if (v === undefined) return null;
     const bytes = new TextEncoder().encode(v); let body = bytes, range;
-    const r = opts.range?.get?.('Range'); if (r) { const [a] = r.replace('bytes=', '').split('-'); range = { offset: +a, length: bytes.length - a }; body = bytes.slice(+a); }
+    const r = opts.range?.get?.('Range');
+    if (r) {
+      // Like R2: "bytes=-N" -> { suffix }, "bytes=A-" -> { offset, length }; A past the end throws.
+      const [a, b] = r.replace('bytes=', '').split('-');
+      if (a === '') { range = { suffix: +b }; body = bytes.slice(-b); }
+      else { if (+a >= bytes.length) throw new Error('range not satisfiable'); range = { offset: +a, length: bytes.length - a }; body = bytes.slice(+a); }
+    }
     return { body: new Blob([body]).stream(), size: bytes.length, range, httpEtag: '"e"', json: async () => JSON.parse(v), writeHttpMetadata() {} };
   },
   async put(key, v) { store.set(prefix + key, v); },
+  async head(key) { const v = store.get(prefix + key); return v === undefined ? null : { size: new TextEncoder().encode(v).length }; },
 });
 const env = { SITE: bucket('site:'), PACKS: bucket('packs:'), PAYMENTS: 'on', PRICE_TIER1: 'price_1', PRICE_TIER2: 'price_2', PRICE_TIER3: 'price_3',
   STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', LICENSE_SECRET: 'secret' };
@@ -55,8 +62,12 @@ const [s3, b3] = await j(await call('/api/assign', { token: tok, state: 'us-md' 
 ok(s3 === 200 && JSON.parse(Buffer.from(b3.token.split('.')[0], 'base64url')).states.includes('us-md'), 'assign MD');
 const r = await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token, Range: 'bytes=8-' }, 'GET');
 ok(r.status === 206 && (await r.text()) === 'TILES' && r.headers.get('Content-Range') === 'bytes 8-12/13', 'ranged download with license');
-const logged = () => JSON.parse(store.get('site:.licenses/' + JSON.parse(Buffer.from(b3.token.split('.')[0], 'base64url')).code + '.json')).downloads ?? [];
+const logged = () => JSON.parse(store.get('site:.downloads/' + JSON.parse(Buffer.from(b3.token.split('.')[0], 'base64url')).code + '.json') ?? '[]');
 ok(logged().length === 0, 'resumed download (Range mid-file) not logged');
+const sfx = await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token, Range: 'bytes=-5' }, 'GET');
+ok(sfx.status === 206 && (await sfx.text()) === 'TILES' && sfx.headers.get('Content-Range') === 'bytes 8-12/13' && sfx.headers.get('Content-Length') === '5', 'suffix range (last N bytes) gets the right Content-Range');
+const past = await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token, Range: 'bytes=999-' }, 'GET');
+ok(past.status === 416 && past.headers.get('Content-Range') === 'bytes */13', 'range past the end -> 416, not a crash');
 ok((await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token }, 'GET')).status === 200 && logged().length === 1 && logged()[0].state === 'us-md' && logged()[0].t, 'download start logged on the license (time, state, phone)');
 ok((await call('/api/assign', { token: b3.token, state: 'us-tx' })).status === 409, '1-map plan full');
 ok((await call('/packs/us-tx/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token }, 'GET')).status === 403, 'other state blocked');
@@ -141,3 +152,7 @@ for (const body of ['null', '[]', '42', '{not json']) {
 let checkoutLimited = 0;
 for (let i = 0; i < 22; i++) if ((await call('/api/checkout', { tier: 1 }, { 'CF-Connecting-IP': '8.8.8.8' })).status === 429) checkoutLimited++;
 ok(checkoutLimited >= 1, 'checkout rate limited per network');
+
+// Oversized bodies are refused before being buffered (a 100 MB body must not exhaust the isolate).
+ok((await call('/api/restore', 'x'.repeat(5000))).status === 400, 'body over 4 KB -> 400');
+ok((await call('/api/webhook', 'x'.repeat(1_000_001), { 'Stripe-Signature': 't=1,v1=00' })).status === 400, 'webhook body over 1 MB -> 400');

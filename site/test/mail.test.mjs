@@ -101,3 +101,26 @@ ok(svcBody.includes('service message because you bought') && svcBody.includes('r
   try { await sendMail(env, [m('a@example.com'), m('b@example.com'), m('c@example.com')], c.connect); } catch (e) { err = e; }
   ok(err && Array.isArray(err.results) && err.results.filter((x) => x.ok).length === 2, 'dropped connection: thrown error lists the 2 already delivered');
 }
+
+// A reply split across packets ("250" then "-PIPELINING…") must not be read as the final answer.
+{
+  const t = fakeSmtp();
+  const real = t.connect;
+  const split = (addr, opts) => {
+    const sock = real(addr, opts);
+    const reader = sock.readable.getReader();
+    const readable = new ReadableStream({
+      async pull(c) {
+        const { value, done } = await reader.read();
+        if (done) return c.close();
+        const text = new TextDecoder().decode(value);
+        const cut = text.indexOf('-');
+        if (cut > 0) { c.enqueue(new TextEncoder().encode(text.slice(0, cut))); c.enqueue(new TextEncoder().encode(text.slice(cut))); }
+        else c.enqueue(value);
+      },
+    });
+    return { ...sock, readable };
+  };
+  const r = await sendMail(env, [{ to: 'x@example.com', data: 'Subject: x\r\n\r\nhi' }], split);
+  ok(r[0]?.ok === true, 'multi-line reply split mid-line: still in sync');
+}

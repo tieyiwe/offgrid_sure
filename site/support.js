@@ -145,14 +145,15 @@ const reply = (body, status, security) => new Response(JSON.stringify(body), {
 export async function handleSupport(env, request, security = {}, opts = {}) {
   if (request.method !== 'POST') return reply({ error: 'method-not-allowed' }, 405, security);
   if (!env.SITE) return reply({ error: 'not-configured' }, 503, security);
-  // Each ticket may send an email: limited per network so nobody can flood the inbox.
-  if (limited(request, 'support', 5)) return reply({ error: 'rate-limited' }, 429, security);
   let fields;
   try {
     fields = validate(await readJson(request, 8192));
   } catch (err) {
     return reply({ error: err instanceof BadInput ? err.message : 'bad-request' }, 400, security);
   }
+  // Each ticket may send an email: limited per network so nobody can flood the inbox. Counted only
+  // for valid tickets, so a few typos don't lock someone out of support.
+  if (limited(request, 'support', 5)) return reply({ error: 'rate-limited' }, 429, security);
   try {
     const now = new Date();
     const created = now.toISOString();
@@ -165,9 +166,10 @@ export async function handleSupport(env, request, security = {}, opts = {}) {
       customMetadata: { status: 'new', created, issue: ticket.issue, email: ticket.email },
     });
     if (mailReady(env)) {
-      try {
-        await sendMail(env, [{ to: env.SMTP_USER, data: buildNotice(env, ticket) }], opts.connect);
-      } catch { /* the ticket is in the admin; the email is only a heads-up */ }
+      // The ticket is in the admin; the email is only a heads-up, sent after replying when possible.
+      const notice = sendMail(env, [{ to: env.SMTP_USER, data: buildNotice(env, ticket) }], opts.connect).catch(() => undefined);
+      if (opts.waitUntil) opts.waitUntil(notice);
+      else await notice;
     }
     return reply({ ok: true, id }, 200, security);
   } catch {

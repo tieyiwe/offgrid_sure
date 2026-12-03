@@ -1,9 +1,12 @@
 /**
  * Paid maps: Stripe checkout, licenses and protected map downloads.
  *
- * Privacy: no accounts, no emails, no cookies, no logs. Card details stay on Stripe's page.
- * What we keep, per purchase, is one small record in R2: `.licenses/<restore code>.json` =
- * { tier, states, revoked }. (Dot-folders are never served by the website.)
+ * Privacy: no accounts, no cookies. Card details and the buyer's email stay on Stripe.
+ * What we keep, per purchase, in R2 (dot-folders are never served by the website):
+ *   `.licenses/<restore code>.json`  { tier, states, revoked, devices: [{ id, label, added, seen }], swaps }
+ *     device ids are random per app install, labels are like "iPhone · Safari"; no location.
+ *   `.downloads/<restore code>.json` the last 50 map download starts { t, state, device }, for support.
+ * Stripe links a restore code to the buyer's email, so these are per-buyer: kept to the minimum above.
  *
  *   POST /api/checkout  { tier }            -> { url }   Stripe Checkout page
  *   POST /api/license   { session }         -> { token } after Stripe sends the buyer back
@@ -84,6 +87,16 @@ export async function stripe(env, method, path, params) {
 }
 
 export const recordKey = (code) => `.licenses/${code}.json`;
+/** The last map downloads on a license (time, state, phone), stored apart from the record. */
+export const downloadsKey = (code) => `.downloads/${code}.json`;
+export async function loadDownloads(env, code) {
+  try {
+    const list = await (await env.SITE.get(downloadsKey(code)))?.json();
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
 export async function loadRecord(env, code) {
   const obj = await env.SITE.get(recordKey(code));
   return obj ? obj.json() : null;
@@ -194,9 +207,28 @@ export function limited(request, kind, max) {
  * email the purchase was made with. We never store the email, and the answer is the same
  * whether or not a purchase exists, so nobody can probe who bought.
  */
-async function findCode(env, body) {
+async function findCode(env, body, waitUntil) {
   const email = String(body.email ?? '').trim().toLowerCase();
   if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) return fail('bad-email', 400);
+  // Answer at once and do the Stripe work afterwards: the reply time must not reveal whether this
+  // email bought. A few resends per email per instance, so nobody can flood a buyer with receipts.
+  if (resendCapped(email)) return json({ ok: true });
+  const work = resendReceipts(env, email).catch(() => undefined);
+  if (waitUntil) waitUntil(work);
+  else await work;
+  return json({ ok: true });
+}
+
+const resends = new Map();
+function resendCapped(email) {
+  const now = Date.now();
+  const recent = (resends.get(email) ?? []).filter((t) => now - t < 86_400_000);
+  if (resends.size > 5000) resends.clear(); // memory only, never stored
+  resends.set(email, [...recent, now]);
+  return recent.length >= 3;
+}
+
+async function resendReceipts(env, email) {
   const list = await stripe(env, 'GET', `checkout/sessions?${new URLSearchParams({ 'customer_details[email]': email, status: 'complete', limit: '10' })}`);
   for (const s of list.data ?? []) {
     if (s.payment_status !== 'paid' || !CODE_RE.test(s.metadata?.code ?? '') || !s.payment_intent) continue;
@@ -207,12 +239,30 @@ async function findCode(env, body) {
     await stripe(env, 'POST', `charges/${charge}`, { receipt_email: '' });
     await stripe(env, 'POST', `charges/${charge}`, { receipt_email: email });
   }
-  return json({ ok: true });
+}
+
+/** Reads at most `max` bytes of the body; larger bodies are refused without buffering them whole. */
+export async function readCapped(request, max) {
+  if (Number(request.headers.get('Content-Length') ?? 0) > max) throw new Error('bad-request');
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => undefined); throw new Error('bad-request'); }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(all);
 }
 
 export async function readJson(request, max = 4096) {
-  const text = await request.text();
-  if (text.length > max) throw new Error('bad-request');
+  const text = await readCapped(request, max);
   let body;
   try {
     body = JSON.parse(text);
@@ -308,8 +358,8 @@ async function verifyWebhook(env, payload, header) {
 }
 
 async function webhook(env, request) {
-  const payload = await request.text();
-  if (payload.length > 1_000_000 || !(await verifyWebhook(env, payload, request.headers.get('Stripe-Signature')))) {
+  const payload = await readCapped(request, 1_000_000);
+  if (!(await verifyWebhook(env, payload, request.headers.get('Stripe-Signature')))) {
     return fail('bad-signature', 400);
   }
   const event = JSON.parse(payload);
@@ -335,6 +385,9 @@ async function webhook(env, request) {
   return json({ received: true });
 }
 
+/** No body back from a conditional GET: 412 for If-Match / If-Unmodified-Since, else 304 (not modified). */
+export const preconditionStatus = (request) => (request.headers.has('If-Match') || request.headers.has('If-Unmodified-Since') ? 412 : 304);
+
 /** Map files from the packs bucket, with Range (resumable downloads) and the license check. */
 async function packs(env, request, path, security) {
   const m = /^\/packs\/(us-[a-z]{2})\/([a-z0-9][a-z0-9._-]{0,80})$/.exec(path);
@@ -354,24 +407,36 @@ async function packs(env, request, path, security) {
     if (starting) {
       markPlan(request, rec.tier);
       // Last 50 downloads on this license (time, state, phone): lets the owner answer support quickly.
-      rec.downloads = [...(rec.downloads ?? []), { t: new Date().toISOString(), state, device: lic.device }].slice(-DOWNLOAD_LOG);
-      await saveRecord(env, lic.code, rec).catch(() => undefined);
+      // Kept apart from the license record: rewriting the record here could undo a refund or a phone swap made a moment ago.
+      const log = await loadDownloads(env, lic.code);
+      log.push({ t: new Date().toISOString(), state, device: lic.device });
+      await env.SITE.put(downloadsKey(lic.code), JSON.stringify(log.slice(-DOWNLOAD_LOG)), { httpMetadata: { contentType: 'application/json' } }).catch(() => undefined);
     }
   } else if (starting) {
     markPlan(request, paymentsOn(env, cfg) ? 'unlock' : 'free');
   }
-  const obj = await env.PACKS.get(`${state}/${file}`, { range: request.headers, onlyIf: request.headers });
+  let obj;
+  try {
+    obj = await env.PACKS.get(`${state}/${file}`, { range: request.headers, onlyIf: request.headers });
+  } catch {
+    // R2 rejects ranges it can't satisfy (past the end, malformed, several ranges): 416, not a crash.
+    const head = await env.PACKS.head(`${state}/${file}`);
+    if (!head) return new Response('Not found', { status: 404, headers: security });
+    return new Response(null, { status: 416, headers: { ...security, 'Content-Range': `bytes */${head.size}` } });
+  }
   if (!obj) return new Response('Not found', { status: 404, headers: security });
   const headers = new Headers(security);
   obj.writeHttpMetadata(headers);
   headers.set('ETag', obj.httpEtag);
   headers.set('Accept-Ranges', 'bytes');
   headers.set('Cache-Control', file === 'manifest.json' ? 'no-cache' : 'private, max-age=300');
-  if (!('body' in obj) || obj.body === undefined) return new Response(null, { status: 304, headers });
+  if (!('body' in obj) || obj.body === undefined) return new Response(null, { status: preconditionStatus(request), headers });
   let status = 200;
   if (obj.range && request.headers.has('Range')) {
-    const offset = obj.range.offset ?? 0;
-    const length = obj.range.length ?? obj.size - offset;
+    // "bytes=-N" (the last N bytes) comes back as { suffix: N }.
+    const suffix = 'suffix' in obj.range ? Math.min(obj.range.suffix, obj.size) : null;
+    const offset = suffix !== null ? obj.size - suffix : obj.range.offset ?? 0;
+    const length = suffix !== null ? suffix : obj.range.length ?? obj.size - offset;
     headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${obj.size}`);
     headers.set('Content-Length', String(length));
     status = 206;
@@ -413,7 +478,8 @@ async function unsubscribe(env, request, url, security) {
 }
 
 /** Handles /api/* and /packs/*; null for anything else. */
-export async function handleApi(request, env, url, security) {
+export async function handleApi(request, env, url, security, ctx) {
+  const waitUntil = ctx?.waitUntil ? (p) => ctx.waitUntil(p) : null;
   if (url.pathname.startsWith('/packs/')) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: security });
     return packs(env, request, url.pathname, security);
@@ -421,7 +487,7 @@ export async function handleApi(request, env, url, security) {
   if (!url.pathname.startsWith('/api/')) return null;
   if (url.pathname === '/api/announcement' && (request.method === 'GET' || request.method === 'HEAD')) return announcement(env);
   if (url.pathname === '/api/unsubscribe') return unsubscribe(env, request, url, security);
-  if (url.pathname === '/api/support') return handleSupport(env, request, security);
+  if (url.pathname === '/api/support') return handleSupport(env, request, security, { waitUntil });
   if (request.method !== 'POST') return fail('method-not-allowed', 405);
   const ready = env.STRIPE_SECRET_KEY && env.LICENSE_SECRET;
   try {
@@ -439,7 +505,7 @@ export async function handleApi(request, env, url, security) {
         return ready ? await restore(env, await readJson(request)) : fail('not-configured', 503);
       case '/api/find-code':
         if (limited(request, 'find', 5)) return fail('rate-limited', 429);
-        return ready ? await findCode(env, await readJson(request)) : fail('not-configured', 503);
+        return ready ? await findCode(env, await readJson(request), waitUntil) : fail('not-configured', 503);
       case '/api/assign':
         if (limited(request, 'assign', 60)) return fail('rate-limited', 429);
         return ready ? await assign(env, await readJson(request)) : fail('not-configured', 503);

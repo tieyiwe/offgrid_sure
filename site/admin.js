@@ -17,7 +17,7 @@
  * Secrets (Stripe key etc.) are only used server-side and never sent to the page.
  */
 import {
-  CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadRecord, newCode, recordKey, paymentsOn, saveRecord, setConfigCache, stripe,
+  CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadDownloads, loadRecord, newCode, recordKey, paymentsOn, saveRecord, setConfigCache, stripe,
 } from './api.js';
 import { buildNews, buildPlain, mailReady, normEmail, sendMail, unsubKey } from './mail.js';
 import { DATASET as STATS_DATASET } from './stats.js';
@@ -459,7 +459,7 @@ async function licenseStats(env) {
   return stats;
 }
 
-function licenseView(code, rec) {
+function licenseView(code, rec, log = []) {
   return {
     code, tier: rec.tier, tierName: TIERS[rec.tier]?.name ?? '?', maps: TIERS[rec.tier]?.maps ?? 0,
     states: (rec.states ?? []).map((s) => ({ id: s, name: STATES[s] ?? s })), revoked: Boolean(rec.revoked),
@@ -468,7 +468,7 @@ function licenseView(code, rec) {
     deviceLimit: deviceLimit(rec), extraDevices: rec.extraDevices ?? 0,
     swaps30: (rec.swaps ?? []).filter((t) => Date.now() - t < 30 * 86_400_000).length, swapLimit: SWAPS_PER_30_DAYS,
     // Map downloads on this license, newest first (time, state, which phone).
-    downloads: (rec.downloads ?? []).slice().reverse().map((d) => {
+    downloads: (log.length ? log : rec.downloads ?? []).slice().reverse().map((d) => {
       const phone = (rec.devices ?? []).find((x) => x.id === d.device);
       return { t: d.t, state: d.state, stateName: STATES[d.state] ?? d.state, device: String(d.device ?? '').slice(0, 8), label: phone?.label ?? '' };
     }),
@@ -826,7 +826,7 @@ async function api(request, env, url, email) {
         const rec = await loadRecord(env, code);
         if (!payment) payment = await findPayment(env, code).catch(() => ({ error: 'stripe-unavailable' }));
         if (!rec && !payment) return fail('unknown-code', 404);
-        return json({ license: rec ? licenseView(code, rec) : null, code, payment });
+        return json({ license: rec ? licenseView(code, rec, await loadDownloads(env, code)) : null, code, payment });
       }
       case 'licenses':
         return json(await licenseStats(env));
@@ -915,11 +915,11 @@ async function api(request, env, url, email) {
       if (next.states.join() !== before.states.join()) changes.states = [before.states, next.states];
       if ((next.extraDevices ?? 0) !== before.extraDevices) changes.extraDevices = [before.extraDevices, next.extraDevices];
       if (body.resetDevices === true && (before.devices || (rec.swaps ?? []).length)) changes.devicesReset = before.devices;
-      if (!Object.keys(changes).length) return json({ license: licenseView(code, rec), unchanged: true });
+      if (!Object.keys(changes).length) return json({ license: licenseView(code, rec, await loadDownloads(env, code)), unchanged: true });
       const saved = await saveRecord(env, code, next, stored ? { etagMatches: stored.etag } : undefined);
       if (!saved) return fail('changed-meanwhile', 409);
       await audit(env, email, 'license.update', code, { ...changes, ...(reason ? { reason } : {}) });
-      return json({ license: licenseView(code, next) });
+      return json({ license: licenseView(code, next, await loadDownloads(env, code)) });
     }
     case 'ticket/update': {
       const { ticket: t, etag } = await loadTicketWithEtag(env, body.id);
