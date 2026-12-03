@@ -26,7 +26,7 @@
   <meta name="twitter:image" content="https://offgridsure.com/img/og.png" />
   <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=vs1" />
   <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -302,6 +302,39 @@
       </div>
     </section>
 
+    <!-- Versus: what still works with no signal (animated by compare.js; final state is readable without JS) -->
+    <section class="section vs" id="vs" aria-labelledby="vs-title">
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="vs.eyebrow">OffgridSure vs Google Maps offline</p>
+        <h2 id="vs-title" data-i18n="vs.title">The signal drops. What still works?</h2>
+        <p class="lead vs-lead" data-i18n="vs.lead">Google Maps can save areas for offline driving. In an emergency you need more than that.</p>
+        <div class="vs-box" data-state="off">
+          <div class="vs-status" aria-hidden="true">
+            <span class="vs-bars"><i></i><i></i><i></i><i></i></span>
+            <span class="vs-signal-on" data-i18n="vs.on">Signal</span>
+            <span class="vs-signal-off" data-i18n="vs.off">No service</span>
+          </div>
+          <table class="vs-table">
+            <thead>
+              <tr><th scope="col"><span class="sr-only" data-i18n="vs.col.f">Feature</span></th><th scope="col" data-i18n="vs.col.g">Google Maps offline</th><th scope="col" class="vs-us">OffgridSure</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row" data-i18n="vs.r1">Driving directions</th><td class="vs-g yes"><span data-i18n="vs.yes">Yes</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r2">Walking directions</th><td class="vs-g no"><span data-i18n="vs.r2g">Driving only</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r3">Breadcrumb trail to retrace your steps</th><td class="vs-g no"><span data-i18n="vs.no">No</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r4">SOS text with your GPS location</th><td class="vs-g no"><span data-i18n="vs.no">No</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r5">Shelters, water and hospitals sorted by distance</th><td class="vs-g part"><span data-i18n="vs.limited">Limited</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r6">Emergency card: blood type, allergies, meeting point</th><td class="vs-g no"><span data-i18n="vs.no">No</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r7">Your whole state in one download</th><td class="vs-g part"><span data-i18n="vs.r7g">Size-capped areas</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+              <tr><th scope="row" data-i18n="vs.r8">Emergency Prep Mode before a storm</th><td class="vs-g no"><span data-i18n="vs.no">No</span></td><td class="vs-o yes"><span data-i18n="vs.yes">Yes</span></td></tr>
+            </tbody>
+          </table>
+          <button type="button" class="vs-replay" hidden data-i18n="vs.replay">Lose signal again</button>
+        </div>
+        <p class="vs-note" data-i18n="vs.note">Based on Google’s own offline maps help, December 2026. Google Maps is a trademark of Google LLC; OffgridSure is not affiliated with Google and uses only OpenStreetMap data.</p>
+      </div>
+    </section>
+
     <!-- Screens -->
     <section class="section screens" aria-labelledby="screens-title">
       <div class="wrap">
@@ -441,7 +474,8 @@
   </footer>
 
   <script src="/slider.js" defer></script>
+  <script src="/compare.js" defer></script>
   <script src="/menu.js" defer></script>
-  <script src="/i18n.js" defer></script>
+  <script src="/i18n.js?v=vs1" defer></script>
 </body>
 </html>
