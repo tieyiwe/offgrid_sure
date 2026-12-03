@@ -20,7 +20,16 @@ export async function runSearch(text: string): Promise<void> {
     set({ results: [], searchNote: null });
     return;
   }
-  const { hits, corrected, close } = await search.query(text, position ?? mapCenter);
+  let answer: Awaited<ReturnType<typeof search.query>>;
+  try {
+    answer = await search.query(text, position ?? mapCenter);
+  } catch {
+    // Search worker failed (e.g. database not open yet): show no results rather than an
+    // unhandled rejection and a list stuck on the previous query.
+    if (seq === searchSeq) set({ results: [], searchNote: null });
+    return;
+  }
+  const { hits, corrected, close } = answer;
   if (seq !== searchSeq) return; // drop stale answers
   const outside = missingRegion(text, hits.length === 0 || Boolean(corrected || close));
   set({ results: hits, searchNote: corrected || close || outside ? { corrected, close, outside } : null });
@@ -85,15 +94,22 @@ export async function getMeHome(): Promise<void> {
   if (useApp.getState().route.status === 'ready') startNavigation();
 }
 
+/** Bumped by every computeRoute call, so only the newest request may write its answer. */
+let routeSeq = 0;
+
 export async function computeRoute(mode?: TravelMode): Promise<void> {
   const state = useApp.getState();
   const travel = mode ?? state.mode;
   const from = state.position ?? state.mapCenter;
   if (!state.destination || !from) return;
+  const seq = ++routeSeq;
   state.set({ mode: travel, route: { status: 'calculating' } });
+  // A newer request (e.g. Drive -> Walk while the drive route was still computing) or a
+  // different destination wins; a slower, older answer must not overwrite it.
+  const stale = () => seq !== routeSeq || useApp.getState().destination !== state.destination;
   try {
     const result = await routing.route({ from, to: state.destination.point, mode: travel });
-    if (useApp.getState().destination !== state.destination) return; // user moved on
+    if (stale()) return; // user moved on
     if (!result.ok) {
       useApp.getState().set({ route: { status: 'error', error: result.error } });
       showRoute(null);
@@ -103,6 +119,7 @@ export async function computeRoute(mode?: TravelMode): Promise<void> {
     s.set({ route: { status: 'ready', route: result }, recents: addRecent(s.recents, s.destination!) });
     showRoute(result.coordinates);
   } catch (err) {
+    if (stale()) return;
     useApp.getState().set({ route: { status: 'error', error: err instanceof Error ? err.message : String(err) } });
   }
 }

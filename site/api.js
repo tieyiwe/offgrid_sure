@@ -274,11 +274,19 @@ async function assign(env, body) {
 
 /** Stripe-Signature check (t=<time>,v1=<hmac of "t.body">), 5-minute tolerance. */
 async function verifyWebhook(env, payload, header) {
-  const parts = Object.fromEntries((header ?? '').split(',').map((kv) => kv.split('=')));
-  const t = Number(parts.t);
-  if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) return false;
-  const sig = Uint8Array.from(parts.v1.match(/../g) ?? [], (h) => parseInt(h, 16));
-  return crypto.subtle.verify('HMAC', await hmacKey(env.STRIPE_WEBHOOK_SECRET), sig, enc.encode(`${t}.${payload}`));
+  // Stripe sends one v1 per active signing secret (several while a secret is being rolled), so
+  // keep them all: keeping only the last would reject every refund/dispute event during a roll.
+  const pairs = (header ?? '').split(',').map((kv) => kv.trim().split('='));
+  const t = Number(pairs.find(([k]) => k === 't')?.[1]);
+  const v1s = pairs.filter(([k, v]) => k === 'v1' && /^[0-9a-f]{64}$/i.test(v ?? '')).map(([, v]) => v).slice(0, 5);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !v1s.length) return false;
+  const key = await hmacKey(env.STRIPE_WEBHOOK_SECRET);
+  const data = enc.encode(`${t}.${payload}`);
+  for (const v1 of v1s) {
+    const sig = Uint8Array.from(v1.match(/../g), (h) => parseInt(h, 16));
+    if (await crypto.subtle.verify('HMAC', key, sig, data)) return true;
+  }
+  return false;
 }
 
 async function webhook(env, request) {

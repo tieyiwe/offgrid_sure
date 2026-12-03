@@ -38,6 +38,10 @@ function HoldButton({ onDone }: { onDone: () => void }) {
     raf.current = requestAnimationFrame(tick);
   };
   const begin = () => {
+    // Already holding (a second finger, or key auto-repeat): starting another animation loop
+    // would orphan the first one, which stop() can then no longer cancel, so SOS would still
+    // send after the user let go.
+    if (raf.current !== null) return;
     navigator.vibrate?.(30);
     started.current = performance.now();
     raf.current = requestAnimationFrame(tick);
@@ -48,6 +52,14 @@ function HoldButton({ onDone }: { onDone: () => void }) {
   return (
     <button type="button" aria-label={t('sos.holdLabel')} data-testid="sos-hold"
       onPointerDown={begin} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      // Keyboard / switch access: hold Space or Enter for 3 s (a click alone never sends SOS).
+      onKeyDown={(e) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!e.repeat) begin();
+      }}
+      onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && stop()}
+      onBlur={stop}
       onContextMenu={(e) => e.preventDefault()}
       className="relative grid h-[190px] w-[190px] touch-none select-none place-items-center rounded-full bg-danger ring-[10px] ring-[#8A2A2E]">
       <svg className="absolute inset-0 -rotate-90" viewBox="0 0 190 190" aria-hidden>

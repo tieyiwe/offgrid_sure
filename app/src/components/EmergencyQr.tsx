@@ -50,11 +50,19 @@ export function EmergencyQr() {
 
   useEffect(() => {
     if (!lines.length) return setSrc(null);
-    void QRCode.toDataURL(text, { width: 480, margin: 2, errorCorrectionLevel: 'M' }).then(setSrc);
+    // `live`: an older render's QR must not land after a newer one (or after the card was
+    // emptied). A card too long for a QR code rejects: show no QR rather than an outdated one.
+    let live = true;
+    QRCode.toDataURL(text, { width: 480, margin: 2, errorCorrectionLevel: 'M' })
+      .then((url) => live && setSrc(url), () => live && setSrc(null));
+    return () => {
+      live = false;
+    };
   }, [text, lines.length]);
 
   const save = async () => {
-    const url = await lockScreenImage(t('qr.title'), text.split('\n').slice(1), text, t('qr.footer'));
+    const url = await lockScreenImage(t('qr.title'), text.split('\n').slice(1), text, t('qr.footer')).catch(() => null);
+    if (!url) return;
     const a = document.createElement('a');
     a.href = url;
     a.download = 'offgridsure-emergency.png';

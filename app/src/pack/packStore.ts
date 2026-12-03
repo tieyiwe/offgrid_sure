@@ -39,6 +39,25 @@ async function readActive(): Promise<Record<string, string>> {
   }
 }
 
+/**
+ * Serializes every read-modify-write of active.json. An update of one state and a download of
+ * another can finish together (or a delete can land mid-install); without this, both read the
+ * same old list and the last write drops the other state, whose files cleanup() then deletes
+ * as "leftovers" on the next start.
+ */
+let activeLock: Promise<unknown> = Promise.resolve();
+function changeActive<T>(change: (active: Record<string, string>, root: FileSystemDirectoryHandle) => Promise<T> | T): Promise<T> {
+  const run = activeLock.then(async () => {
+    const active = await readActive();
+    const root = await packsDir();
+    const out = await change(active, root);
+    await writeJson(root, 'active.json', active);
+    return out;
+  });
+  activeLock = run.catch(() => undefined);
+  return run;
+}
+
 async function writeJson(dir: FileSystemDirectoryHandle, name: string, value: unknown): Promise<void> {
   const handle = await dir.getFileHandle(name, { create: true });
   const w = await handle.createWritable();
@@ -131,10 +150,11 @@ export const packStore = {
     }
 
     // Switch over, then remove the previous version of this region.
-    const active = await readActive();
-    const previous = active[manifest.id];
-    active[manifest.id] = key;
-    await writeJson(root, 'active.json', active);
+    const previous = await changeActive((active) => {
+      const prev = active[manifest.id];
+      active[manifest.id] = key;
+      return prev;
+    });
     if (previous && previous !== key) {
       await root.removeEntry(previous, { recursive: true }).catch(() => undefined);
       await search.remove(previous).catch(() => undefined);
@@ -159,21 +179,22 @@ export const packStore = {
 
   /** Deletes a region: its files, its search database and its entry in active.json. */
   async remove(id: string): Promise<void> {
-    const active = await readActive();
-    const key = active[id];
+    const key = await changeActive((active) => {
+      const k = active[id];
+      delete active[id];
+      return k;
+    });
     if (!key) return;
     const root = await packsDir();
-    delete active[id];
-    await writeJson(root, 'active.json', active);
     await root.removeEntry(key, { recursive: true }).catch(() => undefined);
     await search.remove(key).catch(() => undefined);
   },
 
   /** Forgets a region whose files are gone (e.g. storage cleared by the OS) so it can be re-downloaded. */
   async forget(id: string): Promise<void> {
-    const active = await readActive();
-    delete active[id];
-    await writeJson(await packsDir(), 'active.json', active);
+    await changeActive((active) => {
+      delete active[id];
+    });
   },
 
   /** Deletes leftovers of interrupted downloads: folders and search DBs no region points to. */

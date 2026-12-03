@@ -15,12 +15,19 @@ const stored = (() => {
 })();
 const device = navigator.language.slice(0, 2);
 
+/** Only languages we ship; anything else stored (or a damaged value) falls back to the device. */
+const isLanguage = (v: string | null): v is (typeof LANGUAGES)[number] => (LANGUAGES as readonly (string | null)[]).includes(v);
+const initial = isLanguage(stored) ? stored : device === 'fr' ? 'fr' : 'en';
+
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, fr: { translation: fr } },
-  lng: stored ?? (device === 'fr' ? 'fr' : 'en'),
+  lng: initial,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });
+// index.html says lang="en"; a French phone would otherwise have its screen reader read the
+// French interface with English pronunciation until the user switched language by hand.
+document.documentElement.lang = initial;
 
 export function setLanguage(lang: (typeof LANGUAGES)[number]): void {
   void i18n.changeLanguage(lang);

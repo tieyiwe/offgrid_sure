@@ -164,42 +164,62 @@ async function routeAcross(path: Region[], req: RouteRequest): Promise<RouteOutc
   return { ok: false, error: 'no-route' };
 }
 
+/**
+ * One routing job at a time. route() loads and evicts graphs as it goes, so two overlapping
+ * calls (a reroute while Prep Mode builds ready routes, a mode switch mid-calculation) could
+ * both load the same ~170 MB graph (double memory on 2-3 GB phones, duplicate `loaded`
+ * entries), or one could unload the graph the other is in the middle of using
+ * ("Routing graph not loaded").
+ */
+let queue: Promise<unknown> = Promise.resolve();
+function exclusive<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job, job);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
 export const routing = {
-  async route(req: RouteRequest): Promise<RouteOutcome> {
-    const pack = useApp.getState().pack;
-    const regions = pack.status === 'ready' ? pack.regions : [];
-    // 1. One state whose roads reach both ends (smallest, most specific first).
-    const both = regions
-      .filter((r) => bboxContains(r.manifest, ...req.from) && bboxContains(r.manifest, ...req.to))
-      .sort((a, b) => area(a) - area(b));
-    let last: RouteOutcome = { ok: false, error: 'other-state' };
-    for (const r of both) {
-      last = await routeIn(r, { ...req, maxSnap: { from: ON_MAP, to: ON_MAP } });
-      if (last.ok) return last;
-    }
-    // 2. Across state lines.
-    const starts = await statesAt(regions, req.from, req);
-    const ends = await statesAt(regions, req.to, req);
-    const path = starts.length && ends.length ? chain(regions, starts, ends) : null;
-    if (path && path.length > 1) {
-      const across = await routeAcross(path, req);
-      if (across.ok) return across;
-      last = across;
-    }
-    // 3. An end far from any road (a field, a trail): the old behaviour, snapping to the nearest road.
-    for (const r of both) {
-      const loose = await routeIn(r, req);
-      if (loose.ok) return loose;
-    }
-    return both.length || path ? last : { ok: false, error: 'other-state' };
+  route(req: RouteRequest): Promise<RouteOutcome> {
+    return exclusive(() => routeNow(req));
   },
 
   /** Drops a graph from memory (e.g. after its state was updated or deleted). */
-  async forget(key: string): Promise<void> {
-    const i = loaded.findIndex((g) => g.key === key);
-    if (i >= 0) {
-      loaded.splice(i, 1);
-      await call('unload', key);
-    }
+  forget(key: string): Promise<void> {
+    return exclusive(async () => {
+      const i = loaded.findIndex((g) => g.key === key);
+      if (i >= 0) {
+        loaded.splice(i, 1);
+        await call('unload', key);
+      }
+    });
   },
 };
+
+async function routeNow(req: RouteRequest): Promise<RouteOutcome> {
+  const pack = useApp.getState().pack;
+  const regions = pack.status === 'ready' ? pack.regions : [];
+  // 1. One state whose roads reach both ends (smallest, most specific first).
+  const both = regions
+    .filter((r) => bboxContains(r.manifest, ...req.from) && bboxContains(r.manifest, ...req.to))
+    .sort((a, b) => area(a) - area(b));
+  let last: RouteOutcome = { ok: false, error: 'other-state' };
+  for (const r of both) {
+    last = await routeIn(r, { ...req, maxSnap: { from: ON_MAP, to: ON_MAP } });
+    if (last.ok) return last;
+  }
+  // 2. Across state lines.
+  const starts = await statesAt(regions, req.from, req);
+  const ends = await statesAt(regions, req.to, req);
+  const path = starts.length && ends.length ? chain(regions, starts, ends) : null;
+  if (path && path.length > 1) {
+    const across = await routeAcross(path, req);
+    if (across.ok) return across;
+    last = across;
+  }
+  // 3. An end far from any road (a field, a trail): the old behaviour, snapping to the nearest road.
+  for (const r of both) {
+    const loose = await routeIn(r, req);
+    if (loose.ok) return loose;
+  }
+  return both.length || path ? last : { ok: false, error: 'other-state' };
+}
