@@ -10,7 +10,7 @@ Key facts:
 - Coverage: United States. All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states can be downloaded today.
 - State map sizes vary, roughly from tens of megabytes to a few hundred megabytes; the app shows the size before downloading.
 - Languages: English and French.
-- Pricing: free during early access; paid plans will be announced at launch. SOS, Get me home, nearest help, emergency card and compass stay free in every plan.
+- Pricing: trying the web app is free; offline maps need a one-time plan (no subscription): Essential $9.99 (1 state), Family $26.99 (5 states), Nationwide $89.99 (all states). SOS, Get me home, nearest help, emergency card and compass are included in every plan.
 - Not an emergency service: routes do not include live traffic or closures; users should call 911 when they can.
 - Restoring a purchase: the restore code (XXXX-XXXX-XXXX) is on the Stripe receipt email; enter it in the app on the plans screen ("I have a restore code"). Lost codes: "Lost your code?" re-sends the receipt. Essential works on 1 phone, Family on 5, Nationwide on 10; a plan can move between phones 3 times in 30 days.
 - Contact: info@offgridsure.com, or Contact support in the app (Me or Packs tab).
@@ -70,7 +70,7 @@ No. There is nothing to sign up for.
 
 **Is OffgridSure free?**
 
-The web app is free during early access. Paid plans will be announced at launch, and SOS, Get me home, nearest help, the emergency card and the compass stay free in every plan.
+Trying the web app is free: open it in your browser and look around at no cost. To download maps and use them offline, you buy a plan once (no subscription): Essential $9.99 for 1 state, Family $26.99 for 5 states, or Nationwide $89.99 for every state. SOS, Get me home, nearest help, the emergency card and the compass are included in every plan and are never locked.
 
 **Where is my restore code?**
 
