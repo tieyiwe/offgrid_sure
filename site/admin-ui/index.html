@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1419">
+  <title>OffgridSure Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">OffgridSure <span>admin</span></div>
+    <div class="who"><span id="who"></span> <a href="/cdn-cgi/access/logout" class="link">Log out</a></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button data-tab="dashboard" aria-selected="true">Dashboard</button>
+    <button data-tab="license">License</button>
+    <button data-tab="comp">Comp</button>
+    <button data-tab="disaster">Disaster</button>
+    <button data-tab="maps">Maps</button>
+    <button data-tab="settings">Settings</button>
+    <button data-tab="audit">Audit</button>
+  </nav>
+  <div id="banner" class="banner" hidden></div>
+  <main id="main"><p class="muted">Loading…</p></main>
+  <dialog id="dialog">
+    <form method="dialog" id="dialog-form">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+      <div class="row end">
+        <button type="button" class="btn" id="dialog-cancel">Cancel</button>
+        <button value="ok" class="btn primary" id="dialog-ok">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

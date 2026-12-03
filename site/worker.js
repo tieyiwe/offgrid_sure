@@ -6,8 +6,10 @@
  *   /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt   crawler and AI-assistant files
  *   /app/...     the installable app   (unknown /app/ paths fall back to the app shell)
  *   /api/..., /packs/...   paid maps: Stripe checkout, licenses, map downloads (api.js)
+ *   /admin...    owner admin behind Cloudflare Access + JWT check (admin.js, see ADMIN.md)
  */
 import { handleApi } from './api.js';
+import { handleAdmin, isAdminPath } from './admin.js';
 
 const PACKS_ORIGIN = 'https://packs.offgridsure.com';
 
@@ -73,6 +75,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname === 'offgridsure.com') {
+      if (isAdminPath(url.pathname)) return handleAdmin(request, env, url);
       const api = await handleApi(request, env, url, SECURITY);
       if (api) return api;
     }

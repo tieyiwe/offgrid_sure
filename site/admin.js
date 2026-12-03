@@ -1,0 +1,696 @@
+/**
+ * Owner admin at https://offgridsure.com/admin (see site/ADMIN.md).
+ *
+ * Security, in layers:
+ *  1. Cloudflare Access (Zero Trust) sits in front of /admin*: nobody reaches the Worker without
+ *     logging in with an allowed email.
+ *  2. The Worker checks Access's signed JWT itself (Cf-Access-Jwt-Assertion, RS256 against the
+ *     team's published keys, aud/iss/exp/nbf) and that the email is in ADMIN_EMAILS.
+ *     Not configured (ACCESS_TEAM / ACCESS_AUD / ADMIN_EMAILS missing) => 404, fail closed.
+ *  3. The JSON API only answers same-origin requests carrying `X-Admin: 1` (and a JSON body for
+ *     POST), so another site cannot drive it with a logged-in owner's browser (CSRF).
+ *  4. Writes are rate limited and appended to an audit log in R2 `.admin/audit/<yyyy-mm>.jsonl`.
+ *
+ * Nothing here stores anything about customers: licenses are the existing
+ * `.licenses/<CODE>.json` records; owner settings live in `.admin/config.json`.
+ * Secrets (Stripe key etc.) are only used server-side and never sent to the page.
+ */
+import {
+  CODE_RE, CONFIG_KEY, TIERS, disasterUnlocked, loadConfig, loadRecord, newCode, paymentsOn, saveRecord, setConfigCache, stripe,
+} from './api.js';
+import INDEX_HTML from './admin-ui/index.html';
+import ADMIN_JS from './admin-ui/admin.js';
+import ADMIN_CSS from './admin-ui/admin.css';
+
+/** Keep in step with app/src/pack/config.ts CATALOG (checked by site/test/admin.test.mjs). */
+export const STATES = {
+  'us-al': 'Alabama', 'us-ak': 'Alaska', 'us-az': 'Arizona', 'us-ar': 'Arkansas', 'us-ca': 'California', 'us-co': 'Colorado',
+  'us-ct': 'Connecticut', 'us-de': 'Delaware', 'us-dc': 'District of Columbia', 'us-fl': 'Florida', 'us-ga': 'Georgia',
+  'us-hi': 'Hawaii', 'us-id': 'Idaho', 'us-il': 'Illinois', 'us-in': 'Indiana', 'us-ia': 'Iowa', 'us-ks': 'Kansas',
+  'us-ky': 'Kentucky', 'us-la': 'Louisiana', 'us-me': 'Maine', 'us-md': 'Maryland', 'us-ma': 'Massachusetts',
+  'us-mi': 'Michigan', 'us-mn': 'Minnesota', 'us-ms': 'Mississippi', 'us-mo': 'Missouri', 'us-mt': 'Montana',
+  'us-ne': 'Nebraska', 'us-nv': 'Nevada', 'us-nh': 'New Hampshire', 'us-nj': 'New Jersey', 'us-nm': 'New Mexico',
+  'us-ny': 'New York', 'us-nc': 'North Carolina', 'us-nd': 'North Dakota', 'us-oh': 'Ohio', 'us-ok': 'Oklahoma',
+  'us-or': 'Oregon', 'us-pa': 'Pennsylvania', 'us-ri': 'Rhode Island', 'us-sc': 'South Carolina', 'us-sd': 'South Dakota',
+  'us-tn': 'Tennessee', 'us-tx': 'Texas', 'us-ut': 'Utah', 'us-vt': 'Vermont', 'us-va': 'Virginia', 'us-wa': 'Washington',
+  'us-wv': 'West Virginia', 'us-wi': 'Wisconsin', 'us-wy': 'Wyoming',
+};
+
+const ORIGIN = 'https://offgridsure.com';
+const AUDIT_PREFIX = '.admin/audit/';
+const LICENSE_PREFIX = '.licenses/';
+const MAX_BODY = 8192;
+const WRITES_PER_MIN = 20;
+const REQUESTS_PER_MIN = 120;
+const DAY = 86_400_000;
+
+// ---------- responses ----------
+
+const BASE_HEADERS = {
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+};
+const PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; " +
+  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const API_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...BASE_HEADERS, 'Content-Security-Policy': API_CSP, 'Content-Type': 'application/json; charset=utf-8' },
+});
+const fail = (error, status, extra = {}) => json({ error, ...extra }, status);
+const notFound = () => new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
+const forbidden = () => new Response('Forbidden', { status: 403, headers: { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
+
+const PAGES = {
+  '/admin': [INDEX_HTML, 'text/html; charset=utf-8'],
+  '/admin/': [INDEX_HTML, 'text/html; charset=utf-8'],
+  '/admin/admin.js': [ADMIN_JS, 'text/javascript; charset=utf-8'],
+  '/admin/admin.css': [ADMIN_CSS, 'text/css; charset=utf-8'],
+};
+
+// ---------- Cloudflare Access JWT ----------
+
+const b64urlBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const b64urlJson = (s) => JSON.parse(new TextDecoder().decode(b64urlBytes(s)));
+
+/** "myteam" or "myteam.cloudflareaccess.com" -> "myteam.cloudflareaccess.com"; null if malformed. */
+export function teamDomain(team) {
+  const t = String(team ?? '').trim().toLowerCase().replace(/^https:\/\//, '').replace(/\/+$/, '');
+  const host = t.includes('.') ? t : `${t}.cloudflareaccess.com`;
+  return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$/.test(host) ? host : null;
+}
+
+const allowedEmails = (env) => String(env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@'));
+
+let certCache = { host: '', at: 0, keys: new Map() };
+const CERT_TTL = 3_600_000;
+const CERT_MIN_REFRESH = 30_000;
+
+async function accessKey(host, kid) {
+  const stale = certCache.host !== host || Date.now() - certCache.at > CERT_TTL;
+  const unknown = !certCache.keys.has(kid) && Date.now() - certCache.at > CERT_MIN_REFRESH; // key rotation
+  if (stale || unknown) {
+    const res = await fetch(`https://${host}/cdn-cgi/access/certs`);
+    if (!res.ok) throw new Error('certs-unavailable');
+    const { keys = [] } = await res.json();
+    const map = new Map();
+    for (const jwk of keys) {
+      if (jwk.kty !== 'RSA' || !jwk.kid) continue;
+      const { kty, n, e } = jwk;
+      map.set(jwk.kid, await crypto.subtle.importKey('jwk', { kty, n, e, alg: 'RS256', ext: true },
+        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
+    }
+    certCache = { host, at: Date.now(), keys: map };
+  }
+  return certCache.keys.get(kid) ?? null;
+}
+
+/** The admin's email if the Access token is valid and allowed; otherwise null. Throws if keys can't be fetched. */
+export async function verifyAccess(env, token) {
+  const host = teamDomain(env.ACCESS_TEAM);
+  if (!host || typeof token !== 'string' || token.length > 8192) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  let header, payload;
+  try {
+    header = b64urlJson(parts[0]);
+    payload = b64urlJson(parts[1]);
+  } catch {
+    return null;
+  }
+  if (header?.alg !== 'RS256' || typeof header.kid !== 'string') return null;
+  const key = await accessKey(host, header.kid);
+  if (!key) return null;
+  let sig;
+  try {
+    sig = b64urlBytes(parts[2]);
+  } catch {
+    return null;
+  }
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  if (!ok || !payload || typeof payload !== 'object') return null;
+  const now = Date.now() / 1000;
+  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (!aud.includes(env.ACCESS_AUD)) return null;
+  if (payload.iss !== `https://${host}`) return null;
+  if (typeof payload.exp !== 'number' || payload.exp < now - 30) return null;
+  if (typeof payload.nbf === 'number' && payload.nbf > now + 30) return null;
+  if (typeof payload.iat === 'number' && payload.iat > now + 30) return null;
+  const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
+  return email && allowedEmails(env).includes(email) ? email : null;
+}
+
+// ---------- request checks ----------
+
+const counters = new Map(); // `${email}|${kind}` -> { minute, n }
+function overLimit(email, kind, max) {
+  const minute = Math.floor(Date.now() / 60_000);
+  const k = `${email}|${kind}`;
+  const c = counters.get(k);
+  if (!c || c.minute !== minute) {
+    counters.set(k, { minute, n: 1 });
+    return false;
+  }
+  c.n += 1;
+  return c.n > max;
+}
+
+/** Same-origin + custom header + JSON body: what a cross-site page can't send without a CORS preflight we never approve. */
+function csrfOk(request, url) {
+  if (request.headers.get('X-Admin') !== '1') return false;
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site && site !== 'same-origin') return false;
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return false;
+  if (request.method === 'POST') {
+    if (!origin && site !== 'same-origin') return false;
+    if (!/^application\/json(;|$)/i.test(request.headers.get('Content-Type') ?? '')) return false;
+  }
+  return true;
+}
+
+async function readBody(request) {
+  const len = Number(request.headers.get('Content-Length') ?? 0);
+  if (len > MAX_BODY) throw new BadInput('too-large');
+  const text = await request.text();
+  if (text.length > MAX_BODY) throw new BadInput('too-large');
+  let body;
+  try {
+    body = JSON.parse(text || '{}');
+  } catch {
+    throw new BadInput('bad-json');
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadInput('bad-json');
+  return body;
+}
+
+class BadInput extends Error {}
+const need = (cond, error) => {
+  if (!cond) throw new BadInput(error);
+};
+/** Single-line text without control characters, trimmed, at most `max` chars. */
+function cleanText(v, max) {
+  if (v === undefined || v === null) return '';
+  need(typeof v === 'string', 'bad-text');
+  const s = v.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').trim();
+  need(s.length <= max, 'text-too-long');
+  return s;
+}
+const parseCode = (v) => {
+  const code = String(v ?? '').trim().toUpperCase();
+  need(CODE_RE.test(code), 'bad-code');
+  return code;
+};
+const parseTier = (v) => {
+  const tier = Number(v);
+  need(Number.isInteger(tier) && TIERS[tier], 'bad-tier');
+  return tier;
+};
+const parseState = (v) => {
+  need(typeof v === 'string' && Object.hasOwn(STATES, v), 'bad-state');
+  return v;
+};
+
+// ---------- audit log ----------
+
+async function audit(env, email, action, target, detail) {
+  const now = new Date();
+  const key = `${AUDIT_PREFIX}${now.toISOString().slice(0, 7)}.jsonl`;
+  const line = JSON.stringify({ t: now.toISOString(), email, action, target, ...(detail ? { detail } : {}) }) + '\n';
+  // R2 has no append: read, add the line, write back only if nobody wrote in between.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const obj = await env.SITE.get(key);
+    const prev = obj ? await obj.text() : '';
+    const opts = { httpMetadata: { contentType: 'application/x-ndjson' } };
+    if (obj) opts.onlyIf = { etagMatches: obj.etag };
+    const put = await env.SITE.put(key, prev + line, opts);
+    if (put) return;
+  }
+  throw new Error('audit-failed');
+}
+
+async function readAudit(env, limit = 200) {
+  const out = [];
+  const d = new Date();
+  for (let i = 0; i < 6 && out.length < limit; i++) {
+    const month = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7);
+    const obj = await env.SITE.get(`${AUDIT_PREFIX}${month}.jsonl`);
+    if (!obj) continue;
+    const lines = (await obj.text()).split('\n').filter(Boolean).reverse();
+    for (const l of lines) {
+      if (out.length >= limit) break;
+      try {
+        out.push(JSON.parse(l));
+      } catch { /* skip a damaged line */ }
+    }
+  }
+  return out;
+}
+
+// ---------- config ----------
+
+async function readConfig(env) {
+  const obj = await env.SITE.get(CONFIG_KEY);
+  const cfg = obj ? await obj.json() : {};
+  return cfg && typeof cfg === 'object' ? cfg : {};
+}
+async function writeConfig(env, cfg) {
+  await env.SITE.put(CONFIG_KEY, JSON.stringify(cfg), { httpMetadata: { contentType: 'application/json' } });
+  setConfigCache(cfg);
+}
+function activeUnlocks(cfg) {
+  return Object.entries(cfg.disasterUnlock ?? {})
+    .filter(([state]) => disasterUnlocked(cfg, state))
+    .map(([state, until]) => ({ state, name: STATES[state] ?? state, until, note: cfg.disasterNotes?.[state] ?? '' }))
+    .sort((a, b) => a.until.localeCompare(b.until));
+}
+
+/** What the owner needs to know before taking money; names only, never values. */
+function setupChecks(env) {
+  const key = String(env.STRIPE_SECRET_KEY ?? '');
+  return {
+    stripeKey: Boolean(key),
+    stripeMode: /^(sk|rk)_live_/.test(key) ? 'live' : /^(sk|rk)_test_/.test(key) ? 'test' : key ? 'unknown' : 'missing',
+    webhookSecret: Boolean(env.STRIPE_WEBHOOK_SECRET),
+    licenseSecret: Boolean(env.LICENSE_SECRET),
+    prices: [1, 2, 3].every((t) => /^price_/.test(String(env[`PRICE_TIER${t}`] ?? ''))),
+  };
+}
+
+// ---------- Stripe ----------
+
+const dashboardUrl = (pi) => `https://dashboard.stripe.com/${pi.livemode ? '' : 'test/'}payments/${pi.id}`;
+
+async function findPayment(env, code) {
+  if (!env.STRIPE_SECRET_KEY) return null;
+  const q = new URLSearchParams({ query: `metadata['code']:'${code}'`, limit: '5' });
+  const found = await stripe(env, 'GET', `payment_intents/search?${q}`);
+  const pi = (found.data ?? []).find((p) => p.status === 'succeeded') ?? found.data?.[0];
+  return pi ? {
+    id: pi.id, status: pi.status, amount: pi.amount_received || pi.amount, currency: pi.currency,
+    created: new Date(pi.created * 1000).toISOString(), tier: Number(pi.metadata?.tier) || null, url: dashboardUrl(pi),
+  } : null;
+}
+
+const MAX_SEARCH_PAGES = 30; // Stripe calls per dashboard load stay under the Workers subrequest limit
+const MAX_LIST_PAGES = 5;
+let salesCache = { key: '', at: 0, value: null };
+
+function emptyBucket() {
+  return { count: 0, revenue: {}, byTier: { 1: { count: 0, revenue: {} }, 2: { count: 0, revenue: {} }, 3: { count: 0, revenue: {} } } };
+}
+const addMoney = (m, cur, amt) => {
+  m[cur] = (m[cur] ?? 0) + amt;
+};
+
+async function salesSummary(env, tzOffset) {
+  const cacheKey = String(tzOffset);
+  if (salesCache.key === cacheKey && Date.now() - salesCache.at < 60_000) return salesCache.value;
+  const now = Date.now();
+  // Midnight today in the owner's time zone (offset in minutes, as from Date#getTimezoneOffset).
+  const local = now - tzOffset * 60_000;
+  const todayStart = local - (local % DAY) + tzOffset * 60_000;
+  const windows = { today: todayStart, d7: now - 7 * DAY, d30: now - 30 * DAY, all: 0 };
+  const out = Object.fromEntries(Object.keys(windows).map((k) => [k, emptyBucket()]));
+  let other = 0;
+  let truncated = false;
+  let page;
+  for (let i = 0; ; i++) {
+    if (i >= MAX_SEARCH_PAGES) {
+      truncated = true;
+      break;
+    }
+    const q = new URLSearchParams({ query: "status:'succeeded'", limit: '100' });
+    if (page) q.set('page', page);
+    const res = await stripe(env, 'GET', `payment_intents/search?${q}`);
+    for (const pi of res.data ?? []) {
+      const tier = Number(pi.metadata?.tier);
+      if (!TIERS[tier]) {
+        other += 1;
+        continue;
+      }
+      const t = pi.created * 1000;
+      const amt = pi.amount_received || pi.amount || 0;
+      for (const [w, start] of Object.entries(windows)) {
+        if (t < start) continue;
+        const b = out[w];
+        b.count += 1;
+        addMoney(b.revenue, pi.currency, amt);
+        b.byTier[tier].count += 1;
+        addMoney(b.byTier[tier].revenue, pi.currency, amt);
+      }
+    }
+    if (!res.has_more || !res.next_page) break;
+    page = res.next_page;
+  }
+  const refunds = { d30: 0, all: 0, amount: {}, truncated: false };
+  let after;
+  for (let i = 0; ; i++) {
+    if (i >= MAX_LIST_PAGES) {
+      refunds.truncated = true;
+      break;
+    }
+    const q = new URLSearchParams({ limit: '100' });
+    if (after) q.set('starting_after', after);
+    const res = await stripe(env, 'GET', `refunds?${q}`);
+    for (const r of res.data ?? []) {
+      if (r.status !== 'succeeded') continue;
+      refunds.all += 1;
+      if (r.created * 1000 >= windows.d30) refunds.d30 += 1;
+      addMoney(refunds.amount, r.currency, r.amount);
+    }
+    if (!res.has_more || !res.data?.length) break;
+    after = res.data[res.data.length - 1].id;
+  }
+  const disputes = { all: 0, open: 0, truncated: false };
+  after = undefined;
+  for (let i = 0; ; i++) {
+    if (i >= MAX_LIST_PAGES) {
+      disputes.truncated = true;
+      break;
+    }
+    const q = new URLSearchParams({ limit: '100' });
+    if (after) q.set('starting_after', after);
+    const res = await stripe(env, 'GET', `disputes?${q}`);
+    for (const d of res.data ?? []) {
+      disputes.all += 1;
+      if (/needs_response|under_review/.test(d.status)) disputes.open += 1;
+    }
+    if (!res.has_more || !res.data?.length) break;
+    after = res.data[res.data.length - 1].id;
+  }
+  const value = { windows: out, otherPayments: other, truncated, refunds, disputes, at: new Date().toISOString() };
+  salesCache = { key: cacheKey, at: Date.now(), value };
+  return value;
+}
+
+// ---------- licenses in R2 ----------
+
+const MAX_LIST_CALLS = 20;
+const MAX_RECORD_READS = 300;
+
+/** Counts from the R2 listing (tier/revoked/comp are in each record's metadata; older records are read). */
+async function licenseStats(env) {
+  const stats = { total: 0, active: 0, revoked: 0, comp: 0, byTier: { 1: 0, 2: 0, 3: 0 }, unread: 0, truncated: false, recentComps: [] };
+  let cursor;
+  let reads = 0;
+  for (let i = 0; ; i++) {
+    if (i >= MAX_LIST_CALLS) {
+      stats.truncated = true;
+      break;
+    }
+    const res = await env.SITE.list({ prefix: LICENSE_PREFIX, cursor, include: ['customMetadata'] });
+    for (const o of res.objects ?? []) {
+      const code = o.key.slice(LICENSE_PREFIX.length).replace(/\.json$/, '');
+      let meta = o.customMetadata;
+      if (!meta?.tier) {
+        if (reads >= MAX_RECORD_READS) {
+          stats.total += 1;
+          stats.unread += 1;
+          continue;
+        }
+        reads += 1;
+        const rec = await loadRecord(env, code).catch(() => null);
+        if (!rec) continue;
+        meta = { tier: String(rec.tier), revoked: rec.revoked ? '1' : '0', comp: rec.comp ? '1' : '0' };
+      }
+      stats.total += 1;
+      if (meta.revoked === '1') stats.revoked += 1;
+      else {
+        stats.active += 1;
+        if (stats.byTier[meta.tier] !== undefined) stats.byTier[meta.tier] += 1;
+      }
+      if (meta.comp === '1') {
+        stats.comp += 1;
+        stats.recentComps.push({ code, tier: Number(meta.tier), revoked: meta.revoked === '1', uploaded: o.uploaded ? new Date(o.uploaded).toISOString() : null });
+      }
+    }
+    if (!res.truncated || !res.cursor) break;
+    cursor = res.cursor;
+  }
+  stats.recentComps.sort((a, b) => String(b.uploaded).localeCompare(String(a.uploaded)));
+  stats.recentComps = stats.recentComps.slice(0, 30);
+  return stats;
+}
+
+function licenseView(code, rec) {
+  return {
+    code, tier: rec.tier, tierName: TIERS[rec.tier]?.name ?? '?', maps: TIERS[rec.tier]?.maps ?? 0,
+    states: (rec.states ?? []).map((s) => ({ id: s, name: STATES[s] ?? s })), revoked: Boolean(rec.revoked),
+    comp: Boolean(rec.comp), note: rec.comp ? rec.note ?? '' : undefined, created: rec.created ?? null, updated: rec.updated ?? null,
+  };
+}
+
+// ---------- maps catalog ----------
+
+async function catalogStatus(env) {
+  return Promise.all(Object.entries(STATES).map(async ([id, name]) => {
+    try {
+      const obj = await env.PACKS.get(`${id}/manifest.json`);
+      if (!obj) return { id, name, published: false };
+      const m = await obj.json();
+      const files = Array.isArray(m.files) ? m.files : [];
+      const download = files.reduce((s, f) => s + (Number(f.download?.size ?? f.size) || 0), 0);
+      const installed = files.reduce((s, f) => s + (Number(f.size) || 0), 0);
+      return { id, name, published: true, version: typeof m.version === 'string' ? m.version : null, download, installed, files: files.length };
+    } catch {
+      return { id, name, published: false, error: true };
+    }
+  }));
+}
+
+// ---------- API ----------
+
+async function api(request, env, url, email) {
+  const path = url.pathname.slice('/admin/api/'.length);
+  const isWrite = request.method === 'POST';
+  if (request.method !== 'GET' && request.method !== 'POST') return fail('method-not-allowed', 405);
+  if (overLimit(email, 'all', REQUESTS_PER_MIN)) return fail('rate-limited', 429);
+  if (isWrite && overLimit(email, 'write', WRITES_PER_MIN)) return fail('rate-limited', 429);
+
+  if (request.method === 'GET') {
+    switch (path) {
+      case 'me':
+        return json({ email });
+      case 'dashboard': {
+        const tz = Number(url.searchParams.get('tz') ?? 0);
+        need(Number.isInteger(tz) && Math.abs(tz) <= 14 * 60, 'bad-tz');
+        const cfg = await readConfig(env);
+        const [sales, licenses] = await Promise.all([
+          env.STRIPE_SECRET_KEY ? salesSummary(env, tz).catch(() => ({ error: 'stripe-unavailable' })) : { error: 'stripe-not-configured' },
+          licenseStats(env),
+        ]);
+        return json({
+          sales, licenses, setup: setupChecks(env),
+          payments: { effective: paymentsOn(env, cfg) ? 'on' : 'off', override: cfg.payments ?? null, env: env.PAYMENTS === 'on' ? 'on' : 'off' },
+          unlocks: activeUnlocks(cfg).length,
+        });
+      }
+      case 'license': {
+        const q = String(url.searchParams.get('q') ?? '').trim();
+        let code;
+        let payment = null;
+        if (/^pi_[A-Za-z0-9]{8,100}$/.test(q)) {
+          need(env.STRIPE_SECRET_KEY, 'stripe-not-configured');
+          const pi = await stripe(env, 'GET', `payment_intents/${q}`);
+          code = parseCode(pi.metadata?.code);
+          payment = {
+            id: pi.id, status: pi.status, amount: pi.amount_received || pi.amount, currency: pi.currency,
+            created: new Date(pi.created * 1000).toISOString(), tier: Number(pi.metadata?.tier) || null, url: dashboardUrl(pi),
+          };
+        } else {
+          code = parseCode(q);
+        }
+        const rec = await loadRecord(env, code);
+        if (!payment) payment = await findPayment(env, code).catch(() => ({ error: 'stripe-unavailable' }));
+        if (!rec && !payment) return fail('unknown-code', 404);
+        return json({ license: rec ? licenseView(code, rec) : null, code, payment });
+      }
+      case 'licenses':
+        return json(await licenseStats(env));
+      case 'catalog':
+        return json({ states: await catalogStatus(env) });
+      case 'config': {
+        const cfg = await readConfig(env);
+        return json({
+          payments: { effective: paymentsOn(env, cfg) ? 'on' : 'off', override: cfg.payments ?? null, env: env.PAYMENTS === 'on' ? 'on' : 'off' },
+          setup: setupChecks(env),
+          unlocks: activeUnlocks(cfg),
+          announcement: cfg.announcement ?? null,
+          states: Object.entries(STATES).map(([id, name]) => ({ id, name })),
+        });
+      }
+      case 'audit':
+        return json({ entries: await readAudit(env) });
+      default:
+        return fail('not-found', 404);
+    }
+  }
+
+  const body = await readBody(request);
+  switch (path) {
+    case 'license/update': {
+      const code = parseCode(body.code);
+      let rec = await loadRecord(env, code);
+      if (!rec) {
+        // Paid but never claimed on a phone: start from the Stripe payment, as /api/restore would.
+        const pi = await findPayment(env, code).catch(() => null);
+        if (pi?.status !== 'succeeded' || !TIERS[pi.tier]) return fail('unknown-code', 404);
+        rec = { tier: pi.tier, states: [], revoked: false };
+      }
+      const before = { tier: rec.tier, states: [...(rec.states ?? [])], revoked: Boolean(rec.revoked) };
+      const next = { ...rec, states: [...(rec.states ?? [])] };
+      if (body.revoked !== undefined) {
+        need(typeof body.revoked === 'boolean', 'bad-revoked');
+        next.revoked = body.revoked;
+      }
+      if (body.tier !== undefined) next.tier = parseTier(body.tier);
+      if (body.states !== undefined) {
+        need(Array.isArray(body.states) && body.states.length <= 60, 'bad-states');
+        next.states = [...new Set(body.states.map(parseState))];
+      }
+      const { maps } = TIERS[next.tier];
+      if (maps !== 'all') need(next.states.length <= maps, 'too-many-states');
+      const reason = cleanText(body.reason, 200);
+      next.updated = new Date().toISOString();
+      const changes = {};
+      if (next.tier !== before.tier) changes.tier = [before.tier, next.tier];
+      if (next.revoked !== before.revoked) changes.revoked = [before.revoked, next.revoked];
+      if (next.states.join() !== before.states.join()) changes.states = [before.states, next.states];
+      if (!Object.keys(changes).length) return json({ license: licenseView(code, rec), unchanged: true });
+      await saveRecord(env, code, next);
+      await audit(env, email, 'license.update', code, { ...changes, ...(reason ? { reason } : {}) });
+      return json({ license: licenseView(code, next) });
+    }
+    case 'comp': {
+      const tier = parseTier(body.tier);
+      const note = cleanText(body.note, 200);
+      const count = body.count === undefined ? 1 : Number(body.count);
+      need(Number.isInteger(count) && count >= 1 && count <= 25, 'bad-count');
+      const codes = [];
+      while (codes.length < count) {
+        const code = newCode();
+        if (await loadRecord(env, code)) continue; // astronomically unlikely, but never overwrite a buyer
+        await saveRecord(env, code, { tier, states: [], revoked: false, comp: true, note, created: new Date().toISOString() });
+        codes.push(code);
+      }
+      await audit(env, email, 'comp.create', codes.join(','), { tier, count, ...(note ? { note } : {}) });
+      return json({ codes, tier, tierName: TIERS[tier].name });
+    }
+    case 'disaster': {
+      const state = parseState(body.state);
+      const cfg = await readConfig(env);
+      const unlocks = { ...(cfg.disasterUnlock ?? {}) };
+      const notes = { ...(cfg.disasterNotes ?? {}) };
+      // Drop long-expired entries so the config stays small.
+      for (const [s, until] of Object.entries(unlocks)) {
+        if (!(Date.parse(until) > Date.now() - 90 * DAY)) {
+          delete unlocks[s];
+          delete notes[s];
+        }
+      }
+      if (body.end === true) {
+        if (!unlocks[state]) return fail('not-unlocked', 404);
+        unlocks[state] = new Date().toISOString();
+        await writeConfig(env, { ...cfg, disasterUnlock: unlocks, disasterNotes: notes });
+        await audit(env, email, 'disaster.end', state);
+      } else {
+        const days = body.days === undefined ? 30 : Number(body.days);
+        need(Number.isInteger(days) && days >= 1 && days <= 90, 'bad-days');
+        const note = cleanText(body.note, 120);
+        const until = new Date(Date.now() + days * DAY).toISOString();
+        unlocks[state] = until;
+        if (note) notes[state] = note;
+        else delete notes[state];
+        await writeConfig(env, { ...cfg, disasterUnlock: unlocks, disasterNotes: notes });
+        await audit(env, email, 'disaster.unlock', state, { days, until, ...(note ? { note } : {}) });
+      }
+      return json({ unlocks: activeUnlocks({ disasterUnlock: unlocks, disasterNotes: notes }) });
+    }
+    case 'payments': {
+      const value = body.value;
+      need(value === 'on' || value === 'off' || value === 'default', 'bad-value');
+      if (value === 'on') {
+        need(body.confirm === 'ON', 'confirm-required');
+        const s = setupChecks(env);
+        const missing = Object.entries({ STRIPE_SECRET_KEY: s.stripeKey, LICENSE_SECRET: s.licenseSecret, STRIPE_WEBHOOK_SECRET: s.webhookSecret, PRICE_TIER1_3: s.prices })
+          .filter(([, ok]) => !ok).map(([k]) => k);
+        if (missing.length) return fail('not-ready', 409, { missing });
+      }
+      const cfg = await readConfig(env);
+      const before = cfg.payments ?? null;
+      const next = { ...cfg };
+      if (value === 'default') delete next.payments;
+      else next.payments = value;
+      await writeConfig(env, next);
+      await audit(env, email, 'payments.set', 'payments', { from: before, to: value === 'default' ? null : value });
+      return json({ payments: { effective: paymentsOn(env, next) ? 'on' : 'off', override: next.payments ?? null, env: env.PAYMENTS === 'on' ? 'on' : 'off' } });
+    }
+    case 'announcement': {
+      const cfg = await readConfig(env);
+      const next = { ...cfg };
+      if (body.clear === true) {
+        delete next.announcement;
+        await writeConfig(env, next);
+        await audit(env, email, 'announcement.clear', 'announcement');
+        return json({ announcement: null });
+      }
+      const en = cleanText(body.en, 280);
+      const fr = cleanText(body.fr, 280);
+      need(en || fr, 'empty-message');
+      const level = body.level === 'warning' ? 'warning' : 'info';
+      next.announcement = { en, fr, level, updatedAt: new Date().toISOString() };
+      await writeConfig(env, next);
+      await audit(env, email, 'announcement.set', 'announcement', { en, fr, level });
+      return json({ announcement: next.announcement });
+    }
+    default:
+      return fail('not-found', 404);
+  }
+}
+
+/** True for any path that could be meant as the admin (so look-alikes like //admin never fall through to static files). */
+export function isAdminPath(pathname) {
+  let p = pathname;
+  try {
+    p = decodeURIComponent(pathname);
+  } catch { /* keep raw */ }
+  return /^\/+admin/i.test(p);
+}
+
+/** Entry point from worker.js for every isAdminPath() request on offgridsure.com. */
+export async function handleAdmin(request, env, url) {
+  // Fail closed: without the Access settings the admin does not exist.
+  if (!env.ACCESS_AUD || !teamDomain(env.ACCESS_TEAM) || !allowedEmails(env).length) return notFound();
+  if (url.origin !== ORIGIN) return notFound();
+  let email;
+  try {
+    email = await verifyAccess(env, request.headers.get('Cf-Access-Jwt-Assertion'));
+  } catch {
+    return new Response('Login service unavailable', { status: 503, headers: { ...BASE_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+  if (!email) return forbidden();
+
+  const page = PAGES[url.pathname];
+  if (page) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { ...BASE_HEADERS, Allow: 'GET, HEAD' } });
+    return new Response(request.method === 'HEAD' ? null : page[0], {
+      headers: { ...BASE_HEADERS, 'Content-Type': page[1], 'Content-Security-Policy': PAGE_CSP },
+    });
+  }
+  if (!url.pathname.startsWith('/admin/api/')) return notFound();
+  if (!csrfOk(request, url)) return fail('forbidden', 403);
+  try {
+    return await api(request, env, url, email);
+  } catch (e) {
+    if (e instanceof BadInput) return fail(e.message, 400);
+    return fail('server-error', 500); // no details: never echo Stripe errors or secrets
+  }
+}

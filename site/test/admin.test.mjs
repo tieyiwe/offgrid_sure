@@ -1,0 +1,327 @@
+// Local test for the owner admin (site/admin.js) through the real Worker entry (site/worker.js).
+// Run: node site/test/admin.test.mjs   (every line must print ok)
+// Mocks: in-memory R2 buckets, Stripe API, and Cloudflare Access (an RSA key made here signs test JWTs).
+import { register } from 'node:module';
+import { generateKeyPairSync, createSign } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+// wrangler bundles site/admin-ui/* as text (the "Text" rule in wrangler.jsonc); do the same for Node.
+register('data:text/javascript,' + encodeURIComponent(`
+export async function load(url, context, next) {
+  if (/\\/admin-ui\\/[^/]+\\.(html|css|js)$/.test(url)) {
+    const { readFile } = await import('node:fs/promises');
+    const text = await readFile(new URL(url), 'utf8');
+    return { format: 'module', source: 'export default ' + JSON.stringify(text), shortCircuit: true };
+  }
+  return next(url, context);
+}`));
+
+const { default: worker } = await import('../worker.js');
+const { STATES } = await import('../admin.js');
+
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
+
+// ---------- in-memory R2 ----------
+const store = new Map(); // key -> { v, etag, meta, uploaded }
+let etagN = 0;
+const bucket = (prefix) => ({
+  async get(key, opts = {}) {
+    const o = store.get(prefix + key); if (!o) return null;
+    const bytes = new TextEncoder().encode(o.v);
+    return { key, size: bytes.length, etag: o.etag, httpEtag: `"${o.etag}"`, customMetadata: o.meta, body: new Blob([bytes]).stream(),
+      text: async () => o.v, json: async () => JSON.parse(o.v), writeHttpMetadata() {} };
+  },
+  async put(key, v, opts = {}) {
+    const cur = store.get(prefix + key);
+    if (opts.onlyIf?.etagMatches && (!cur || cur.etag !== opts.onlyIf.etagMatches)) return null;
+    const o = { v: String(v), etag: `e${++etagN}`, meta: opts.customMetadata ?? {}, uploaded: new Date() };
+    store.set(prefix + key, o);
+    return { key, etag: o.etag };
+  },
+  async list({ prefix: p = '', cursor, limit = 2 } = {}) { // tiny pages to exercise the cursor loop
+    const keys = [...store.keys()].filter((k) => k.startsWith(prefix + p)).sort();
+    const start = cursor ? Number(cursor) : 0;
+    const page = keys.slice(start, start + limit);
+    const more = start + limit < keys.length;
+    return { objects: page.map((k) => ({ key: k.slice(prefix.length), customMetadata: store.get(k).meta, uploaded: store.get(k).uploaded })),
+      truncated: more, cursor: more ? String(start + limit) : undefined };
+  },
+});
+
+// ---------- Cloudflare Access mock ----------
+const TEAM = 'offgridtest.cloudflareaccess.com';
+const AUD = 'aud-tag-123';
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const { privateKey: otherKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+function jwt(claims = {}, { key = privateKey, kid = 'k1', alg = 'RS256' } = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64u({ alg, kid, typ: 'JWT' })}.${b64u({ aud: [AUD], email: 'Owner@Example.com', iss: `https://${TEAM}`, iat: now, nbf: now, exp: now + 3600, type: 'app', ...claims })}`;
+  return `${body}.${createSign('RSA-SHA256').update(body).sign(key).toString('base64url')}`;
+}
+let certFetches = 0;
+
+// ---------- Stripe mock ----------
+const DAY = 86400;
+const now = Math.floor(Date.now() / 1000);
+const pis = [
+  { id: 'pi_today00001', created: now - 60, amount: 999, amount_received: 999, currency: 'usd', status: 'succeeded', livemode: true, metadata: { tier: '1', code: 'PAYD-AAAA-BBBB' } },
+  { id: 'pi_week000001', created: now - 3 * DAY, amount: 2699, amount_received: 2699, currency: 'usd', status: 'succeeded', livemode: true, metadata: { tier: '2', code: 'PAYD-CCCC-DDDD' } },
+  { id: 'pi_month00001', created: now - 20 * DAY, amount: 8999, amount_received: 8999, currency: 'usd', status: 'succeeded', livemode: true, metadata: { tier: '3', code: 'PAYD-EEEE-FFFF' } },
+  { id: 'pi_old0000001', created: now - 100 * DAY, amount: 8999, amount_received: 8999, currency: 'usd', status: 'succeeded', livemode: true, metadata: { tier: '3', code: 'PAYD-GGGG-HHHH' } },
+  { id: 'pi_other', created: now - 100, amount: 500, amount_received: 500, currency: 'usd', status: 'succeeded', livemode: true, metadata: {} },
+];
+const stripeCalls = [];
+globalThis.fetch = async (input, init = {}) => {
+  const u = new URL(typeof input === 'string' ? input : input.url);
+  if (u.host === TEAM && u.pathname === '/cdn-cgi/access/certs') {
+    certFetches++;
+    return Response.json({ keys: [jwk], public_cert: { kid: 'k1', cert: 'x' } });
+  }
+  if (u.host === 'api.stripe.com') {
+    stripeCalls.push(u.pathname + u.search);
+    if (init.headers?.Authorization !== 'Bearer sk_live_secretvalue') return Response.json({ error: { message: 'bad key' } }, { status: 401 });
+    if (u.pathname === '/v1/payment_intents/search') {
+      const q = u.searchParams.get('query');
+      const m = /metadata\['code'\]:'([^']+)'/.exec(q);
+      if (m) return Response.json({ data: pis.filter((p) => p.metadata.code === m[1]), has_more: false });
+      // paginate two per page to exercise next_page
+      const start = Number(u.searchParams.get('page') ?? 0);
+      const data = pis.slice(start, start + 2);
+      const more = start + 2 < pis.length;
+      return Response.json({ data, has_more: more, next_page: more ? String(start + 2) : null });
+    }
+    if (u.pathname.startsWith('/v1/payment_intents/')) {
+      const pi = pis.find((p) => p.id === u.pathname.split('/').pop());
+      return pi ? Response.json(pi) : Response.json({ error: { message: 'No such payment_intent' } }, { status: 404 });
+    }
+    if (u.pathname === '/v1/refunds') return Response.json({ data: [{ id: 're_1', status: 'succeeded', created: now - 2 * DAY, amount: 999, currency: 'usd' }], has_more: false });
+    if (u.pathname === '/v1/disputes') return Response.json({ data: [{ id: 'dp_1', status: 'needs_response' }, { id: 'dp_2', status: 'lost' }], has_more: false });
+  }
+  throw new Error('unexpected fetch ' + u);
+};
+
+const env = {
+  SITE: bucket('site:'), PACKS: bucket('packs:'), PAYMENTS: 'off',
+  PRICE_TIER1: 'price_1', PRICE_TIER2: 'price_2', PRICE_TIER3: 'price_3',
+  STRIPE_SECRET_KEY: 'sk_live_secretvalue', STRIPE_WEBHOOK_SECRET: 'whsec_x', LICENSE_SECRET: 'secret',
+  ACCESS_TEAM: 'offgridtest', ACCESS_AUD: AUD, ADMIN_EMAILS: 'owner@example.com, partner@example.com, ops@example.com,Relief@Example.com',
+};
+// Two published packs, a public page, and a buyer's license.
+store.set('packs:us-md/manifest.json', { v: JSON.stringify({ id: 'us-md', version: '2026-12-01T10:00Z', files: [{ name: 'map.pmtiles', size: 1000 }, { name: 'search.sqlite', size: 900, download: { size: 300 } }] }), etag: 'm1', meta: {} });
+store.set('packs:us-md/map.pmtiles', { v: 'MDTILES', etag: 'm2', meta: {} });
+store.set('packs:us-fl/manifest.json', { v: JSON.stringify({ id: 'us-fl', version: '2026-12-02T01:00Z', files: [{ name: 'map.pmtiles', size: 5000 }] }), etag: 'm3', meta: {} });
+store.set('packs:us-fl/map.pmtiles', { v: 'FLTILES', etag: 'm4', meta: {} });
+store.set('site:index.html', { v: '<h1>home</h1>', etag: 's1', meta: {} });
+await env.SITE.put('.licenses/PAYD-AAAA-BBBB.json', JSON.stringify({ tier: 1, states: ['us-md'], revoked: false })); // old-style record: no metadata
+store.get('site:.licenses/PAYD-AAAA-BBBB.json').meta = {};
+
+const ORIGIN = 'https://offgridsure.com';
+const GOOD = jwt();
+let token = GOOD; // the admin making the calls below (switched per section so the 20 writes/min limit isn't hit)
+function req(path, { method = 'GET', body, token: tk = token, headers = {}, origin = ORIGIN, csrf = true } = {}) {
+  const h = { ...headers };
+  if (tk) h['Cf-Access-Jwt-Assertion'] = tk;
+  if (path.startsWith('/admin/api/') && csrf) {
+    h['X-Admin'] = '1';
+    h['Sec-Fetch-Site'] = 'same-origin';
+    if (method === 'POST') { h.Origin = origin; h['Content-Type'] = 'application/json'; }
+  }
+  return worker.fetch(new Request(ORIGIN + path, { method, headers: h, body: body === undefined ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) }), env);
+}
+const J = async (p) => { const r = await p; let b = null; try { b = await r.json(); } catch {} return [r.status, b, r]; };
+
+// ---------- catalog in sync with the app ----------
+const appIds = [...readFileSync(new URL('../../app/src/pack/config.ts', import.meta.url), 'utf8').matchAll(/entry\('(us-[a-z]{2})'/g)].map((m) => m[1]);
+ok(appIds.length === 51 && JSON.stringify(appIds) === JSON.stringify(Object.keys(STATES)), 'admin STATES matches app CATALOG (51 states)');
+
+// ---------- fail closed ----------
+for (const k of ['ACCESS_AUD', 'ACCESS_TEAM', 'ADMIN_EMAILS']) {
+  const saved = env[k]; env[k] = '';
+  ok((await req('/admin')).status === 404, `no ${k} -> /admin 404`);
+  ok((await req('/admin/api/me')).status === 404, `no ${k} -> api 404`);
+  env[k] = saved;
+}
+env.ACCESS_TEAM = 'evil.example.com';
+ok((await req('/admin')).status === 404, 'ACCESS_TEAM not a cloudflareaccess.com host -> 404');
+env.ACCESS_TEAM = 'offgridtest';
+
+// ---------- Access JWT ----------
+ok((await req('/admin', { token: null })).status === 403, 'no JWT -> 403');
+ok((await req('/admin/api/me', { token: null })).status === 403, 'no JWT on api -> 403');
+ok((await req('/admin', { token: 'garbage' })).status === 403, 'malformed JWT -> 403');
+ok((await req('/admin', { token: jwt({ aud: ['other-aud'] }) })).status === 403, 'wrong aud -> 403');
+ok((await req('/admin', { token: jwt({ exp: Math.floor(Date.now() / 1000) - 120 }) })).status === 403, 'expired -> 403');
+ok((await req('/admin', { token: jwt({ nbf: Math.floor(Date.now() / 1000) + 600 }) })).status === 403, 'not yet valid -> 403');
+ok((await req('/admin', { token: jwt({ email: 'intruder@example.com' }) })).status === 403, 'email not allowed -> 403');
+ok((await req('/admin', { token: jwt({ email: undefined }) })).status === 403, 'service token without email -> 403');
+ok((await req('/admin', { token: jwt({ iss: 'https://other.cloudflareaccess.com' }) })).status === 403, 'wrong issuer -> 403');
+ok((await req('/admin', { token: jwt({}, { key: otherKey }) })).status === 403, 'signed by another key -> 403');
+ok((await req('/admin', { token: jwt({}, { alg: 'HS256' }) })).status === 403, 'alg other than RS256 -> 403');
+ok((await req('/admin', { token: jwt({}, { kid: 'unknown' }) })).status === 403, 'unknown kid -> 403');
+const tampered = GOOD.split('.'); tampered[1] = b64u({ ...JSON.parse(Buffer.from(tampered[1], 'base64url')), email: 'partner@example.com' });
+ok((await req('/admin', { token: tampered.join('.') })).status === 403, 'tampered payload -> 403');
+
+// ---------- pages ----------
+const page = await req('/admin');
+const html = await page.text();
+ok(page.status === 200 && html.includes('<script type="module" src="/admin/admin.js">'), 'good JWT -> admin page');
+ok(/script-src 'self'/.test(page.headers.get('Content-Security-Policy')) && !/unsafe-inline/.test(page.headers.get('Content-Security-Policy')), 'strict CSP');
+ok(page.headers.get('X-Frame-Options') === 'DENY' && /noindex/.test(page.headers.get('X-Robots-Tag')) && page.headers.get('Cache-Control') === 'no-store', 'DENY framing, noindex header, no-store');
+ok(html.includes('name="robots" content="noindex'), 'robots meta noindex');
+ok(!/<script>|style=|\son[a-z]+=/.test(html), 'page has no inline script/style/handlers');
+ok((await req('/admin/')).status === 200 && (await req('/admin/admin.css')).headers.get('Content-Type').startsWith('text/css'), 'css served');
+const js = await req('/admin/admin.js');
+ok(js.headers.get('Content-Type').startsWith('text/javascript') && (await js.text()).includes('X-Admin'), 'js served');
+ok(!readFileSync(new URL('../admin-ui/admin.js', import.meta.url), 'utf8').includes('innerHTML'), 'UI never uses innerHTML');
+ok((await req('/admin/nothing')).status === 404, 'unknown admin path -> 404');
+ok((await req('//admin', { token: null })).status === 403 && (await req('/%61dmin', { token: null })).status === 403, 'look-alike paths still gated');
+ok((await req('/admin.html', { token: null })).status === 403, '/admin.html gated, never a static file');
+ok((await req('/admin', { method: 'POST', body: '{}' })).status === 405, 'POST to page -> 405');
+ok((await worker.fetch(new Request('https://www.offgridsure.com/admin'), env)).status === 301, 'www redirects to apex (Access applies there)');
+ok((await worker.fetch(new Request('http://offgridsure.com/admin', { headers: { 'Cf-Access-Jwt-Assertion': GOOD } }), env)).status === 404, 'plain http -> 404');
+ok((await req('/.admin/config.json', { token: null })).status === 404 && (await req('/.licenses/PAYD-AAAA-BBBB.json', { token: null })).status === 404, 'admin data never served publicly');
+ok((await req('/', { token: null })).status === 200, 'public site unaffected');
+ok(certFetches === 1, 'Access keys fetched once and cached');
+
+// ---------- CSRF / same-origin ----------
+ok((await req('/admin/api/me', { csrf: false })).status === 403, 'missing X-Admin header -> 403');
+ok((await req('/admin/api/me', { csrf: false, headers: { 'X-Admin': '1', 'Sec-Fetch-Site': 'cross-site' } })).status === 403, 'cross-site fetch -> 403');
+ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 3 }, origin: 'https://evil.example' })).status === 403, 'foreign Origin -> 403');
+ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 3 }, csrf: false, headers: { 'X-Admin': '1', Origin: ORIGIN, 'Content-Type': 'text/plain' } })).status === 403, 'non-JSON content type -> 403');
+ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 3 }, csrf: false, headers: { 'X-Admin': '1', 'Content-Type': 'application/json' } })).status === 403, 'POST without Origin -> 403');
+ok((await req('/admin/api/comp', { method: 'POST', body: 'x'.repeat(9000) })).status === 400, 'oversized body -> 400');
+ok((await req('/admin/api/comp', { method: 'POST', body: '[1]' })).status === 400, 'non-object JSON -> 400');
+const [sm, bm, rm] = await J(req('/admin/api/me'));
+ok(sm === 200 && bm.email === 'owner@example.com' && rm.headers.get('Cache-Control') === 'no-store' && /noindex/.test(rm.headers.get('X-Robots-Tag')), 'me -> email, no-store, noindex');
+ok(!rm.headers.get('Access-Control-Allow-Origin'), 'no CORS on admin api');
+
+// ---------- dashboard ----------
+const [sd, d] = await J(req('/admin/api/dashboard?tz=0'));
+ok(sd === 200, 'dashboard ok');
+ok(d.sales.windows.today.count === 1 && d.sales.windows.today.revenue.usd === 999, 'sales today');
+ok(d.sales.windows.d7.count === 2 && d.sales.windows.d30.count === 3 && d.sales.windows.all.count === 4, 'sales 7/30/all');
+ok(d.sales.windows.all.revenue.usd === 999 + 2699 + 8999 * 2 && d.sales.windows.all.byTier[3].count === 2, 'revenue and plan mix');
+ok(d.sales.otherPayments === 1, 'payments without a plan counted apart');
+ok(d.sales.refunds.d30 === 1 && d.sales.disputes.all === 2 && d.sales.disputes.open === 1, 'refunds and disputes');
+ok(d.licenses.total === 1 && d.licenses.active === 1 && d.licenses.byTier[1] === 1, 'license count (record without metadata read)');
+ok(d.setup.stripeMode === 'live' && d.setup.webhookSecret && !JSON.stringify(d).includes('secretvalue'), 'setup checks without secret values');
+ok(stripeCalls.some((c) => c.includes('page=2')), 'Stripe search paginated');
+ok((await req('/admin/api/dashboard?tz=abc')).status === 400, 'bad tz rejected');
+
+// ---------- license lookup + actions ----------
+let [sl, l] = await J(req('/admin/api/license?q=payd-aaaa-bbbb'));
+ok(sl === 200 && l.license.tier === 1 && l.license.states[0].id === 'us-md' && !l.license.revoked, 'lookup by code (case-insensitive)');
+ok(l.payment.id === 'pi_today00001' && l.payment.url === 'https://dashboard.stripe.com/payments/pi_today00001', 'Stripe dashboard link');
+[sl, l] = await J(req('/admin/api/license?q=pi_week000001'));
+ok(sl === 200 && l.code === 'PAYD-CCCC-DDDD' && l.license === null && l.payment.tier === 2, 'lookup by payment id; unclaimed purchase shown');
+ok((await req('/admin/api/license?q=../../x')).status === 400, 'bad lookup input -> 400');
+ok((await req('/admin/api/license?q=ZZZZ-ZZZZ-ZZZZ')).status === 404, 'unknown code -> 404');
+
+const upd = (body) => J(req('/admin/api/license/update', { method: 'POST', body }));
+let [su, u] = await upd({ code: 'PAYD-AAAA-BBBB', revoked: true, reason: 'chargeback' });
+ok(su === 200 && u.license.revoked, 'revoke');
+const lic = (code) => JSON.parse(store.get(`site:.licenses/${code}.json`).v);
+ok(lic('PAYD-AAAA-BBBB').revoked === true && store.get('site:.licenses/PAYD-AAAA-BBBB.json').meta.revoked === '1', 'revoked in R2 (+ metadata)');
+[su, u] = await upd({ code: 'PAYD-AAAA-BBBB', revoked: false });
+ok(su === 200 && !u.license.revoked, 'un-revoke');
+[su, u] = await upd({ code: 'PAYD-AAAA-BBBB', states: ['us-fl'] });
+ok(su === 200 && u.license.states.map((s) => s.id).join() === 'us-fl', 'state swap MD -> FL');
+ok((await upd({ code: 'PAYD-AAAA-BBBB', states: ['us-fl', 'us-tx'] }))[0] === 400, 'too many states for plan -> 400');
+[su, u] = await upd({ code: 'PAYD-AAAA-BBBB', tier: 2, states: ['us-fl', 'us-tx'] });
+ok(su === 200 && u.license.tier === 2 && u.license.states.length === 2, 'upgrade to 5 states + add state');
+ok((await upd({ code: 'PAYD-AAAA-BBBB', states: ['us-xx'] }))[0] === 400, 'unknown state -> 400');
+ok((await upd({ code: 'PAYD-AAAA-BBBB', tier: 7 }))[0] === 400, 'bad tier -> 400');
+ok((await upd({ code: 'PAYD-AAAA-BBBB', revoked: 'yes' }))[0] === 400, 'bad revoked type -> 400');
+ok((await upd({ code: 'NOPE-NOPE-NOPE', revoked: true }))[0] === 400, 'bad code -> 400');
+[su, u] = await upd({ code: 'PAYD-CCCC-DDDD', states: ['us-md'] });
+ok(su === 200 && lic('PAYD-CCCC-DDDD').tier === 2 && lic('PAYD-CCCC-DDDD').states[0] === 'us-md', 'unclaimed paid code: record created from Stripe');
+
+// ---------- comp licenses ----------
+token = jwt({ email: 'ops@example.com' });
+let [sc, c] = await J(req('/admin/api/comp', { method: 'POST', body: { tier: 3, note: 'Press: Local News' } }));
+ok(sc === 200 && c.codes.length === 1 && /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c.codes[0]), 'comp code generated');
+const comp = lic(c.codes[0]);
+ok(comp.tier === 3 && comp.comp === true && comp.revoked === false && comp.states.length === 0 && comp.note === 'Press: Local News', 'comp record in R2');
+ok((await J(req('/admin/api/comp', { method: 'POST', body: { tier: 1, count: 3 } })))[1].codes.length === 3, 'batch of comp codes');
+ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 1, count: 100 } })).status === 400, 'too many comps -> 400');
+ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 1, note: 'x'.repeat(201) } })).status === 400, 'note too long -> 400');
+// The existing restore endpoint accepts comp codes (record loaded from R2 first).
+const restore = await worker.fetch(new Request(ORIGIN + '/api/restore', { method: 'POST', body: JSON.stringify({ code: c.codes[0] }) }), env);
+const tok = (await restore.json()).token;
+ok(restore.status === 200 && JSON.parse(Buffer.from(tok.split('.')[0], 'base64url')).tier === 3, '/api/restore accepts a comp code');
+const [, d2] = await J(req('/admin/api/dashboard?tz=0'));
+ok(d2.licenses.comp === 4 && d2.licenses.recentComps.length === 4 && d2.licenses.total === 6, 'comps counted from listing metadata');
+const [, ls] = await J(req('/admin/api/licenses'));
+ok(ls.comp === 4 && ls.recentComps.some((r) => r.code === c.codes[0] && r.tier === 3), 'licenses endpoint lists recent comps');
+
+// ---------- disaster unlock + payments switch ----------
+token = jwt({ email: 'relief@example.com' }); // allowlist match is case-insensitive
+const pack = (state, token) => worker.fetch(new Request(`${ORIGIN}/packs/${state}/map.pmtiles`, { headers: token ? { Authorization: 'Bearer ' + token } : {} }), env);
+ok((await pack('us-fl')).status === 200, 'payments off (env): free download');
+ok((await req('/admin/api/payments', { method: 'POST', body: { value: 'on' } })).status === 400, 'payments on without confirmation -> 400');
+const savedHook = env.STRIPE_WEBHOOK_SECRET; env.STRIPE_WEBHOOK_SECRET = '';
+const [sn, bn] = await J(req('/admin/api/payments', { method: 'POST', body: { value: 'on', confirm: 'ON' } }));
+ok(sn === 409 && bn.missing.includes('STRIPE_WEBHOOK_SECRET'), 'payments on refused while setup incomplete');
+env.STRIPE_WEBHOOK_SECRET = savedHook;
+let [sp, p] = await J(req('/admin/api/payments', { method: 'POST', body: { value: 'on', confirm: 'ON' } }));
+ok(sp === 200 && p.payments.effective === 'on' && p.payments.override === 'on', 'payments switched on');
+ok(JSON.parse(store.get('site:.admin/config.json').v).payments === 'on', 'payments stored in .admin/config.json');
+ok((await pack('us-fl')).status === 401, 'payments on: license required');
+ok((await pack('us-fl', tok)).status === 200, 'payments on: comp all-states license downloads');
+
+let [sx, x] = await J(req('/admin/api/disaster', { method: 'POST', body: { state: 'us-fl', note: 'Hurricane test' } }));
+ok(sx === 200 && x.unlocks.length === 1 && x.unlocks[0].state === 'us-fl', 'disaster unlock created');
+const until = Date.parse(JSON.parse(store.get('site:.admin/config.json').v).disasterUnlock['us-fl']);
+ok(Math.abs(until - (Date.now() + 30 * 86400000)) < 60000, 'default 30 days');
+ok((await pack('us-fl')).status === 200, 'disaster unlock: download without license');
+ok((await pack('us-md')).status === 401, 'other states still need a license');
+ok((await req('/admin/api/disaster', { method: 'POST', body: { state: 'us-md', days: 0 } })).status === 400, 'bad days -> 400');
+ok((await req('/admin/api/disaster', { method: 'POST', body: { state: 'xx' } })).status === 400, 'bad state -> 400');
+const [, cfg] = await J(req('/admin/api/config'));
+ok(cfg.unlocks.length === 1 && cfg.unlocks[0].note === 'Hurricane test' && cfg.payments.effective === 'on', 'config shows active unlocks');
+[sx, x] = await J(req('/admin/api/disaster', { method: 'POST', body: { state: 'us-fl', end: true } }));
+ok(sx === 200 && x.unlocks.length === 0, 'end unlock now');
+ok((await pack('us-fl')).status === 401, 'ended unlock: license required again');
+[sp, p] = await J(req('/admin/api/payments', { method: 'POST', body: { value: 'off' } }));
+ok(sp === 200 && p.payments.effective === 'off' && (await pack('us-md')).status === 200, 'payments off from admin: free again');
+[sp, p] = await J(req('/admin/api/payments', { method: 'POST', body: { value: 'default' } }));
+ok(sp === 200 && p.payments.override === null && p.payments.effective === 'off', 'payments back to wrangler value');
+
+// ---------- maps catalog ----------
+const [sk, k] = await J(req('/admin/api/catalog'));
+const md = k.states.find((s) => s.id === 'us-md');
+ok(sk === 200 && k.states.length === 51 && md.published && md.version === '2026-12-01T10:00Z' && md.download === 1300 && md.installed === 1900, 'catalog: published state with version and size');
+ok(k.states.filter((s) => !s.published).length === 49, 'catalog: missing states flagged');
+
+// ---------- announcement ----------
+token = GOOD;
+let [sa, a] = await J(req('/admin/api/announcement', { method: 'POST', body: { en: 'New maps for Texas', fr: 'Nouvelles cartes du Texas', level: 'info' } }));
+ok(sa === 200 && a.announcement.en === 'New maps for Texas', 'announcement saved');
+const pub = await worker.fetch(new Request(ORIGIN + '/api/announcement'), env);
+const pubBody = await pub.json();
+ok(pub.status === 200 && pubBody.fr === 'Nouvelles cartes du Texas' && Object.keys(pubBody).sort().join() === 'en,fr,level,updatedAt', 'public /api/announcement');
+ok((await req('/admin/api/announcement', { method: 'POST', body: { en: 'x'.repeat(281) } })).status === 400, 'announcement too long -> 400');
+ok((await req('/admin/api/announcement', { method: 'POST', body: { en: '', fr: '' } })).status === 400, 'empty announcement -> 400');
+[sa, a] = await J(req('/admin/api/announcement', { method: 'POST', body: { clear: true } }));
+ok(sa === 200 && JSON.stringify(await (await worker.fetch(new Request(ORIGIN + '/api/announcement'), env)).json()) === '{}', 'announcement cleared');
+
+// ---------- audit log ----------
+const [sg, g] = await J(req('/admin/api/audit'));
+const actions = g.entries.map((e) => e.action);
+ok(sg === 200 && g.entries[0].action === 'announcement.clear' && g.entries.every((e) => ['owner@example.com', 'ops@example.com', 'relief@example.com'].includes(e.email) && e.t && e.target), 'audit newest first with time/email/target');
+for (const want of ['license.update', 'comp.create', 'disaster.unlock', 'disaster.end', 'payments.set', 'announcement.set', 'announcement.clear']) ok(actions.includes(want), `audited: ${want}`);
+const month = new Date().toISOString().slice(0, 7);
+ok(store.has(`site:.admin/audit/${month}.jsonl`) && store.get(`site:.admin/audit/${month}.jsonl`).v.trim().split('\n').length === g.entries.length, 'audit stored as monthly jsonl');
+ok(g.entries.find((e) => e.action === 'license.update' && e.detail?.reason === 'chargeback'), 'audit keeps the reason');
+
+// ---------- rate limit, errors ----------
+const other = jwt({ email: 'partner@example.com' });
+let codes = [];
+for (let i = 0; i < 21; i++) codes.push((await req('/admin/api/comp', { method: 'POST', body: { tier: 1 }, token: other })).status);
+ok(codes.slice(0, 20).every((s) => s === 200) && codes[20] === 429, 'writes rate limited per admin (20/min)');
+ok((await req('/admin/api/me', { token: other })).status === 200, 'reads still allowed when writes are limited');
+env.STRIPE_SECRET_KEY = 'sk_live_wrong';
+const [se, be] = await J(req('/admin/api/license?q=pi_today00001'));
+ok(se === 500 && be.error === 'server-error' && !JSON.stringify(be).includes('bad key'), 'Stripe errors not echoed');

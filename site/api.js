@@ -10,18 +10,21 @@
  *   POST /api/restore   { code }            -> { token } on a new phone, from the restore code
  *   POST /api/assign    { token, state }    -> { token } picks a state on a 1- or 5-map plan
  *   POST /api/webhook   (Stripe)                         refunds/disputes revoke the license
- *   GET  /packs/<state>/<file>                           map files; license checked when PAYMENTS=on
+ *   GET  /api/announcement                  -> { en, fr, level } owner's banner (or {}), public
+ *   GET  /packs/<state>/<file>                           map files; license checked when payments are on
  *
  * Settings (site/wrangler.jsonc vars): PAYMENTS ("on"/"off"), PRICE_TIER1..3 (Stripe price ids).
+ * The owner's admin (site/admin.js) can override PAYMENTS and add disaster unlocks (free downloads
+ * of a state until a date) and an announcement, all in R2 `.admin/config.json`.
  * Secrets (Cloudflare dashboard, never in code): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, LICENSE_SECRET.
  */
 
 /** Maps per plan; 'all' = every state. Keep in step with app/src/lib/billing.ts. */
-const TIERS = { 1: { name: 'One state', maps: 1 }, 2: { name: '5 states', maps: 5 }, 3: { name: 'All US states', maps: 'all' } };
+export const TIERS = { 1: { name: 'One state', maps: 1 }, 2: { name: '5 states', maps: 5 }, 3: { name: 'All US states', maps: 'all' } };
 const SITE = 'https://offgridsure.com';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
-const CODE_RE = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/;
-const STATE_RE = /^us-[a-z]{2}$/;
+export const CODE_RE = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/;
+export const STATE_RE = /^us-[a-z]{2}$/;
 const SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {
@@ -39,7 +42,7 @@ async function hmacKey(secret) {
   return crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-function newCode() {
+export function newCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
   return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
@@ -66,7 +69,7 @@ async function verify(env, token) {
   }
 }
 
-async function stripe(env, method, path, params) {
+export async function stripe(env, method, path, params) {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method,
     headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -78,11 +81,42 @@ async function stripe(env, method, path, params) {
 }
 
 const recordKey = (code) => `.licenses/${code}.json`;
-async function loadRecord(env, code) {
+export async function loadRecord(env, code) {
   const obj = await env.SITE.get(recordKey(code));
   return obj ? obj.json() : null;
 }
-const saveRecord = (env, code, rec) => env.SITE.put(recordKey(code), JSON.stringify(rec), { httpMetadata: { contentType: 'application/json' } });
+/** The tier/revoked/comp flags are copied into R2 metadata so the admin can count licenses from a listing. */
+export const saveRecord = (env, code, rec) => env.SITE.put(recordKey(code), JSON.stringify(rec), {
+  httpMetadata: { contentType: 'application/json' },
+  customMetadata: { tier: String(rec.tier), revoked: rec.revoked ? '1' : '0', comp: rec.comp ? '1' : '0' },
+});
+
+/** Owner settings written by the admin; cached ~60 s per Worker instance. Never throws. */
+export const CONFIG_KEY = '.admin/config.json';
+const CONFIG_TTL = 60_000;
+let configCache = { at: 0, value: {} };
+export async function loadConfig(env) {
+  if (Date.now() - configCache.at < CONFIG_TTL) return configCache.value;
+  try {
+    const obj = await env.SITE.get(CONFIG_KEY);
+    const value = obj ? await obj.json() : {};
+    configCache = { at: Date.now(), value: value && typeof value === 'object' ? value : {} };
+  } catch {
+    configCache = { at: Date.now() - CONFIG_TTL + 5_000, value: configCache.value }; // keep the last good copy, retry soon
+  }
+  return configCache.value;
+}
+/** Called by the admin after it writes the config, so this instance sees the change at once. */
+export function setConfigCache(value) {
+  configCache = { at: Date.now(), value };
+}
+/** The admin's switch wins over the PAYMENTS var. */
+export const paymentsOn = (env, cfg) => (cfg.payments === 'on' || cfg.payments === 'off' ? cfg.payments : env.PAYMENTS) === 'on';
+/** A declared-disaster state downloads free for everyone until its expiry (SPEC: disasterUnlock). */
+export const disasterUnlocked = (cfg, state) => {
+  const until = Date.parse(cfg.disasterUnlock?.[state] ?? '');
+  return Number.isFinite(until) && until > Date.now();
+};
 
 /** The license for a paid purchase, creating its record on first use. */
 async function issue(env, code, tier) {
@@ -205,7 +239,8 @@ async function packs(env, request, path, security) {
   const m = /^\/packs\/(us-[a-z]{2})\/([a-z0-9][a-z0-9._-]{0,80})$/.exec(path);
   if (!m) return new Response('Not found', { status: 404, headers: security });
   const [, state, file] = m;
-  if (file !== 'manifest.json' && env.PAYMENTS === 'on') {
+  const cfg = await loadConfig(env);
+  if (file !== 'manifest.json' && paymentsOn(env, cfg) && !disasterUnlocked(cfg, state)) {
     const lic = await verify(env, (request.headers.get('Authorization') ?? '').replace(/^Bearer /, ''));
     if (!lic) return fail('license-required', 401);
     const rec = await loadRecord(env, lic.code);
@@ -233,6 +268,13 @@ async function packs(env, request, path, security) {
   return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
 }
 
+/** The owner's banner for the app and site: only the message text, nothing about the visitor. */
+async function announcement(env) {
+  const a = (await loadConfig(env)).announcement;
+  const body = a && (a.en || a.fr) ? { en: a.en ?? '', fr: a.fr ?? '', level: a.level === 'warning' ? 'warning' : 'info', updatedAt: a.updatedAt ?? null } : {};
+  return json(body, 200, { 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' });
+}
+
 /** Handles /api/* and /packs/*; null for anything else. */
 export async function handleApi(request, env, url, security) {
   if (url.pathname.startsWith('/packs/')) {
@@ -240,6 +282,7 @@ export async function handleApi(request, env, url, security) {
     return packs(env, request, url.pathname, security);
   }
   if (!url.pathname.startsWith('/api/')) return null;
+  if (url.pathname === '/api/announcement' && (request.method === 'GET' || request.method === 'HEAD')) return announcement(env);
   if (request.method !== 'POST') return fail('method-not-allowed', 405);
   const ready = env.STRIPE_SECRET_KEY && env.LICENSE_SECRET;
   try {
