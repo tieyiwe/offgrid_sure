@@ -222,3 +222,17 @@ details.sop summary small { display: block; font-weight: 400; color: var(--muted
 .sop-body ol, .sop-body ul { padding-left: 1.2rem; margin: .4rem 0; }
 .sop-body li { margin: .3rem 0; }
 .sop-body h4 { margin: 1rem 0 .3rem; font-size: .86rem; color: var(--text); }
+
+/* live */
+.live h2 { display: flex; align-items: center; gap: .55rem; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 0 rgb(63 212 124 / .6); animation: pulse 2s infinite; }
+.live-dot.off { background: var(--muted); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(63 212 124 / .55); } 70% { box-shadow: 0 0 0 9px rgb(63 212 124 / 0); } 100% { box-shadow: 0 0 0 0 rgb(63 212 124 / 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.live-grid { display: grid; gap: 1.25rem; }
+@media (min-width: 900px) { .live-grid { grid-template-columns: minmax(220px, 1fr) 2fr; } }
+.live-big { font-size: 2.6rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.feed { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; }
+.feed li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .1rem .6rem; padding: .45rem 0; border-bottom: 1px solid var(--border-soft); font-size: .84rem; }
+.feed li .muted { grid-column: 2; font-size: .76rem; }
+.feed .when { color: var(--muted); font-variant-numeric: tabular-nums; }

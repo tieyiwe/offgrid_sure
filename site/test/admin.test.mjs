@@ -86,6 +86,12 @@ globalThis.fetch = async (input, init = {}) => {
     if (init.headers?.Authorization !== 'Bearer cf-token') return new Response('no', { status: 403 });
     const hour = new Date(Date.now() - 3600_000).toISOString().slice(0, 13).replace('T', ' ') + ':00:00';
     const sql = String(init.body);
+    if (sql.includes("INTERVAL '1' MINUTE")) {
+      const m = new Date(Math.floor(Date.now() / 60_000) * 60_000 - 60_000).toISOString().slice(0, 19).replace('T', ' ');
+      return Response.json({ data: [{ m, e: 'page', entry: '1', n: 5 }, { m, e: 'app', entry: '0', n: 2 }, { m, e: 'checkout', entry: '0', n: 1 }] });
+    }
+    if (sql.includes("INTERVAL '5' MINUTE")) return Response.json({ data: [{ c: 'US', r: 'FL', dev: 'phone', n: 4 }, { c: 'CA', r: 'ON', dev: 'desktop', n: 3 }] });
+    if (sql.includes('ORDER BY timestamp') && sql.includes('blob1 AS e')) return Response.json({ data: [{ t: '2026-12-03 10:00:00', e: 'download', d: 'us-md', c: 'US', r: 'MD', dev: 'phone', os: 'iOS' }] });
     if (sql.includes('toStartOfInterval')) return Response.json({ data: [
       { e: 'page', d: '/', plan: '', entry: '1', h: hour, n: 10 }, { e: 'page', d: '/faq', plan: '', entry: '0', h: hour, n: 4 },
       { e: 'app', d: '', plan: '', entry: '1', h: hour, n: 3 }, { e: 'download', d: 'us-md', plan: '2', entry: '0', h: hour, n: 2 },
@@ -351,10 +357,16 @@ ok(us.byPlan['2'] === 2 && us.byPlan.free === 1 && us.states[0].label === 'Maryl
 ok(us.visitsFrom.countries[0].label === 'United States' && us.visitsFrom.usStates[0].label === 'Maryland' && us.visitsFrom.devices.length === 2, 'visits by country, US state, device');
 ok(us.recentDownloads[0].where === 'Maryland, US' && us.recentDownloads[0].plan === '2' && us.recentDownloads[0].t.endsWith('Z'), 'latest downloads with time, plan and place');
 ok(statsQueries.every((q) => q.includes('offgridsure_stats') && !/blob9|ip/i.test(q.replace(/INTERVAL/g, ''))), 'queries only the anonymous dataset');
+const [lvS, lv] = await J(req('/admin_pro/api/live', { token: relief }));
+ok(lvS === 200 && lv.minutes.length === 30 && lv.now.views === 7 && lv.now.visits === 5 && lv.now.actions === 1, 'live: last 5 minutes views, visits, actions');
+ok(lv.places[0].label === 'Florida, US' && lv.places[1].label === 'Canada' && lv.devices.length === 2, 'live: where and which devices right now');
+ok(lv.feed[0].detail === 'Maryland' && lv.feed[0].where === 'Maryland, US' && lv.feed[0].t === '2026-12-03T10:00:00.000Z', 'live: latest activity feed');
 env.CF_ANALYTICS_TOKEN = 'wrong'; statsQueries.length = 0;
 [aStatus, aBody] = await J(req('/admin_pro/api/analytics?days=30&tz=0', { token: relief }));
 ok(aStatus === 200 && aBody.usage.error === 'stats-token-refused', 'refused token reported, page still loads');
+ok((await J(req('/admin_pro/api/live', { token: relief })))[1].error === 'stats-token-refused', 'live: refused token reported');
 delete env.CF_ANALYTICS_TOKEN;
+ok((await J(req('/admin_pro/api/live', { token: relief })))[1].configured === false, 'live: not configured without token');
 
 // ---------- announcement ----------
 token = GOOD;

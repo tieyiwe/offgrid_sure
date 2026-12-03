@@ -604,7 +604,9 @@ async function usageStats(env, days, tz) {
   const add = (m, k, n) => { m[k] = (m[k] ?? 0) + n; };
   for (const r of rows) {
     const n = Number(r.n) || 0;
-    const day = localDay(Date.parse(`${String(r.h).replace(' ', 'T')}Z`));
+    const at = Date.parse(`${String(r.h).replace(' ', 'T')}Z`);
+    if (!Number.isFinite(at)) continue;
+    const day = localDay(at);
     const events = [r.e, ...((r.e === 'page' || r.e === 'app') && r.entry === '1' ? ['visit'] : [])].filter((e) => STAT_EVENTS.includes(e));
     for (const e of events) {
       if (day in index) {
@@ -653,6 +655,63 @@ async function usageStats(env, days, tz) {
   };
   statsCache = { key, at: Date.now(), value };
   return value;
+}
+
+/**
+ * The last 30 minutes, minute by minute: page views and visits, where people are right now
+ * (last 5 minutes) and the latest events. Analytics Engine shows new events within about a minute.
+ */
+async function liveStats(env) {
+  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { configured: false };
+  const T = STATS_DATASET;
+  const [perMinute, where, feed] = await Promise.all([
+    statsQuery(env, `SELECT toStartOfInterval(timestamp, INTERVAL '1' MINUTE) AS m, blob1 AS e, blob8 AS entry, SUM(_sample_interval) AS n FROM ${T}
+      WHERE timestamp > NOW() - INTERVAL '31' MINUTE GROUP BY m, e, entry`),
+    statsQuery(env, `SELECT blob3 AS c, blob4 AS r, blob5 AS dev, SUM(_sample_interval) AS n FROM ${T}
+      WHERE timestamp > NOW() - INTERVAL '5' MINUTE AND blob1 IN ('page', 'app') GROUP BY c, r, dev`),
+    statsQuery(env, `SELECT timestamp AS t, blob1 AS e, blob2 AS d, blob3 AS c, blob4 AS r, blob5 AS dev, blob6 AS os FROM ${T}
+      WHERE timestamp > NOW() - INTERVAL '30' MINUTE ORDER BY timestamp DESC LIMIT 30`),
+  ]);
+  const toMs = (v) => Date.parse(`${String(v).replace(' ', 'T')}Z`);
+  const nowMin = Math.floor(Date.now() / 60_000) * 60_000;
+  const minutes = Array.from({ length: 30 }, (_, i) => new Date(nowMin - (29 - i) * 60_000).toISOString());
+  const index = Object.fromEntries(minutes.map((m, i) => [m, i]));
+  const views = Array(30).fill(0);
+  const visits = Array(30).fill(0);
+  const actions = Array(30).fill(0);
+  for (const r of perMinute) {
+    const ms = toMs(r.m);
+    const i = Number.isFinite(ms) ? index[new Date(ms).toISOString()] : undefined;
+    if (i === undefined) continue;
+    const n = Number(r.n) || 0;
+    if (r.e === 'page' || r.e === 'app') {
+      views[i] += n;
+      if (r.entry === '1') visits[i] += n;
+    } else {
+      actions[i] += n;
+    }
+  }
+  const sum = (a, from) => a.slice(from).reduce((x, y) => x + y, 0);
+  const places = {};
+  const devices = {};
+  for (const r of where) {
+    const n = Number(r.n) || 0;
+    const place = r.c === 'US' && r.r ? `${US_REGIONS[r.r] ?? r.r}, US` : countryName(r.c);
+    places[place] = (places[place] ?? 0) + n;
+    devices[r.dev || 'desktop'] = (devices[r.dev || 'desktop'] ?? 0) + n;
+  }
+  const top = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ key: k, label: k[0].toUpperCase() + k.slice(1), n }));
+  return {
+    configured: true, minutes, views, visits, actions,
+    now: { views: sum(views, 25), visits: sum(visits, 25), actions: sum(actions, 25) },
+    last30: { views: sum(views, 0), visits: sum(visits, 0) },
+    places: top(places), devices: top(devices),
+    feed: feed.filter((r) => Number.isFinite(toMs(r.t))).map((r) => ({
+      t: new Date(toMs(r.t)).toISOString(), event: r.e, detail: r.e === 'download' ? (STATES[r.d] ?? r.d) : r.d,
+      where: r.c === 'US' && r.r ? `${US_REGIONS[r.r] ?? r.r}, US` : countryName(r.c), device: r.dev, os: r.os,
+    })),
+    at: new Date().toISOString(),
+  };
 }
 
 // ---------- support tickets (created by site/support.js) ----------
@@ -790,6 +849,8 @@ async function api(request, env, url, email) {
         ]);
         return json({ usage, sales: sales.error ? sales : { daily: sales.daily, windows: sales.windows, at: sales.at } });
       }
+      case 'live':
+        return json(await liveStats(env).catch((e) => ({ configured: true, error: e.message === 'stats-token-refused' ? e.message : 'stats-unavailable' })));
       case 'tickets':
         return json({ tickets: await listTickets(env), statuses: TICKET_STATUSES, mail: mailReady(env) });
       case 'ticket':

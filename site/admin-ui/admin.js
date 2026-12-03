@@ -195,9 +195,9 @@ function niceScale(v) {
  * Daily bar chart. series: [{ name, values, color }] stacked bottom-up (one series = plain bars).
  * Hovering a day shows every series' value; the hit area is the whole column.
  */
-function barChart(days, series, { format = num, height = 220, label = 'Chart' } = {}) {
+function barChart(days, series, { format = num, height = 220, label = 'Chart', xLabel = shortDay, width } = {}) {
   // Drawn at the real on-screen width, so text stays the same size on a phone and a desktop.
-  const W = Math.max(300, Math.min(1100, main.clientWidth - (window.innerWidth >= 960 ? 40 : 36)));
+  const W = width ?? Math.max(300, Math.min(1100, main.clientWidth - (window.innerWidth >= 960 ? 40 : 36)));
   const H = W < 500 ? Math.round(height * 0.8) : height;
   const L = 44;
   const B = 22;
@@ -236,13 +236,13 @@ function barChart(days, series, { format = num, height = 220, label = 'Chart' } 
       base = top;
     });
     const hit = h('rect', { class: 'hit', x: L + i * step, y: T, width: step, height: H - B - T });
-    hit.addEventListener('pointermove', (e) => showTip(e, shortDay(d), series.length > 1
+    hit.addEventListener('pointermove', (e) => showTip(e, xLabel(d), series.length > 1
       ? [...series.map((s) => [s.name, format(s.values[i])]), ['Total', format(totals[i])]]
       : [[series[0].name, format(series[0].values[i])]]));
     hit.addEventListener('pointerleave', hideTip);
     col.append(hit);
     svg.append(col);
-    if (i % every === 0 || i === days.length - 1) svg.append(h('text', { class: 'axis', x: L + i * step + step / 2, y: H - 5, 'text-anchor': 'middle' }, shortDay(d)));
+    if (i % every === 0 || i === days.length - 1) svg.append(h('text', { class: 'axis', x: L + i * step + step / 2, y: H - 5, 'text-anchor': 'middle' }, xLabel(d)));
   });
   return svg;
 }
@@ -732,7 +732,7 @@ Object.assign(views, {
         body.replaceChildren(h('p', { class: 'muted' }, explain(e)));
       }
     };
-    main.replaceChildren(body);
+    main.replaceChildren(liveCard(), body);
     await load();
   },
 
@@ -770,6 +770,55 @@ Object.assign(views, {
         h('div', { class: 'sop-body' }, steps)))));
   },
 });
+
+// ---------- live: the last 30 minutes, refreshed every minute ----------
+
+let liveTimer;
+const hhmm = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const EVENT_NAMES = { page: 'Viewed', app: 'Opened the app', download: 'Started a map download', checkout: 'Opened checkout', claim: 'Unlocked a purchase', restore: 'Used a restore code', support: 'Sent a support request' };
+
+/** The "Live now" card: fills `card` and refreshes it every 60 s while the Analytics tab is open. */
+function liveCard() {
+  const card = h('div', { class: 'card live' }, h('p', { class: 'muted small' }, 'Loading live activity…'));
+  const load = async () => {
+    if (document.hidden) return; // no polling in a background tab
+    let d;
+    try {
+      d = await api('live');
+    } catch (e) {
+      card.replaceChildren(h('p', { class: 'muted small' }, explain(e)));
+      return;
+    }
+    if (!d.configured || d.error) {
+      card.replaceChildren(h('div', { class: 'card-head' }, h('h2', {}, h('span', { class: 'live-dot off' }), 'Live now')),
+        h('p', { class: 'muted small' }, d.configured ? 'Live counts are unavailable right now.' : 'Connect visitor analytics to see live activity (Playbooks → Turning on visitor analytics).'));
+      return;
+    }
+    card.replaceChildren(
+      h('div', { class: 'card-head' }, h('h2', {}, h('span', { class: 'live-dot' }), 'Live now'), h('span', { class: 'muted small' }, `Updated ${hhmm(d.at)} · refreshes every minute`)),
+      h('div', { class: 'live-grid' },
+        h('div', {},
+          h('div', { class: 'live-big' }, num(d.now.views)),
+          h('div', { class: 'muted small' }, 'pages and app opens in the last 5 minutes'),
+          h('div', { class: 'row small', style: { marginTop: '.5rem' } }, pill(`${num(d.now.visits)} new visits`, 'info'), d.now.actions ? pill(`${num(d.now.actions)} actions`, 'ok') : null),
+          h('h3', {}, 'Where, last 5 minutes'), barList(d.places, { empty: 'Nobody right now.' }),
+          d.devices.length ? [h('h3', {}, 'On'), barList(d.devices)] : null),
+        h('div', {},
+          h('div', { class: 'muted small', style: { marginBottom: '.4rem' } }, `Last 30 minutes · ${num(d.last30.views)} views, ${num(d.last30.visits)} visits`),
+          barChart(d.minutes, [{ name: 'Views', values: d.views, color: 'var(--series-1)' }], { height: 150, label: 'Views per minute, last 30 minutes', xLabel: hhmm, width: window.innerWidth >= 900 ? Math.max(300, Math.round((main.clientWidth - 60) * 0.64)) : undefined }),
+          h('h3', {}, 'Latest activity'),
+          d.feed.length ? h('ul', { class: 'feed' }, d.feed.map((f) => h('li', {},
+            h('span', { class: 'when' }, hhmm(f.t)),
+            h('span', {}, `${EVENT_NAMES[f.event] ?? f.event}${f.event === 'page' || f.event === 'download' ? ` ${f.detail}` : ''}`),
+            h('span', { class: 'muted' }, `${f.where} · ${f.device}`))))
+            : h('p', { class: 'muted small' }, 'No activity in the last 30 minutes.'))),
+      h('p', { class: 'muted small' }, 'Counts what reaches the server: website pages, the app opened online, downloads, checkouts. People using the installed app offline are not seen (by design). New activity shows within about a minute.'));
+  };
+  load();
+  clearInterval(liveTimer);
+  liveTimer = setInterval(load, 60_000);
+  return card;
+}
 
 function renderAnalytics(el, a, days) {
   const out = [];
@@ -1029,6 +1078,7 @@ async function show(tab) {
   $('#page-title').textContent = TITLES[tab] ?? '';
   document.title = `${TITLES[tab] ?? 'Admin'} · OffgridSure Admin`;
   $('#page-actions').replaceChildren();
+  clearInterval(liveTimer);
   window.scrollTo(0, 0);
   main.replaceChildren(h('p', { class: 'muted' }, 'Loading…'));
   try {
