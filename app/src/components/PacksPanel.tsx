@@ -19,6 +19,7 @@ import { PlanSummary } from './PlansScreen';
 import { PanelHeader } from './PanelHeader';
 import { InstallAppCard } from './InstallAppCard';
 import { UpdateBars } from './UpdateBars';
+import { SupportEntry, SupportLink } from './SupportScreen';
 
 /** Available states not installed yet: size shown before downloading, one download at a time. */
 function AddStates() {
@@ -102,6 +103,7 @@ function AddStates() {
       ))}
       {available.length === 0 && <p className="text-[13px] text-text-muted">{t('packs.allInstalled')}</p>}
       {error && <p role="alert" className="text-[13px] text-danger-soft-text">{error}</p>}
+      {error && <SupportLink issue="download" />}
       {COMING_SOON.length > 0 && (
         <details className="rounded-card border border-border bg-surface p-[14px]">
           <summary className="cursor-pointer text-[13px] font-semibold text-text-2">{t('install.comingSoon', { count: COMING_SOON.length })}</summary>
@@ -219,6 +221,7 @@ export function PacksPanel() {
         </div>
       </div>
       <InstallAppCard />
+      <SupportEntry />
       <section className="flex flex-col gap-2 rounded-card border border-border bg-surface p-[14px]" aria-label={t('about.title')}>
         <h3 className="label-caps">{t('about.title')}</h3>
         <p className="text-[13px] text-text-2">{t('about.disclaimer')}</p>

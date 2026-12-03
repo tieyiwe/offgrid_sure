@@ -55,6 +55,9 @@ const [s3, b3] = await j(await call('/api/assign', { token: tok, state: 'us-md' 
 ok(s3 === 200 && JSON.parse(Buffer.from(b3.token.split('.')[0], 'base64url')).states.includes('us-md'), 'assign MD');
 const r = await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token, Range: 'bytes=8-' }, 'GET');
 ok(r.status === 206 && (await r.text()) === 'TILES' && r.headers.get('Content-Range') === 'bytes 8-12/13', 'ranged download with license');
+const logged = () => JSON.parse(store.get('site:.licenses/' + JSON.parse(Buffer.from(b3.token.split('.')[0], 'base64url')).code + '.json')).downloads ?? [];
+ok(logged().length === 0, 'resumed download (Range mid-file) not logged');
+ok((await call('/packs/us-md/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token }, 'GET')).status === 200 && logged().length === 1 && logged()[0].state === 'us-md' && logged()[0].t, 'download start logged on the license (time, state, phone)');
 ok((await call('/api/assign', { token: b3.token, state: 'us-tx' })).status === 409, '1-map plan full');
 ok((await call('/packs/us-tx/map.pmtiles', null, { Authorization: 'Bearer ' + b3.token }, 'GET')).status === 403, 'other state blocked');
 const forged = b3.token.split('.')[0].slice(0, -2) + 'xx.' + b3.token.split('.')[1];

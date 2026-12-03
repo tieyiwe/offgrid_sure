@@ -6,7 +6,7 @@ Key facts:
 
 - Web app (installable PWA) at https://offgridsure.com/app/ for iPhone, iPad and Android; iPhone and Android store apps are coming.
 - Map data comes only from OpenStreetMap (© OpenStreetMap contributors). OffgridSure does not use Google Maps.
-- Privacy: no account, no tracking, no ads, no analytics. Location, searches, routes, trail, emergency card and contacts stay on the device.
+- Privacy: no account, no tracking, no ads, no personal analytics. Location, searches, routes, trail, emergency card and contacts stay on the device.
 - Coverage: United States. All 48 contiguous states and Washington, D.C. are rolling out; Alaska and Hawaii are coming. The app shows which states can be downloaded today.
 - State map sizes vary, roughly from tens of megabytes to a few hundred megabytes; the app shows the size before downloading.
 - Languages: English and French.

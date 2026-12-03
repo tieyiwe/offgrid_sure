@@ -96,6 +96,23 @@ export async function buildNews(env, to, subject, body, kind = 'news') {
   return `${headers.join('\r\n')}\r\n\r\n${wrap76(b64)}`;
 }
 
+/** A plain one-to-one email (support replies, owner notices): no list headers, no marketing footer. */
+export function buildPlain(env, { to, subject, text, replyTo }) {
+  const headers = [
+    `From: OffgridSure <${env.SMTP_USER}>`,
+    `To: <${to}>`,
+    ...(replyTo ? [`Reply-To: <${replyTo}>`] : []),
+    `Subject: ${encodeWord(subject)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomUUID()}@offgridsure.com>`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+  ];
+  const b64 = btoa(String.fromCharCode(...enc.encode(text.replace(/\r?\n/g, '\r\n'))));
+  return `${headers.join('\r\n')}\r\n\r\n${wrap76(b64)}`;
+}
+
 // ---------- SMTP ----------
 
 /**

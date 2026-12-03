@@ -12,6 +12,7 @@ import { CARD_FIELDS, type CardField, type Profile, publicCardLines, resetLocked
 import { useApp } from '../store/appStore';
 import { EmergencyQr } from './EmergencyQr';
 import { PanelHeader } from './PanelHeader';
+import { SupportEntry } from './SupportScreen';
 
 function update(patch: Partial<Profile>): void {
   const next = { ...useApp.getState().profile, ...patch };
@@ -182,6 +183,7 @@ export function MePanel() {
 
       <EmergencyQr />
       <LockSettings />
+      <SupportEntry />
       <p className="text-[12px] text-text-muted">{t('me.privacy')}</p>
     </section>
   );

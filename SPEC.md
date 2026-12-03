@@ -19,6 +19,7 @@ Rules:
 - Never use Google Maps data or APIs. Map data comes only from OpenStreetMap (OSM), and the app must show "© OpenStreetMap contributors" attribution.
 - Never collect user data. No analytics that send personal or location data. Everything personal stays on the device.
   - Owner-approved exception (2026-12): the email a buyer enters at Stripe checkout is used for the receipt, restoring the purchase and purchase-related messages; news emails only to buyers who tick the unticked opt-in box, each with one-tap unsubscribe. The email stays in Stripe (no copy kept by us); unsubscribes are stored as a keyed hash.
+  - Owner-approved exception (2026-12): anonymous server-side counts for the admin (site/stats.js): visits, page views, app loads, map downloads (state + plan), checkouts, restores, support requests, each with country + state/province, device type and OS family. No IP, cookie, device id, city or coordinates; the app sends nothing. Paid licenses keep their last 50 downloads (time, state, phone id). Support requests (email, issue, message, app version, installed maps, restore code) are kept until closed, deleted within 12 months.
 
 ---
 

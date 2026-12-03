@@ -19,10 +19,12 @@
 import {
   CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadRecord, newCode, paymentsOn, saveRecord, setConfigCache, stripe,
 } from './api.js';
-import { buildNews, mailReady, normEmail, sendMail, unsubKey } from './mail.js';
+import { buildNews, buildPlain, mailReady, normEmail, sendMail, unsubKey } from './mail.js';
+import { DATASET as STATS_DATASET } from './stats.js';
 import INDEX_HTML from './admin-ui/index.html';
 import ADMIN_JS from './admin-ui/admin.js';
 import ADMIN_CSS from './admin-ui/admin.css';
+import ADMIN_ICON from './admin-ui/icon.svg';
 
 /** Keep in step with app/src/pack/config.ts CATALOG (checked by site/test/admin.test.mjs). */
 export const STATES = {
@@ -77,6 +79,7 @@ const PAGES = {
   [ADMIN_BASE]: [INDEX_HTML, 'text/html; charset=utf-8'],
   [`${ADMIN_BASE}/`]: [INDEX_HTML, 'text/html; charset=utf-8'],
   [`${ADMIN_BASE}/admin.js`]: [ADMIN_JS, 'text/javascript; charset=utf-8'],
+  [`${ADMIN_BASE}/icon.svg`]: [ADMIN_ICON, 'image/svg+xml'],
   [`${ADMIN_BASE}/admin.css`]: [ADMIN_CSS, 'text/css; charset=utf-8'],
 };
 
@@ -327,6 +330,7 @@ async function salesSummary(env, tzOffset) {
   let other = 0;
   let truncated = false;
   let page;
+  const daily = {};
   for (let i = 0; ; i++) {
     if (i >= MAX_SEARCH_PAGES) {
       truncated = true;
@@ -343,6 +347,13 @@ async function salesSummary(env, tzOffset) {
       }
       const t = pi.created * 1000;
       const amt = pi.amount_received || pi.amount || 0;
+      if (t >= now - 90 * DAY) {
+        // Per-day series for the charts, in the owner's time zone.
+        const day = new Date(t - tzOffset * 60_000).toISOString().slice(0, 10);
+        const d = (daily[day] ??= { count: 0, revenue: {} });
+        d.count += 1;
+        addMoney(d.revenue, pi.currency, amt);
+      }
       for (const [w, start] of Object.entries(windows)) {
         if (t < start) continue;
         const b = out[w];
@@ -391,7 +402,7 @@ async function salesSummary(env, tzOffset) {
     if (!res.has_more || !res.data?.length) break;
     after = res.data[res.data.length - 1].id;
   }
-  const value = { windows: out, otherPayments: other, truncated, refunds, disputes, at: new Date().toISOString() };
+  const value = { windows: out, daily, otherPayments: other, truncated, refunds, disputes, at: new Date().toISOString() };
   salesCache = { key: cacheKey, at: Date.now(), value };
   return value;
 }
@@ -453,6 +464,11 @@ function licenseView(code, rec) {
     devices: (rec.devices ?? []).map((d) => ({ id: String(d.id).slice(0, 8), label: d.label ?? '', added: d.added ?? null, seen: d.seen ?? null })),
     deviceLimit: deviceLimit(rec), extraDevices: rec.extraDevices ?? 0,
     swaps30: (rec.swaps ?? []).filter((t) => Date.now() - t < 30 * 86_400_000).length, swapLimit: SWAPS_PER_30_DAYS,
+    // Map downloads on this license, newest first (time, state, which phone).
+    downloads: (rec.downloads ?? []).slice().reverse().map((d) => {
+      const phone = (rec.devices ?? []).find((x) => x.id === d.device);
+      return { t: d.t, state: d.state, stateName: STATES[d.state] ?? d.state, device: String(d.device ?? '').slice(0, 8), label: phone?.label ?? '' };
+    }),
   };
 }
 
@@ -527,6 +543,179 @@ async function catalogStatus(env) {
   }));
 }
 
+// ---------- anonymous usage counts (site/stats.js) ----------
+
+const STAT_EVENTS = ['visit', 'page', 'app', 'download', 'checkout', 'claim', 'restore', 'support'];
+const PLAN_KEYS = ['1', '2', '3', 'free', 'unlock'];
+let statsCache = { key: '', at: 0, value: null };
+
+/** Runs one Analytics Engine SQL query (needs the Secret CF_ANALYTICS_TOKEN, Account Analytics: Read). */
+async function statsQuery(env, sql) {
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`, {
+    method: 'POST', headers: { Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}` }, body: `${sql} FORMAT JSON`,
+  });
+  if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'stats-token-refused' : 'stats-unavailable');
+  return (await res.json()).data ?? [];
+}
+
+const COUNTRY_NAMES = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null;
+const countryName = (c) => {
+  try {
+    return (c && COUNTRY_NAMES?.of(c)) || c || 'Unknown';
+  } catch {
+    return c || 'Unknown';
+  }
+};
+const US_REGIONS = Object.fromEntries(Object.entries(STATES).map(([id, name]) => [id.slice(3).toUpperCase(), name]));
+
+/**
+ * Anonymous counts for the last `days` days (per day in the owner's time zone), the same span
+ * before it ("vs previous period"; Analytics Engine keeps 90 days), where visits come from
+ * (country, US state), device types, map downloads per plan and state, and the latest downloads.
+ */
+async function usageStats(env, days, tz) {
+  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { configured: false };
+  const key = `${days}:${tz}`;
+  if (statsCache.key === key && Date.now() - statsCache.at < 60_000) return statsCache.value;
+  const span = Math.min(days * 2 + 1, 92);
+  const T = STATS_DATASET;
+  const [rows, mix, recent] = await Promise.all([
+    statsQuery(env, `SELECT blob1 AS e, blob2 AS d, blob7 AS plan, blob8 AS entry, toStartOfInterval(timestamp, INTERVAL '1' HOUR) AS h,
+      SUM(_sample_interval) AS n FROM ${T} WHERE timestamp > NOW() - INTERVAL '${span}' DAY GROUP BY e, d, plan, entry, h`),
+    statsQuery(env, `SELECT blob1 AS e, blob3 AS c, blob4 AS r, blob5 AS dev, blob6 AS os, SUM(_sample_interval) AS n FROM ${T}
+      WHERE timestamp > NOW() - INTERVAL '${days}' DAY AND (blob8 = '1' OR blob1 = 'download') GROUP BY e, c, r, dev, os`),
+    statsQuery(env, `SELECT timestamp AS t, blob2 AS s, blob3 AS c, blob4 AS r, blob5 AS dev, blob6 AS os, blob7 AS plan FROM ${T}
+      WHERE blob1 = 'download' ORDER BY timestamp DESC LIMIT 100`),
+  ]);
+  const now = Date.now();
+  const localDay = (ms) => new Date(ms - tz * 60_000).toISOString().slice(0, 10);
+  const dayList = Array.from({ length: days }, (_, i) => localDay(now - (days - 1 - i) * DAY));
+  const first = dayList[0];
+  const prevFirst = localDay(now - (2 * days - 1) * DAY);
+  const index = Object.fromEntries(dayList.map((d, i) => [d, i]));
+  const zero = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
+  const series = Object.fromEntries(STAT_EVENTS.map((e) => [e, Array(days).fill(0)]));
+  const totals = zero(STAT_EVENTS);
+  const previous = zero(STAT_EVENTS);
+  const byPlan = zero(PLAN_KEYS);
+  const planSeries = Object.fromEntries(PLAN_KEYS.map((k) => [k, Array(days).fill(0)]));
+  const pages = {};
+  const states = {};
+  const add = (m, k, n) => { m[k] = (m[k] ?? 0) + n; };
+  for (const r of rows) {
+    const n = Number(r.n) || 0;
+    const day = localDay(Date.parse(`${String(r.h).replace(' ', 'T')}Z`));
+    const events = [r.e, ...((r.e === 'page' || r.e === 'app') && r.entry === '1' ? ['visit'] : [])].filter((e) => STAT_EVENTS.includes(e));
+    for (const e of events) {
+      if (day in index) {
+        series[e][index[day]] += n;
+        totals[e] += n;
+      } else if (day >= prevFirst && day < first) {
+        previous[e] += n;
+      }
+    }
+    if (!(day in index)) continue;
+    if (r.e === 'page') add(pages, r.d, n);
+    if (r.e === 'download') {
+      add(states, r.d, n);
+      if (PLAN_KEYS.includes(r.plan)) {
+        byPlan[r.plan] += n;
+        planSeries[r.plan][index[day]] += n;
+      }
+    }
+  }
+  const visitsFrom = { countries: {}, usStates: {}, devices: {}, os: {} };
+  const downloadsFrom = { countries: {}, usStates: {}, devices: {} };
+  for (const r of mix) {
+    const n = Number(r.n) || 0;
+    const target = r.e === 'download' ? downloadsFrom : visitsFrom;
+    add(target.countries, r.c || '', n);
+    if (r.c === 'US' && r.r) add(target.usStates, r.r, n);
+    add(target.devices, r.dev || 'desktop', n);
+    if (target.os) add(target.os, r.os || 'Other', n);
+  }
+  const top = (m, label, limit = 12) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, n]) => ({ key: k, label: label(k), n }));
+  const asList = (g) => ({
+    countries: top(g.countries, countryName),
+    usStates: top(g.usStates, (k) => US_REGIONS[k] ?? k),
+    devices: top(g.devices, (k) => k[0].toUpperCase() + k.slice(1)),
+    ...(g.os ? { os: top(g.os, (k) => k) } : {}),
+  });
+  const value = {
+    configured: true, days: dayList, series, totals, previous, previousComplete: 2 * days <= 90,
+    pages: top(pages, (k) => k), states: top(states, (k) => STATES[k] ?? k),
+    byPlan, planSeries, visitsFrom: asList(visitsFrom), downloadsFrom: asList(downloadsFrom),
+    recentDownloads: recent.map((r) => ({
+      t: `${String(r.t).replace(' ', 'T')}Z`, state: r.s, stateName: STATES[r.s] ?? r.s, plan: r.plan || '',
+      where: r.c === 'US' && r.r ? `${US_REGIONS[r.r] ?? r.r}, US` : countryName(r.c), device: r.dev, os: r.os,
+    })),
+    at: new Date().toISOString(),
+  };
+  statsCache = { key, at: Date.now(), value };
+  return value;
+}
+
+// ---------- support tickets (created by site/support.js) ----------
+
+const TICKET_PREFIX = '.support/tickets/';
+const TICKET_RE = /^T-\d{8}-[A-HJKMNP-Z2-9]{4}$/;
+export const TICKET_STATUSES = ['new', 'open', 'waiting', 'resolved', 'closed'];
+const ISSUES = {
+  download: ['Map won’t download', 'La carte ne se télécharge pas'],
+  restore: ['Restore code doesn’t work', 'Le code de restauration ne fonctionne pas'],
+  payment: ['Paid but no maps / payment problem', 'Paiement sans cartes / problème de paiement'],
+  phones: ['Moving to a new phone / too many phones', 'Nouveau téléphone / trop de téléphones'],
+  search: ['Can’t find an address', 'Adresse introuvable'],
+  gps: ['My location is wrong', 'Ma position est fausse'],
+  route: ['Directions problem', 'Problème d’itinéraire'],
+  offline: ['App doesn’t work offline', 'L’app ne fonctionne pas hors ligne'],
+  other: ['Other', 'Autre'],
+};
+const issueLabel = (t, lang = 'en') => (t.issue === 'other' && t.issueOther ? t.issueOther : (ISSUES[t.issue] ?? ISSUES.other)[lang === 'fr' ? 1 : 0]);
+
+async function listTickets(env) {
+  const out = [];
+  let cursor;
+  for (let i = 0; i < 10; i++) {
+    const res = await env.SITE.list({ prefix: TICKET_PREFIX, cursor, include: ['customMetadata'] });
+    for (const o of res.objects ?? []) {
+      const id = o.key.slice(TICKET_PREFIX.length).replace(/\.json$/, '');
+      const m = o.customMetadata ?? {};
+      out.push({ id, status: m.status ?? 'new', created: m.created ?? o.uploaded?.toISOString?.() ?? null, issue: m.issue ?? 'other', email: m.email ?? '' });
+    }
+    if (!res.truncated) break;
+    cursor = res.cursor;
+  }
+  out.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  return out;
+}
+
+async function loadTicket(env, id) {
+  need(TICKET_RE.test(String(id ?? '')), 'bad-id');
+  const t = await (await env.SITE.get(`${TICKET_PREFIX}${id}.json`))?.json();
+  need(t, 'unknown-ticket');
+  return t;
+}
+
+const saveTicket = (env, t) => env.SITE.put(`${TICKET_PREFIX}${t.id}.json`, JSON.stringify(t), {
+  httpMetadata: { contentType: 'application/json' },
+  customMetadata: { status: t.status, created: t.created, issue: t.issue, email: t.email },
+});
+
+/** The "your issue is solved" email, in the language the customer wrote in. */
+export function resolvedEmail(t) {
+  const fr = t.lang === 'fr';
+  const subject = fr ? `Votre demande OffgridSure ${t.id} est résolue` : `Your OffgridSure request ${t.id} is resolved`;
+  const text = fr
+    ? `Bonjour,\n\nBonne nouvelle : le problème que vous avez signalé au support OffgridSure (« ${issueLabel(t, 'fr')} », demande ${t.id}) est résolu.\n\n`
+      + 'Ouvrez l’app et réessayez. Si le problème persiste ou si autre chose ne va pas, n’hésitez pas à nous contacter : répondez simplement à cet e-mail ou utilisez « Contacter le support » dans l’app.\n\n'
+      + 'Merci d’utiliser OffgridSure.\nL’équipe OffgridSure\n\n--\nOffgridSure, Tiblogics, une division de Tilo Group LLC.\n'
+    : `Hello,\n\nGood news: the issue you reported to OffgridSure support ("${issueLabel(t, 'en')}", request ${t.id}) has been solved.\n\n`
+      + 'Please open the app and try again. If the problem persists or anything else comes up, don’t hesitate to contact us: just reply to this email or use Contact support in the app.\n\n'
+      + 'Thank you for using OffgridSure.\nThe OffgridSure team\n\n--\nOffgridSure, Tiblogics, a division of Tilo Group LLC.\n';
+  return { subject, text };
+}
+
 // ---------- API ----------
 
 async function api(request, env, url, email) {
@@ -590,6 +779,21 @@ async function api(request, env, url, email) {
       }
       case 'audit':
         return json({ entries: await readAudit(env) });
+      case 'analytics': {
+        const days = Number(url.searchParams.get('days') ?? 30);
+        const tz = Number(url.searchParams.get('tz') ?? 0);
+        need([7, 30, 90].includes(days), 'bad-days');
+        need(Number.isInteger(tz) && Math.abs(tz) <= 14 * 60, 'bad-tz');
+        const [usage, sales] = await Promise.all([
+          usageStats(env, days, tz).catch((e) => ({ configured: true, error: e.message === 'stats-token-refused' ? e.message : 'stats-unavailable' })),
+          env.STRIPE_SECRET_KEY ? salesSummary(env, tz).catch(() => ({ error: 'stripe-unavailable' })) : { error: 'stripe-not-configured' },
+        ]);
+        return json({ usage, sales: sales.error ? sales : { daily: sales.daily, windows: sales.windows, at: sales.at } });
+      }
+      case 'tickets':
+        return json({ tickets: await listTickets(env), statuses: TICKET_STATUSES, mail: mailReady(env) });
+      case 'ticket':
+        return json({ ticket: await loadTicket(env, url.searchParams.get('id')), mail: mailReady(env) });
       case 'news': {
         const checks = mailChecks(env);
         const count = (kind) => (env.STRIPE_SECRET_KEY ? newsAudience(env, kind).then((a) => a.length, () => null) : null);
@@ -646,6 +850,48 @@ async function api(request, env, url, email) {
       await saveRecord(env, code, next);
       await audit(env, email, 'license.update', code, { ...changes, ...(reason ? { reason } : {}) });
       return json({ license: licenseView(code, next) });
+    }
+    case 'ticket/update': {
+      const t = await loadTicket(env, body.id);
+      const to = body.status === undefined ? t.status : String(body.status);
+      need(TICKET_STATUSES.includes(to), 'bad-status');
+      const note = typeof body.note === 'string' && body.note.trim() ? cleanBody(body.note, 2000) : '';
+      if (to === t.status && !note) return json({ ticket: t, unchanged: true });
+      const now = new Date().toISOString();
+      const from = t.status;
+      t.history = Array.isArray(t.history) ? t.history : [];
+      if (to !== from) t.history.push({ t: now, by: email, action: 'status', from, to });
+      if (note) t.history.push({ t: now, by: email, action: 'note', note });
+      t.status = to;
+      t.updated = now;
+      // Resolved: tell the customer (once per resolve), in their language, unless the owner unticked it.
+      let mailed = null;
+      if (to === 'resolved' && from !== 'resolved' && body.notify !== false) {
+        if (!mailReady(env)) {
+          mailed = 'mail-not-configured';
+        } else {
+          const m = resolvedEmail(t);
+          try {
+            const [r] = await sendMail(env, [{ to: t.email, data: buildPlain(env, { to: t.email, subject: m.subject, text: m.text }) }]);
+            mailed = r?.ok ? 'sent' : 'send-failed';
+          } catch {
+            mailed = 'send-failed';
+          }
+          if (mailed === 'sent') {
+            t.resolvedEmailSent = now;
+            t.history.push({ t: now, by: email, action: 'emailed', note: 'Resolved email sent to the customer' });
+          }
+        }
+      }
+      await saveTicket(env, t);
+      await audit(env, email, 'ticket.update', t.id, { ...(to !== from ? { status: [from, to] } : {}), ...(note ? { note: true } : {}), ...(mailed ? { mailed } : {}) });
+      return json({ ticket: t, mailed });
+    }
+    case 'ticket/delete': {
+      const t = await loadTicket(env, body.id);
+      await env.SITE.delete(`${TICKET_PREFIX}${t.id}.json`);
+      await audit(env, email, 'ticket.delete', t.id, {});
+      return json({ deleted: t.id });
     }
     case 'news/test': {
       need(mailReady(env), 'mail-not-configured');

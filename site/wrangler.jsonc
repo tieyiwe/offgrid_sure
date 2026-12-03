@@ -8,7 +8,12 @@
   // The owner admin's page files (site/admin-ui/) are bundled into the Worker as text and only
   // served after the Cloudflare Access check (site/admin.js), never from the public R2 bucket.
   "rules": [
-    { "type": "Text", "globs": ["**/admin-ui/*.html", "**/admin-ui/*.css", "**/admin-ui/*.js"], "fallthrough": true }
+    { "type": "Text", "globs": ["**/admin-ui/*.html", "**/admin-ui/*.css", "**/admin-ui/*.js", "**/admin-ui/*.svg"], "fallthrough": true }
+  ],
+  // Anonymous counts (site/stats.js): page views, app loads, map downloads per state. Nothing
+  // about the visitor. The admin reads them with the Secret CF_ANALYTICS_TOKEN (Account Analytics: Read).
+  "analytics_engine_datasets": [
+    { "binding": "STATS", "dataset": "offgridsure_stats" }
   ],
   "r2_buckets": [
     { "binding": "SITE", "bucket_name": "offgridsure-site" },
@@ -24,6 +29,8 @@
     // Business postal address printed in every news email (US CAN-SPAM). Sending news is blocked while empty.
     "MAIL_POSTAL_ADDRESS": "",
     "PAYMENTS": "off",
+    // For reading the anonymous counts in the admin (not a secret).
+    "CF_ACCOUNT_ID": "37083c10541c446b92925cca8d33dce5",
     "PRICE_TIER1": "price_1UiN6eDT5fJ8jWMUvd644jS7",
     "PRICE_TIER2": "price_1UiN8kDT5fJ8jWMUb6KgW4Gw",
     "PRICE_TIER3": "price_1UiN9mDT5fJ8jWMUQbm5Ou8d",

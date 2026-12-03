@@ -12,6 +12,7 @@ import {
 } from '../lib/billing';
 import { CATALOG } from '../pack/config';
 import { useApp } from '../store/appStore';
+import { SupportLink } from './SupportScreen';
 
 const close = () => useApp.getState().set({ plansOpen: false, plansThanks: false, plansFor: null, plansTier: null });
 
@@ -138,6 +139,7 @@ function RestoreForm() {
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-[13px] text-danger-soft-text">{error}</p>}
+      {error && <SupportLink issue="restore" />}
       <LostCode />
     </details>
   );

@@ -4,16 +4,22 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
 import { packServer } from './packServer.ts';
 
 /** Where the app is served from: '/' in dev, '/app/' behind the landing page (APP_BASE=/app/). */
 const base = process.env.APP_BASE ?? '/';
+
+/** App version shown to support ("0.1.0 · 2026-12-03"): package version plus build day. */
+const pkgVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
+const appVersion = `${pkgVersion} · ${new Date().toISOString().slice(0, 10)}`;
 
 // The service worker precaches the whole app shell (JS, CSS, fonts, glyphs, wasm) so the app
 // boots with zero network. Region packs are NOT precached: they are installed into OPFS by
 // src/pack/packStore.ts and read from there.
 export default defineConfig({
   base,
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion) },
   plugins: [
     react(),
     packServer(),

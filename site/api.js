@@ -18,7 +18,9 @@
  * of a state until a date) and an announcement, all in R2 `.admin/config.json`.
  * Secrets (Cloudflare dashboard, never in code): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, LICENSE_SECRET.
  */
+import { markPlan } from './stats.js';
 import { checkUnsubscribe, unsubKey } from './mail.js';
+import { handleSupport } from './support.js';
 
 /** Maps per plan; 'all' = every state. Keep in step with app/src/lib/billing.ts. */
 export const TIERS = { 1: { name: 'One state', maps: 1 }, 2: { name: '5 states', maps: 5 }, 3: { name: 'All US states', maps: 'all' } };
@@ -123,6 +125,8 @@ export const disasterUnlocked = (cfg, state) => {
 /** Phones one purchase can use at the same time, by plan; self-service swaps allowed per 30 days. */
 export const DEVICES = { 1: 1, 2: 5, 3: 10 };
 export const SWAPS_PER_30_DAYS = 3;
+/** Map downloads remembered per license (admin support view). */
+const DOWNLOAD_LOG = 50;
 const DAY = 86_400_000;
 const DEVICE_RE = /^[a-f0-9]{32}$/;
 /** "iPhone · Safari": a coarse label so the buyer can tell their phones apart; nothing identifying. */
@@ -170,7 +174,7 @@ const deviceOf = (body) => ({ id: String(body.device ?? ''), label: body.label, 
 
 /** Best-effort per-IP limiter (memory only, never stored or logged). */
 const hits = new Map();
-function limited(request, kind, max) {
+export function limited(request, kind, max) {
   const ip = request.headers.get('CF-Connecting-IP') ?? '?';
   const hour = Math.floor(Date.now() / 3_600_000);
   const k = `${kind}|${ip}`;
@@ -204,7 +208,7 @@ async function findCode(env, body) {
   return json({ ok: true });
 }
 
-async function readJson(request, max = 4096) {
+export async function readJson(request, max = 4096) {
   const text = await request.text();
   if (text.length > max) throw new Error('bad-request');
   let body;
@@ -335,6 +339,9 @@ async function packs(env, request, path, security) {
   if (!m) return new Response('Not found', { status: 404, headers: security });
   const [, state, file] = m;
   const cfg = await loadConfig(env);
+  // The start of a map download (not a resume): counted per plan, and logged on the license.
+  const range = request.headers.get('Range');
+  const starting = file === 'map.pmtiles' && request.method === 'GET' && (!range || /^bytes=0-/.test(range));
   if (file !== 'manifest.json' && paymentsOn(env, cfg) && !disasterUnlocked(cfg, state)) {
     const lic = await verify(env, (request.headers.get('Authorization') ?? '').replace(/^Bearer /, ''));
     if (!lic) return fail('license-required', 401);
@@ -342,6 +349,14 @@ async function packs(env, request, path, security) {
     if (!rec || rec.revoked) return fail('revoked', 403);
     if (!rec.devices?.some((d) => d.id === lic.device)) return fail('device-removed', 403); // replaced by another phone
     if (TIERS[rec.tier].maps !== 'all' && !rec.states.includes(state)) return fail('not-in-plan', 403);
+    if (starting) {
+      markPlan(request, rec.tier);
+      // Last 50 downloads on this license (time, state, phone): lets the owner answer support quickly.
+      rec.downloads = [...(rec.downloads ?? []), { t: new Date().toISOString(), state, device: lic.device }].slice(-DOWNLOAD_LOG);
+      await saveRecord(env, lic.code, rec).catch(() => undefined);
+    }
+  } else if (starting) {
+    markPlan(request, paymentsOn(env, cfg) ? 'unlock' : 'free');
   }
   const obj = await env.PACKS.get(`${state}/${file}`, { range: request.headers, onlyIf: request.headers });
   if (!obj) return new Response('Not found', { status: 404, headers: security });
@@ -404,6 +419,7 @@ export async function handleApi(request, env, url, security) {
   if (!url.pathname.startsWith('/api/')) return null;
   if (url.pathname === '/api/announcement' && (request.method === 'GET' || request.method === 'HEAD')) return announcement(env);
   if (url.pathname === '/api/unsubscribe') return unsubscribe(env, request, url, security);
+  if (url.pathname === '/api/support') return handleSupport(env, request, security);
   if (request.method !== 'POST') return fail('method-not-allowed', 405);
   const ready = env.STRIPE_SECRET_KEY && env.LICENSE_SECRET;
   try {

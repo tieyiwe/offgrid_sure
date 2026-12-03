@@ -24,6 +24,7 @@ import { installBackHandler } from './lib/backNav';
 import { setKeepAwake } from './lib/keepAwake';
 import { PrepScreen } from './components/PrepScreen';
 import { PlansScreen } from './components/PlansScreen';
+import { SupportScreen } from './components/SupportScreen';
 import { canDownload, claimFromReturn, initBilling, PAYMENTS_ON } from './lib/billing';
 import { showToast } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
@@ -138,6 +139,7 @@ export default function App() {
   const sosOpen = useApp((s) => s.sosOpen);
   const prepOpen = useApp((s) => s.prepOpen);
   const plansOpen = useApp((s) => s.plansOpen);
+  const supportOpen = useApp((s) => s.supportOpen);
   const searchOpen = useApp((s) => s.searchOpen);
   useVisualViewport();
 
@@ -181,6 +183,7 @@ export default function App() {
           <BlockedScreen />
           {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
+          {supportOpen && <SupportScreen />}
           {sosOpen && <SosScreen />}
           <DataPrompt />
           <Toast />
@@ -192,6 +195,7 @@ export default function App() {
         <InstallScreen onInstall={(entry) => void install(entry)} />
         {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
+          {supportOpen && <SupportScreen />}
           {sosOpen && <SosScreen />}
         <DataPrompt />
           <Toast />
@@ -261,6 +265,7 @@ export default function App() {
       )}
       {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
+          {supportOpen && <SupportScreen />}
           {sosOpen && <SosScreen />}
       <DataPrompt />
           <Toast />

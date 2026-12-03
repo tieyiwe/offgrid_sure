@@ -6,28 +6,48 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0f1419">
+  <meta name="theme-color" content="#0b1016">
   <title>OffgridSure Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/admin_pro/icon.svg">
   <link rel="stylesheet" href="/admin_pro/admin.css">
   <script type="module" src="/admin_pro/admin.js"></script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">OffgridSure <span>admin</span></div>
-    <div class="who"><span id="who"></span> <a href="/cdn-cgi/access/logout" class="link">Log out</a></div>
-  </header>
-  <nav class="tabs" id="tabs" aria-label="Sections">
-    <button data-tab="dashboard" aria-selected="true">Dashboard</button>
-    <button data-tab="license">License</button>
-    <button data-tab="comp">Comp</button>
-    <button data-tab="disaster">Disaster</button>
-    <button data-tab="maps">Maps</button>
-    <button data-tab="email">Email</button>
-    <button data-tab="settings">Settings</button>
-    <button data-tab="audit">Audit</button>
-  </nav>
-  <div id="banner" class="banner" hidden></div>
-  <main id="main"><p class="muted">Loading…</p></main>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <img src="/admin_pro/icon.svg" alt="" width="32" height="32">
+        <div><div class="brand-name">OffgridSure</div><div class="brand-sub">Admin</div></div>
+      </div>
+      <nav class="nav" id="tabs" aria-label="Sections">
+        <div class="nav-group">Overview</div>
+        <button data-tab="dashboard" aria-selected="true"><span class="ico ico-home"></span>Dashboard</button>
+        <button data-tab="analytics"><span class="ico ico-chart"></span>Analytics</button>
+        <div class="nav-group">Customers</div>
+        <button data-tab="tickets"><span class="ico ico-ticket"></span>Tickets <span class="badge" id="ticket-badge" hidden></span></button>
+        <button data-tab="license"><span class="ico ico-key"></span>Licenses</button>
+        <button data-tab="email"><span class="ico ico-mail"></span>Email</button>
+        <button data-tab="comp"><span class="ico ico-gift"></span>Free codes</button>
+        <div class="nav-group">Operations</div>
+        <button data-tab="disaster"><span class="ico ico-alert"></span>Disaster unlock</button>
+        <button data-tab="maps"><span class="ico ico-map"></span>Maps</button>
+        <button data-tab="settings"><span class="ico ico-gear"></span>Settings</button>
+        <button data-tab="audit"><span class="ico ico-list"></span>Audit log</button>
+        <div class="nav-group">Help</div>
+        <button data-tab="playbooks"><span class="ico ico-book"></span>Playbooks (SOPs)</button>
+      </nav>
+      <div class="who"><span id="who"></span><a href="/cdn-cgi/access/logout" class="link">Log out</a></div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <h1 id="page-title">Dashboard</h1>
+        <div id="page-actions" class="row"></div>
+      </header>
+      <div id="banner" class="banner" hidden></div>
+      <main id="main"><p class="muted">Loading…</p></main>
+    </div>
+  </div>
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
   <dialog id="dialog">
     <form method="dialog" id="dialog-form">
       <h2 id="dialog-title"></h2>

@@ -582,6 +582,51 @@
     "seePlans": "Voir les offres et les prix",
     "yourPlanIs": "Votre offre : {{plan}}"
   },
+  "support": {
+    "title": "Contacter le support",
+    "entryHint": "Un problème de carte, de code de restauration ou de paiement ? Dites-le-nous.",
+    "intro": "Dites-nous ce qui ne va pas. Nous vous répondrons par e-mail.",
+    "email": "Votre e-mail",
+    "issueLabel": "Quel est le problème ?",
+    "issue": {
+      "download": "La carte ne se télécharge pas",
+      "restore": "Le code de restauration ne fonctionne pas",
+      "payment": "J’ai payé mais je n’ai pas de cartes / problème de paiement",
+      "phones": "Nouveau téléphone / trop de téléphones",
+      "search": "Je ne trouve pas une adresse",
+      "gps": "Ma position est fausse",
+      "route": "Problème d’itinéraire",
+      "offline": "L’app ne fonctionne pas hors ligne",
+      "other": "Autre"
+    },
+    "otherLabel": "Dites-le en quelques mots",
+    "message": "Décrivez le problème",
+    "messageHint": "Que faisiez-vous, et que s’est-il passé ?",
+    "words": "{{n}} / {{max}} mots",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "privacy": "Nous utilisons votre e-mail uniquement pour répondre à cette demande.",
+    "offline": "Vous êtes hors ligne. Connectez-vous pour envoyer ceci, ou écrivez à info@offgridsure.com.",
+    "draftKept": "Ce que vous avez écrit est enregistré sur ce téléphone.",
+    "sentTitle": "Demande envoyée",
+    "sentId": "Votre numéro de demande :",
+    "sentBody": "Nous vous répondrons par e-mail à {{email}}. Pensez à vérifier vos indésirables.",
+    "done": "Terminé",
+    "close": "Fermer",
+    "problem": {
+      "email": "Saisissez un e-mail valide pour que nous puissions répondre.",
+      "issue": "Choisissez le problème.",
+      "other": "Décrivez le problème en quelques mots (80 caractères maximum).",
+      "message": "Décrivez le problème.",
+      "tooLong": "Raccourcissez votre message à 175 mots maximum."
+    },
+    "err": {
+      "rateLimited": "Trop de demandes depuis ce réseau. Patientez une heure et réessayez, ou écrivez à info@offgridsure.com.",
+      "badInput": "Un élément du formulaire n’est pas correct. Vérifiez-le et réessayez.",
+      "network": "Impossible de joindre OffgridSure. Vérifiez votre connexion et réessayez. Ce que vous avez écrit est enregistré sur ce téléphone.",
+      "generic": "Un problème est survenu. Réessayez dans un instant, ou écrivez à info@offgridsure.com."
+    }
+  },
   "dataPrompt": {
     "title": "Télécharger maintenant ?",
     "titleCellular": "Vous êtes en données mobiles",

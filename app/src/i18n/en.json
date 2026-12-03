@@ -582,6 +582,51 @@
     "seePlans": "See plans and prices",
     "yourPlanIs": "Your plan: {{plan}}"
   },
+  "support": {
+    "title": "Contact support",
+    "entryHint": "A problem with a map, a restore code or a payment? Tell us.",
+    "intro": "Tell us what's wrong. We'll reply by email.",
+    "email": "Your email",
+    "issueLabel": "What's the problem?",
+    "issue": {
+      "download": "Map won't download",
+      "restore": "Restore code doesn't work",
+      "payment": "Paid but no maps / payment problem",
+      "phones": "Moving to a new phone / too many phones",
+      "search": "Can't find an address",
+      "gps": "My location is wrong",
+      "route": "Directions problem",
+      "offline": "App doesn't work offline",
+      "other": "Other"
+    },
+    "otherLabel": "Tell us in a few words",
+    "message": "Describe the problem",
+    "messageHint": "What were you doing, and what happened?",
+    "words": "{{n}} / {{max}} words",
+    "send": "Send",
+    "sending": "Sending…",
+    "privacy": "We use your email only to answer this request.",
+    "offline": "You're offline. Connect to send this, or email info@offgridsure.com.",
+    "draftKept": "What you typed is saved on this phone.",
+    "sentTitle": "Request sent",
+    "sentId": "Your request number:",
+    "sentBody": "We'll reply by email to {{email}}. Check your spam folder too.",
+    "done": "Done",
+    "close": "Close",
+    "problem": {
+      "email": "Enter a valid email so we can reply.",
+      "issue": "Choose what the problem is.",
+      "other": "Tell us the problem in a few words (80 characters max).",
+      "message": "Describe the problem.",
+      "tooLong": "Please shorten your message to 175 words or less."
+    },
+    "err": {
+      "rateLimited": "Too many requests from this network. Please wait an hour and try again, or email info@offgridsure.com.",
+      "badInput": "Something in the form isn't right. Check it and try again.",
+      "network": "We couldn't reach OffgridSure. Check your connection and try again. What you typed is saved on this phone.",
+      "generic": "Something went wrong. Please try again in a moment, or email info@offgridsure.com."
+    }
+  },
   "dataPrompt": {
     "title": "Download now?",
     "titleCellular": "You're on mobile data",

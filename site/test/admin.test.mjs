@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 // wrangler bundles site/admin-ui/* as text (the "Text" rule in wrangler.jsonc); do the same for Node.
 register('data:text/javascript,' + encodeURIComponent(`
 export async function load(url, context, next) {
-  if (/\\/admin-ui\\/[^/]+\\.(html|css|js)$/.test(url)) {
+  if (/\\/admin-ui\\/[^/]+\\.(html|css|js|svg)$/.test(url)) {
     const { readFile } = await import('node:fs/promises');
     const text = await readFile(new URL(url), 'utf8');
     return { format: 'module', source: 'export default ' + JSON.stringify(text), shortCircuit: true };
@@ -38,6 +38,7 @@ const bucket = (prefix) => ({
     store.set(prefix + key, o);
     return { key, etag: o.etag };
   },
+  async delete(key) { store.delete(prefix + key); },
   async list({ prefix: p = '', cursor, limit = 2 } = {}) { // tiny pages to exercise the cursor loop
     const keys = [...store.keys()].filter((k) => k.startsWith(prefix + p)).sort();
     const start = cursor ? Number(cursor) : 0;
@@ -73,11 +74,24 @@ const pis = [
   { id: 'pi_other', created: now - 100, amount: 500, amount_received: 500, currency: 'usd', status: 'succeeded', livemode: true, metadata: {} },
 ];
 const stripeCalls = [];
+const statsQueries = [];
 globalThis.fetch = async (input, init = {}) => {
   const u = new URL(typeof input === 'string' ? input : input.url);
   if (u.host === TEAM && u.pathname === '/cdn-cgi/access/certs') {
     certFetches++;
     return Response.json({ keys: [jwk], public_cert: { kid: 'k1', cert: 'x' } });
+  }
+  if (u.host === 'api.cloudflare.com' && u.pathname.endsWith('/analytics_engine/sql')) {
+    statsQueries.push(String(init.body));
+    if (init.headers?.Authorization !== 'Bearer cf-token') return new Response('no', { status: 403 });
+    const hour = new Date(Date.now() - 3600_000).toISOString().slice(0, 13).replace('T', ' ') + ':00:00';
+    const sql = String(init.body);
+    if (sql.includes('toStartOfInterval')) return Response.json({ data: [
+      { e: 'page', d: '/', plan: '', entry: '1', h: hour, n: 10 }, { e: 'page', d: '/faq', plan: '', entry: '0', h: hour, n: 4 },
+      { e: 'app', d: '', plan: '', entry: '1', h: hour, n: 3 }, { e: 'download', d: 'us-md', plan: '2', entry: '0', h: hour, n: 2 },
+      { e: 'download', d: 'us-fl', plan: 'free', entry: '0', h: hour, n: 1 }, { e: 'checkout', d: '', plan: '', entry: '0', h: hour, n: 1 }] });
+    if (sql.includes('ORDER BY timestamp')) return Response.json({ data: [{ t: hour, s: 'us-md', c: 'US', r: 'MD', dev: 'phone', os: 'iOS', plan: '2' }] });
+    return Response.json({ data: [{ e: 'page', c: 'US', r: 'MD', dev: 'phone', os: 'iOS', n: 9 }, { e: 'app', c: 'CA', r: 'ON', dev: 'desktop', os: 'Windows', n: 4 }, { e: 'download', c: 'US', r: 'MD', dev: 'phone', os: 'iOS', n: 3 }] });
   }
   if (u.host === 'api.stripe.com') {
     stripeCalls.push(u.pathname + u.search);
@@ -297,6 +311,50 @@ const [sk, k] = await J(req('/admin_pro/api/catalog'));
 const md = k.states.find((s) => s.id === 'us-md');
 ok(sk === 200 && k.states.length === 51 && md.published && md.version === '2026-12-01T10:00Z' && md.download === 1300 && md.installed === 1900, 'catalog: published state with version and size');
 ok(k.states.filter((s) => !s.published).length === 49, 'catalog: missing states flagged');
+
+// ---------- support tickets ----------
+const relief = jwt({ email: 'relief@example.com' });
+const TID = 'T-20261203-7K2P';
+const ticket = { id: TID, created: '2026-12-03T10:00:00.000Z', updated: '2026-12-03T10:00:00.000Z', status: 'new', email: 'jane@example.com', issue: 'restore', message: 'Code says phones are full', lang: 'fr', app: { maps: ['us-md'] }, history: [{ t: '2026-12-03T10:00:00.000Z', by: 'customer', action: 'created' }] };
+await env.SITE.put(`.support/tickets/${TID}.json`, JSON.stringify(ticket), { customMetadata: { status: 'new', created: ticket.created, issue: 'restore', email: ticket.email } });
+let [st, tk] = await J(req('/admin_pro/api/tickets', { token: relief }));
+ok(st === 200 && tk.tickets.length === 1 && tk.tickets[0].id === TID && tk.tickets[0].status === 'new', 'tickets listed from R2 metadata');
+[st, tk] = await J(req(`/admin_pro/api/ticket?id=${TID}`, { token: relief }));
+ok(st === 200 && tk.ticket.message === ticket.message, 'ticket detail');
+ok((await req('/admin_pro/api/ticket?id=../x', { token: relief })).status === 400, 'bad ticket id -> 400');
+ok((await req('/admin_pro/api/ticket?id=T-20261203-ZZZZ', { token: relief })).status === 400, 'unknown ticket -> 400');
+[st, tk] = await J(req('/admin_pro/api/ticket/update', { method: 'POST', token: relief, body: { id: TID, status: 'open', note: 'Checked license' } }));
+ok(st === 200 && tk.ticket.status === 'open' && tk.ticket.history.some((h) => h.action === 'note' && h.note === 'Checked license') && tk.mailed === null, 'status + private note, no email');
+ok(store.get(`site:.support/tickets/${TID}.json`).meta.status === 'open', 'listing metadata follows the status');
+ok((await req('/admin_pro/api/ticket/update', { method: 'POST', token: relief, body: { id: TID, status: 'done' } })).status === 400, 'unknown status -> 400');
+[st, tk] = await J(req('/admin_pro/api/ticket/update', { method: 'POST', token: relief, body: { id: TID, status: 'resolved' } }));
+ok(st === 200 && tk.ticket.status === 'resolved' && tk.mailed === 'mail-not-configured' && !tk.ticket.resolvedEmailSent, 'resolved without mail setup: saved, owner told no email went');
+[st, tk] = await J(req('/admin_pro/api/ticket/update', { method: 'POST', token: relief, body: { id: TID, status: 'resolved' } }));
+ok(st === 200 && tk.unchanged === true, 'same status again: unchanged');
+const { resolvedEmail } = await import('../admin.js');
+const fr = resolvedEmail(ticket);
+const en = resolvedEmail({ ...ticket, lang: 'en', issue: 'other', issueOther: 'Battery' });
+ok(fr.subject.includes(TID) && /résolu/.test(fr.text) && /réessayez/.test(fr.text) && /n’hésitez pas/.test(fr.text), 'resolved email in French: solved, try again, contact us');
+ok(/has been solved/.test(en.text) && /try again/.test(en.text) && /don’t hesitate to contact us/.test(en.text) && en.text.includes('"Battery"'), 'resolved email in English, with the customer’s own issue');
+[st, tk] = await J(req('/admin_pro/api/ticket/delete', { method: 'POST', token: relief, body: { id: TID } }));
+ok(st === 200 && !store.has(`site:.support/tickets/${TID}.json`), 'ticket deleted');
+
+// ---------- analytics ----------
+let [aStatus, aBody] = await J(req('/admin_pro/api/analytics?days=7&tz=300', { token: relief }));
+ok(aStatus === 200 && aBody.usage.configured === false && aBody.sales.daily, 'analytics without token: sales only');
+ok((await req('/admin_pro/api/analytics?days=12', { token: relief })).status === 400, 'odd period -> 400');
+env.CF_ACCOUNT_ID = 'acct'; env.CF_ANALYTICS_TOKEN = 'cf-token';
+[aStatus, aBody] = await J(req('/admin_pro/api/analytics?days=7&tz=0', { token: relief }));
+const us = aBody.usage;
+ok(aStatus === 200 && us.configured && us.days.length === 7 && us.totals.visit === 13 && us.totals.page === 14 && us.totals.download === 3, 'visits = page/app loads that start a visit');
+ok(us.byPlan['2'] === 2 && us.byPlan.free === 1 && us.states[0].label === 'Maryland', 'downloads per plan and per state');
+ok(us.visitsFrom.countries[0].label === 'United States' && us.visitsFrom.usStates[0].label === 'Maryland' && us.visitsFrom.devices.length === 2, 'visits by country, US state, device');
+ok(us.recentDownloads[0].where === 'Maryland, US' && us.recentDownloads[0].plan === '2' && us.recentDownloads[0].t.endsWith('Z'), 'latest downloads with time, plan and place');
+ok(statsQueries.every((q) => q.includes('offgridsure_stats') && !/blob9|ip/i.test(q.replace(/INTERVAL/g, ''))), 'queries only the anonymous dataset');
+env.CF_ANALYTICS_TOKEN = 'wrong'; statsQueries.length = 0;
+[aStatus, aBody] = await J(req('/admin_pro/api/analytics?days=30&tz=0', { token: relief }));
+ok(aStatus === 200 && aBody.usage.error === 'stats-token-refused', 'refused token reported, page still loads');
+delete env.CF_ANALYTICS_TOKEN;
 
 // ---------- announcement ----------
 token = GOOD;

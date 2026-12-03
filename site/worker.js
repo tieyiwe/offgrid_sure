@@ -1,6 +1,7 @@
 /**
  * OffgridSure website + web app, served from the R2 bucket `offgridsure-site` (binding SITE).
- * Only public files: no cookies, no logging, no analytics.
+ * No cookies and no logging. Anonymous counts only (site/stats.js): page views, app loads, map
+ * downloads per state; nothing about the visitor (no IP, device id, location or user agent).
  *   /            landing page          /privacy, /terms   legal pages (privacy.html, terms.html)
  *   /guides, /faq, /<guide>            static content pages (<slug>.html)
  *   /robots.txt, /sitemap.xml, /llms.txt, /llms-full.txt   crawler and AI-assistant files
@@ -10,6 +11,7 @@
  */
 import { handleApi } from './api.js';
 import { handleAdmin, isAdminPath } from './admin.js';
+import { track } from './stats.js';
 
 const PACKS_ORIGIN = 'https://packs.offgridsure.com';
 
@@ -74,24 +76,31 @@ async function serve(env, request, key, status = 200) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname === 'offgridsure.com') {
-      if (isAdminPath(url.pathname)) return handleAdmin(request, env, url);
-      const api = await handleApi(request, env, url, SECURITY);
-      if (api) return api;
-    }
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD', ...SECURITY } });
-    }
-    if (url.hostname !== 'offgridsure.com' && url.hostname !== 'www.offgridsure.com') return new Response('Not found', { status: 404 });
-    if (url.hostname === 'www.offgridsure.com') return Response.redirect(`https://offgridsure.com${url.pathname}${url.search}`, 301);
-    if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/`, 301);
-
-    for (const key of candidates(url.pathname)) {
-      const res = await serve(env, request, key);
-      if (res) return res;
-    }
-    // Inside the app, unknown paths load the app shell; elsewhere, the site's 404 page.
-    if (url.pathname.startsWith('/app/')) return (await serve(env, request, 'app/index.html')) ?? new Response('Not found', { status: 404 });
-    return (await serve(env, new Request(request.url), '404.html', 404)) ?? new Response('Not found', { status: 404 });
+    const res = await route(request, env, url);
+    if (url.hostname === 'offgridsure.com' && !isAdminPath(url.pathname)) track(env, request, url, res.status);
+    return res;
   },
 };
+
+/** Routes one request (the counting happens in fetch above, after the response is known). */
+async function route(request, env, url) {
+  if (url.hostname === 'offgridsure.com') {
+    if (isAdminPath(url.pathname)) return handleAdmin(request, env, url);
+    const api = await handleApi(request, env, url, SECURITY);
+    if (api) return api;
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD', ...SECURITY } });
+  }
+  if (url.hostname !== 'offgridsure.com' && url.hostname !== 'www.offgridsure.com') return new Response('Not found', { status: 404 });
+  if (url.hostname === 'www.offgridsure.com') return Response.redirect(`https://offgridsure.com${url.pathname}${url.search}`, 301);
+  if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/`, 301);
+
+  for (const key of candidates(url.pathname)) {
+    const res = await serve(env, request, key);
+    if (res) return res;
+  }
+  // Inside the app, unknown paths load the app shell; elsewhere, the site's 404 page.
+  if (url.pathname.startsWith('/app/')) return (await serve(env, request, 'app/index.html')) ?? new Response('Not found', { status: 404 });
+  return (await serve(env, new Request(request.url), '404.html', 404)) ?? new Response('Not found', { status: 404 });
+}

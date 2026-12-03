@@ -14,6 +14,7 @@ import type { Progress } from '../nav/progress';
 import { loadRecents, type Recent } from '../lib/recents';
 import { loadProfile, type Profile } from '../lib/profile';
 import { loadTrail, type Trail } from '../lib/trail';
+import type { SupportIssue } from '../lib/support';
 
 export type Tab = 'map' | 'help' | 'trail' | 'packs' | 'me';
 
@@ -105,6 +106,9 @@ interface AppState {
   /** Full-screen plans (buy / restore); `plansThanks` shows the restore code after checkout. */
   plansOpen: boolean;
   plansThanks: boolean;
+  /** Full-screen "Contact support" form; `supportIssue` pre-selects the issue (e.g. from a failed download). */
+  supportOpen: boolean;
+  supportIssue: SupportIssue | null;
   /** Open "download now or wait for Wi-Fi?" question (lib/dataPrompt.ts). */
   dataPrompt: { bytes: number | null; cellular: boolean } | null;
   /** The state someone tried to download before choosing a plan (named on the plans screen). */
@@ -154,6 +158,8 @@ export const useApp = create<AppState>((set) => ({
   license: currentLicense(),
   plansOpen: false,
   plansThanks: false,
+  supportOpen: false,
+  supportIssue: null,
   dataPrompt: null,
   plansFor: null,
   plansTier: null,
