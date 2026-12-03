@@ -58,7 +58,9 @@ async function api(path, body) {
 const MESSAGES = {
   'mail-not-configured': 'Email is not set up yet: add SMTP_PASSWORD (as a Secret) in Cloudflare.',
   'postal-address-missing': 'Add your business postal address (MAIL_POSTAL_ADDRESS) first: US law requires it in news emails.',
-  'send-failed': 'The mail server refused or did not answer. Nothing was marked as sent; try again in a few minutes.',
+  'send-failed': 'The mail server refused or did not answer. People who already got it are marked as sent; press again in a few minutes to continue.',
+  'already-sending': 'This email is already being sent (another tab or a double click). Wait a minute and press again.',
+  'changed-meanwhile': 'This was changed while you were looking at it (for example the customer restored on a phone). Reload and try again.',
   'text-too-long': 'That text is too long.',
   'bad-subject': 'Add a subject.',
   session: 'Your login expired. Reload the page to sign in again.',
@@ -486,12 +488,16 @@ const views = {
       flash(`Test sent to ${r.sentTo}. Check how it looks before sending to everyone.`);
     }) }, 'Send me a test');
     let current = null;
+    let pendingId = null;
     const go = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
       const n = kind === 'service' ? d.buyers : d.audience;
       if (!current && !(await confirmDialog(kind === 'service' ? 'Send this service notice to all buyers?' : 'Send this news to everyone who opted in?',
         `${n ?? '?'} people will get this email. It goes out in groups of 40: press "Send next group" until it says done.`, { ok: 'Start sending' }))) return;
       busy(go, async () => {
-        const r = await api('news/send', current ? { id: current } : { subject: subject.value, body: text.value, kind });
+        // A new campaign gets its id here, so a retried first press continues it instead of starting over.
+        pendingId ??= crypto.randomUUID();
+        const r = await api('news/send', current ? { id: current } : { newId: pendingId, subject: subject.value, body: text.value, kind });
+        pendingId = null;
         current = r.done ? null : r.id;
         status.textContent = r.done ? `Done: sent to ${r.sent}${r.failed ? `, ${r.failed} address(es) refused by the mail server` : ''}.`
           : `Sent ${r.sent} so far, ${r.remaining} to go.`;

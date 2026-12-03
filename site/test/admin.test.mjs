@@ -342,6 +342,29 @@ const fr = resolvedEmail(ticket);
 const en = resolvedEmail({ ...ticket, lang: 'en', issue: 'other', issueOther: 'Battery' });
 ok(fr.subject.includes(TID) && /résolu/.test(fr.text) && /réessayez/.test(fr.text) && /n’hésitez pas/.test(fr.text), 'resolved email in French: solved, try again, contact us');
 ok(/has been solved/.test(en.text) && /try again/.test(en.text) && /don’t hesitate to contact us/.test(en.text) && en.text.includes('"Battery"'), 'resolved email in English, with the customer’s own issue');
+{
+  // Someone else saves the ticket between our read and our write: 409, and no customer email.
+  const realGet = env.SITE.get.bind(env.SITE);
+  let raced = false;
+  env.SITE.get = async (k, ...a) => {
+    const o = await realGet(k, ...a);
+    if (!raced && k.endsWith(`${TID}.json`)) { raced = true; await env.SITE.put(k, JSON.stringify({ ...ticket, status: 'open' })); }
+    return o;
+  };
+  const r = await req('/admin_pro/api/ticket/update', { method: 'POST', token: relief, body: { id: TID, status: 'closed' } });
+  env.SITE.get = realGet;
+  ok(r.status === 409 && (await r.json()).error === 'changed-meanwhile', 'ticket changed meanwhile -> 409, nothing sent twice');
+}
+{
+  // A campaign that another tab is already sending can't be sent again at the same time.
+  const id = 'c0ffee00-0000-4000-8000-000000000001';
+  await env.SITE.put(`.admin/news/${id}.json`, JSON.stringify({ id, kind: 'service', subject: 'x', body: 'y', created: new Date().toISOString(), sent: [], bounced: [], done: false, sending: new Date().toISOString() }));
+  const saved = { SMTP_USER: env.SMTP_USER, SMTP_PASSWORD: env.SMTP_PASSWORD, STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY };
+  Object.assign(env, { SMTP_USER: 'info@offgridsure.com', SMTP_PASSWORD: 'p', STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY ?? 'sk_test_x' });
+  const r = await req('/admin_pro/api/news/send', { method: 'POST', token: relief, body: { id } });
+  Object.assign(env, saved);
+  ok(r.status === 409 && (await r.json()).error === 'already-sending', 'campaign already being sent -> 409');
+}
 [st, tk] = await J(req('/admin_pro/api/ticket/delete', { method: 'POST', token: relief, body: { id: TID } }));
 ok(st === 200 && !store.has(`site:.support/tickets/${TID}.json`), 'ticket deleted');
 

@@ -117,7 +117,8 @@ export function buildPlain(env, { to, subject, text, replyTo }) {
 
 /**
  * Sends several messages over one SMTP connection (implicit TLS, port 465).
- * `connect` is cloudflare:sockets' connect (injected by tests). Returns per-recipient results.
+ * `connect` is cloudflare:sockets' connect (injected by tests). Returns per-recipient results; if the
+ * connection fails part-way, the thrown error carries `results` for the messages already handled.
  */
 export async function sendMail(env, messages, connect) {
   if (!connect) ({ connect } = await import('cloudflare:sockets'));
@@ -169,7 +170,9 @@ export async function sendMail(env, messages, connect) {
         await reply([250]);
         results.push({ to: m.to, ok: true });
       } catch (err) {
-        results.push({ to: m.to, ok: false, error: err.message });
+        // `permanent`: the server refused this address for good (5xx). 4xx (rate limit, busy) may be retried.
+        const code = Number(/smtp (\d{3})/.exec(err.message)?.[1]) || 0;
+        results.push({ to: m.to, ok: false, error: err.message, permanent: code >= 500 });
         if (/closed/.test(err.message)) throw err;
         await send('RSET');
         await reply([250]);
@@ -177,6 +180,10 @@ export async function sendMail(env, messages, connect) {
     }
     await send('QUIT');
     await reply([221]).catch(() => undefined);
+  } catch (err) {
+    // Connection lost mid-batch: callers still need to know who already got the message.
+    err.results = results;
+    throw err;
   } finally {
     await socket.close().catch(() => undefined);
   }

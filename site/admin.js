@@ -17,7 +17,7 @@
  * Secrets (Stripe key etc.) are only used server-side and never sent to the page.
  */
 import {
-  CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadRecord, newCode, paymentsOn, saveRecord, setConfigCache, stripe,
+  CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadRecord, newCode, recordKey, paymentsOn, saveRecord, setConfigCache, stripe,
 } from './api.js';
 import { buildNews, buildPlain, mailReady, normEmail, sendMail, unsubKey } from './mail.js';
 import { DATASET as STATS_DATASET } from './stats.js';
@@ -239,9 +239,12 @@ async function audit(env, email, action, target, detail) {
     const opts = { httpMetadata: { contentType: 'application/x-ndjson' } };
     if (obj) opts.onlyIf = { etagMatches: obj.etag };
     const put = await env.SITE.put(key, prev + line, opts);
-    if (put) return;
+    if (put) return true;
   }
-  throw new Error('audit-failed');
+  // The action itself already happened: reporting it as failed would invite a retry (e.g. a second
+  // batch of free codes). Log loudly instead; the admin's response still succeeds.
+  console.error('audit-failed', action, target);
+  return false;
 }
 
 async function readAudit(env, limit = 200) {
@@ -749,16 +752,19 @@ async function listTickets(env) {
   return out;
 }
 
-async function loadTicket(env, id) {
+async function loadTicketWithEtag(env, id) {
   need(TICKET_RE.test(String(id ?? '')), 'bad-id');
-  const t = await (await env.SITE.get(`${TICKET_PREFIX}${id}.json`))?.json();
-  need(t, 'unknown-ticket');
-  return t;
+  const obj = await env.SITE.get(`${TICKET_PREFIX}${id}.json`);
+  need(obj, 'unknown-ticket');
+  return { ticket: await obj.json(), etag: obj.etag };
 }
+const loadTicket = async (env, id) => (await loadTicketWithEtag(env, id)).ticket;
 
-const saveTicket = (env, t) => env.SITE.put(`${TICKET_PREFIX}${t.id}.json`, JSON.stringify(t), {
+/** Resolves null when `onlyIf` doesn't match (someone saved the ticket in between). */
+const saveTicket = (env, t, onlyIf) => env.SITE.put(`${TICKET_PREFIX}${t.id}.json`, JSON.stringify(t), {
   httpMetadata: { contentType: 'application/json' },
   customMetadata: { status: t.status, created: t.created, issue: t.issue, email: t.email },
+  ...(onlyIf ? { onlyIf } : {}),
 });
 
 /** The "your issue is solved" email, in the language the customer wrote in. */
@@ -870,7 +876,9 @@ async function api(request, env, url, email) {
   switch (path) {
     case 'license/update': {
       const code = parseCode(body.code);
-      let rec = await loadRecord(env, code);
+      // Load with its ETag: a customer restoring on a phone meanwhile must not be overwritten.
+      const stored = await env.SITE.get(recordKey(code));
+      let rec = stored ? await stored.json() : null;
       if (!rec) {
         // Paid but never claimed on a phone: start from the Stripe payment, as /api/restore would.
         const pi = await findPayment(env, code).catch(() => null);
@@ -908,12 +916,13 @@ async function api(request, env, url, email) {
       if ((next.extraDevices ?? 0) !== before.extraDevices) changes.extraDevices = [before.extraDevices, next.extraDevices];
       if (body.resetDevices === true && (before.devices || (rec.swaps ?? []).length)) changes.devicesReset = before.devices;
       if (!Object.keys(changes).length) return json({ license: licenseView(code, rec), unchanged: true });
-      await saveRecord(env, code, next);
+      const saved = await saveRecord(env, code, next, stored ? { etagMatches: stored.etag } : undefined);
+      if (!saved) return fail('changed-meanwhile', 409);
       await audit(env, email, 'license.update', code, { ...changes, ...(reason ? { reason } : {}) });
       return json({ license: licenseView(code, next) });
     }
     case 'ticket/update': {
-      const t = await loadTicket(env, body.id);
+      const { ticket: t, etag } = await loadTicketWithEtag(env, body.id);
       const to = body.status === undefined ? t.status : String(body.status);
       need(TICKET_STATUSES.includes(to), 'bad-status');
       const note = typeof body.note === 'string' && body.note.trim() ? cleanBody(body.note, 2000) : '';
@@ -927,6 +936,9 @@ async function api(request, env, url, email) {
       t.updated = now;
       // Resolved: tell the customer (once per resolve), in their language, unless the owner unticked it.
       let mailed = null;
+      // Save first, only if nobody changed the ticket since it was read: a second tab or a retry
+      // gets 409 instead of sending the customer a second email.
+      if (!(await saveTicket(env, t, { etagMatches: etag }))) return fail('changed-meanwhile', 409);
       if (to === 'resolved' && from !== 'resolved' && body.notify !== false) {
         if (!mailReady(env)) {
           mailed = 'mail-not-configured';
@@ -941,10 +953,10 @@ async function api(request, env, url, email) {
           if (mailed === 'sent') {
             t.resolvedEmailSent = now;
             t.history.push({ t: now, by: email, action: 'emailed', note: 'Resolved email sent to the customer' });
+            await saveTicket(env, t);
           }
         }
       }
-      await saveTicket(env, t);
       await audit(env, email, 'ticket.update', t.id, { ...(to !== from ? { status: [from, to] } : {}), ...(note ? { note: true } : {}), ...(mailed ? { mailed } : {}) });
       return json({ ticket: t, mailed });
     }
@@ -967,18 +979,41 @@ async function api(request, env, url, email) {
     case 'news/send': {
       need(mailReady(env), 'mail-not-configured');
       need(env.STRIPE_SECRET_KEY, 'stripe-not-configured');
-      let c;
-      if (body.id) {
-        need(/^[a-z0-9-]{8,40}$/.test(String(body.id)), 'bad-id');
-        c = await (await env.SITE.get(`${NEWS_PREFIX}${body.id}.json`))?.json();
-        need(c, 'unknown-campaign');
-      } else {
+      const ID_RE = /^[a-z0-9-]{8,40}$/;
+      const campaignKey = (id) => `${NEWS_PREFIX}${id}.json`;
+      // The page picks the id of a new campaign, so a retried first press continues it instead of
+      // starting a second campaign to the same people.
+      const id = body.id ?? body.newId;
+      if (id !== undefined) need(ID_RE.test(String(id)), 'bad-id');
+      let obj = id ? await env.SITE.get(campaignKey(id)) : null;
+      let c = obj ? await obj.json() : null;
+      if (body.id) need(c, 'unknown-campaign');
+      if (!c) {
         const subject = cleanText(body.subject, 150);
         need(subject, 'bad-subject');
         const kind = body.kind === 'service' ? 'service' : 'news';
-        c = { id: crypto.randomUUID(), kind, subject, body: cleanBody(body.body, 6000), created: new Date().toISOString(), by: email, sent: [], bounced: [], done: false };
+        c = { id: id ?? crypto.randomUUID(), kind, subject, body: cleanBody(body.body, 6000), created: new Date().toISOString(), by: email, sent: [], bounced: [], done: false };
         await audit(env, email, 'news.create', c.id, { subject, kind });
       }
+      // Lease: only one press sends a campaign at a time (two tabs, a double click, a retry).
+      const now = Date.now();
+      if (c.sending && now - Date.parse(c.sending) < 5 * 60_000) return fail('already-sending', 409);
+      c.sending = new Date(now).toISOString();
+      const leased = await env.SITE.put(campaignKey(c.id), JSON.stringify(c), {
+        httpMetadata: { contentType: 'application/json' },
+        ...(obj ? { onlyIf: { etagMatches: obj.etag } } : {}),
+      });
+      if (!leased) return fail('already-sending', 409);
+      const release = async () => {
+        delete c.sending;
+        c.updated = new Date().toISOString();
+        await env.SITE.put(campaignKey(c.id), JSON.stringify(c), { httpMetadata: { contentType: 'application/json' } });
+      };
+      const record = (batch, results) => batch.forEach((a, i) => {
+        const r = results?.[i];
+        if (r?.ok) c.sent.push(a.key);
+        else if (r?.permanent) c.bounced.push(a.key); // refused for good (5xx): don't retry; 4xx stays pending
+      });
       const kind = c.kind ?? 'news';
       if (kind === 'news') need(env.MAIL_POSTAL_ADDRESS, 'postal-address-missing'); // required in marketing email (CAN-SPAM)
       // Recomputed each batch: someone who unsubscribed meanwhile is skipped; nobody gets it twice.
@@ -990,20 +1025,17 @@ async function api(request, env, url, email) {
         let results;
         try {
           results = await sendMail(env, msgs);
-        } catch {
-          // Login refused or connection lost: nothing marked, the next press picks up where this stopped.
-          await env.SITE.put(`${NEWS_PREFIX}${c.id}.json`, JSON.stringify(c), { httpMetadata: { contentType: 'application/json' } });
+        } catch (err) {
+          // Login refused or connection lost: keep who already got it, the next press does the rest.
+          record(batch, err.results);
+          await release();
           return fail('send-failed', 502);
         }
-        batch.forEach((a, i) => {
-          if (results[i]?.ok) c.sent.push(a.key);
-          else if (results[i]) c.bounced.push(a.key); // the mail server refused this address: don't retry it
-        });
+        record(batch, results);
       }
       const remaining = audience.filter(pending).length;
       c.done = remaining === 0;
-      c.updated = new Date().toISOString();
-      await env.SITE.put(`${NEWS_PREFIX}${c.id}.json`, JSON.stringify(c), { httpMetadata: { contentType: 'application/json' } });
+      await release();
       await audit(env, email, 'news.send', c.id, { sent: c.sent.length, remaining });
       return json({ id: c.id, sent: c.sent.length, remaining, failed: c.bounced.length, done: c.done });
     }

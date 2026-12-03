@@ -11,12 +11,14 @@ const env = {
 };
 
 /** A fake SMTP server: answers each command, records what the client sent. */
-function fakeSmtp({ refuse = [] } = {}) {
+function fakeSmtp({ refuse = [], busy = [], closeAfter = 0 } = {}) {
   const sent = [];
   let inData = false;
   let pending = '';
   let push;
-  const readable = new ReadableStream({ start(c) { push = (s) => c.enqueue(new TextEncoder().encode(s)); push('220 smtp.titan.email ready\r\n'); } });
+  let ctrl;
+  let delivered = 0;
+  const readable = new ReadableStream({ start(c) { ctrl = c; push = (s) => c.enqueue(new TextEncoder().encode(s)); push('220 smtp.titan.email ready\r\n'); } });
   const writable = new WritableStream({
     write(chunk) {
       pending += new TextDecoder().decode(chunk);
@@ -28,6 +30,7 @@ function fakeSmtp({ refuse = [] } = {}) {
           pending = pending.slice(end + 5);
           inData = false;
           push('250 queued\r\n');
+          if (closeAfter && ++delivered === closeAfter) { ctrl.close(); return; } // connection dropped
           continue;
         }
         const nl = pending.indexOf('\r\n');
@@ -39,6 +42,7 @@ function fakeSmtp({ refuse = [] } = {}) {
         else if (line === 'AUTH LOGIN' || sent.filter((s) => s.cmd).length === 3) push('334 VXNlcm5hbWU6\r\n');
         else if (sent.filter((s) => s.cmd).length === 4) push('235 ok\r\n');
         else if (line.startsWith('RCPT') && refuse.some((r) => line.includes(r))) push('550 no such user\r\n');
+        else if (line.startsWith('RCPT') && busy.some((r) => line.includes(r))) push('450 try later\r\n');
         else if (line === 'DATA') { inData = true; push('354 go\r\n'); }
         else if (line === 'QUIT') push('221 bye\r\n');
         else push('250 ok\r\n');
@@ -83,3 +87,17 @@ const svc = await buildNews({ ...env, MAIL_POSTAL_ADDRESS: '' }, 'buyer@example.
 const svcBody = Buffer.from(svc.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString();
 ok(!svc.includes('List-Unsubscribe') && !svcBody.includes('Unsubscribe'), 'service notice: no unsubscribe link');
 ok(svcBody.includes('service message because you bought') && svcBody.includes('reply to this email'), 'service notice: says why and invites replies');
+
+// Temporary refusals stay retryable; a dropped connection still reports who already got it.
+{
+  const m = (to) => ({ to, data: 'Subject: x\r\n\r\nhi' });
+  const t = fakeSmtp({ busy: ['later@example.com'], refuse: ['gone@example.com'] });
+  const r = await sendMail(env, [m('later@example.com'), m('gone@example.com'), m('fine@example.com')], t.connect);
+  ok(r[0].ok === false && r[0].permanent === false, '4xx refusal is temporary (retried next press)');
+  ok(r[1].ok === false && r[1].permanent === true, '5xx refusal is permanent');
+  ok(r[2].ok === true, 'later messages still go out');
+  const c = fakeSmtp({ closeAfter: 2 });
+  let err = null;
+  try { await sendMail(env, [m('a@example.com'), m('b@example.com'), m('c@example.com')], c.connect); } catch (e) { err = e; }
+  ok(err && Array.isArray(err.results) && err.results.filter((x) => x.ok).length === 2, 'dropped connection: thrown error lists the 2 already delivered');
+}

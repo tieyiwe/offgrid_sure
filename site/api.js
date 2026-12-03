@@ -83,15 +83,17 @@ export async function stripe(env, method, path, params) {
   return data;
 }
 
-const recordKey = (code) => `.licenses/${code}.json`;
+export const recordKey = (code) => `.licenses/${code}.json`;
 export async function loadRecord(env, code) {
   const obj = await env.SITE.get(recordKey(code));
   return obj ? obj.json() : null;
 }
 /** The tier/revoked/comp flags are copied into R2 metadata so the admin can count licenses from a listing. */
-export const saveRecord = (env, code, rec) => env.SITE.put(recordKey(code), JSON.stringify(rec), {
+/** With `onlyIf`, resolves null when the record changed since it was read (R2 conditional put). */
+export const saveRecord = (env, code, rec, onlyIf) => env.SITE.put(recordKey(code), JSON.stringify(rec), {
   httpMetadata: { contentType: 'application/json' },
   customMetadata: { tier: String(rec.tier), revoked: rec.revoked ? '1' : '0', comp: rec.comp ? '1' : '0' },
+  ...(onlyIf ? { onlyIf } : {}),
 });
 
 /** Owner settings written by the admin; cached ~60 s per Worker instance. Never throws. */
