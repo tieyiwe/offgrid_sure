@@ -39,12 +39,6 @@ export async function openPack(pack: InstalledPack): Promise<void> {
   refreshPlaces();
 }
 
-/** On a metered (cellular) connection, when the user asked for Wi-Fi-only downloads. */
-export function blockedByWifiOnly(): boolean {
-  const conn = (navigator as Navigator & { connection?: { type?: string } }).connection;
-  return useApp.getState().profile.wifiOnly && conn?.type === 'cellular';
-}
-
 /**
  * Downloads + verifies a pack (first install or update) and switches to it. The old version
  * keeps working until the new one is fully verified (packStore.install is atomic).

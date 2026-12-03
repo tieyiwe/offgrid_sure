@@ -129,11 +129,27 @@ export const handlers = {
     hasher.init();
     // Compressed when offered; reconnects and resumes on a dropped connection.
     const chunks = packFileChunks(base, file, progress);
+    // Hands SQLite ~4 MB at a time instead of each small network chunk (fewer, larger disk writes).
+    const WRITE_BYTES = 4 << 20;
     await p.importDb(dbName(packId), async () => {
-      const { value, done } = await chunks.next();
-      if (done) return undefined;
-      hasher.update(value);
-      return value;
+      const parts: Uint8Array[] = [];
+      let bytes = 0;
+      while (bytes < WRITE_BYTES) {
+        const { value, done } = await chunks.next();
+        if (done) break;
+        hasher.update(value);
+        parts.push(value);
+        bytes += value.byteLength;
+      }
+      if (!bytes) return undefined;
+      if (parts.length === 1) return parts[0];
+      const buf = new Uint8Array(bytes);
+      let at = 0;
+      for (const c of parts) {
+        buf.set(c, at);
+        at += c.byteLength;
+      }
+      return buf;
     });
     if (hasher.digest('hex') !== file.sha256) {
       p.unlink(dbName(packId));

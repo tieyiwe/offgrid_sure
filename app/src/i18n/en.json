@@ -14,7 +14,7 @@
     "title": "Download your offline map",
     "wifiHint": "Use Wi-Fi if you can.",
     "start": "Download {{region}}",
-    "progress": "Downloading {{file}} · {{percent}}%",
+    "progress": "Downloading your map · {{percent}}%",
     "verifying": "Checking files…",
     "failed": "Download failed: {{error}}",
     "insecure": "This page needs a secure (https://) address to store maps and use GPS. On a phone, open the https:// address shown by `npm run dev:phone`.",
@@ -28,8 +28,7 @@
     "searchStates": "Search states",
     "noStateMatch": "No state matches “{{query}}”.",
     "comingSoon": "Coming soon ({{count}} more)",
-    "sizeNote": "Download size: {{size}}. Use Wi-Fi if you can.",
-    "wifiOnlyBlocked": "You're on mobile data and downloads are set to Wi-Fi only. Connect to Wi-Fi, or turn off Wi-Fi only in Packs.",
+    "sizeNote": "Download size: {{size}}. Wi-Fi is usually faster.",
     "retryRegion": "Try again: {{region}}",
     "pickFirst": "Choose a state first",
     "openSos": "Emergency? Open SOS",
@@ -202,7 +201,7 @@
     "deleteConfirm": "Delete the {{region}} map from this phone? You'll need internet to download it again.",
     "addRegion": "Add a state",
     "settings": "Settings",
-    "wifiOnly": "Download over Wi-Fi only",
+    "wifiOnly": "Ask before downloading on mobile data",
     "offlineSize": "Connect to the internet to download",
     "downloadState": "Download {{region}}",
     "deleteState": "Delete {{region}}",
@@ -574,5 +573,14 @@
       "send": "Send",
       "sent": "If {{email}} bought OffgridSure, the receipt with your code is on its way. Check spam too."
     }
+  },
+  "dataPrompt": {
+    "title": "Download now?",
+    "titleCellular": "You're on mobile data",
+    "size": "This map is {{size}}.",
+    "body": "If you're on mobile data, Wi-Fi is usually faster and saves your data on a limited plan. Or download now and your map is ready right away.",
+    "bodyCellular": "Wi-Fi is usually faster and saves your data if your plan is limited. Or download now and your map is ready right away.",
+    "now": "Download now",
+    "later": "I'll wait for Wi-Fi"
   }
 }

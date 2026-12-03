@@ -6,7 +6,7 @@
 import { Check, Download, MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { blockedByWifiOnly, fetchLatestManifest } from '../lib/packActions';
+import { fetchLatestManifest } from '../lib/packActions';
 import { formatBytes } from '../lib/format';
 import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
 import { bboxContains, downloadSize, type PackManifest } from '../pack/manifest';
@@ -21,7 +21,6 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
   const [selected, setSelected] = useState<string | null>(null);
   const [detect, setDetect] = useState<Detect>('locating');
   const [picking, setPicking] = useState(false);
-  const [wifiWarning, setWifiWarning] = useState(false);
   const [query, setQuery] = useState('');
 
   // Sizes and coverage of the available regions.
@@ -64,7 +63,6 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
 
   const start = () => {
     if (!entry) return;
-    if (blockedByWifiOnly()) return setWifiWarning(true);
     onInstall(entry);
   };
 
@@ -131,11 +129,6 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
 
         {entry && <p className="text-[13px] text-text-muted">{size ? t('install.sizeNote', { size }) : t('install.wifiHint')}</p>}
 
-        {wifiWarning && (
-          <p role="alert" className="rounded-[12px] border border-info-soft-border bg-info-soft p-3 text-[13px] text-info-soft-text">
-            {t('install.wifiOnlyBlocked')}
-          </p>
-        )}
         {pack.status === 'error' && window.isSecureContext && (
           <p role="alert" className="rounded-[12px] border border-danger-soft-border bg-danger-soft p-3 text-[13px] text-danger-soft-text">
             {t('install.failed', { error: pack.error })}

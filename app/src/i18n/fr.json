@@ -14,7 +14,7 @@
     "title": "Téléchargez votre carte hors ligne",
     "wifiHint": "Utilisez le Wi-Fi si possible.",
     "start": "Télécharger {{region}}",
-    "progress": "Téléchargement de {{file}} · {{percent}} %",
+    "progress": "Téléchargement de votre carte · {{percent}} %",
     "verifying": "Vérification des fichiers…",
     "failed": "Échec du téléchargement : {{error}}",
     "insecure": "Cette page doit être ouverte en https:// pour enregistrer les cartes et utiliser le GPS. Sur un téléphone, ouvrez l’adresse https:// affichée par `npm run dev:phone`.",
@@ -28,8 +28,7 @@
     "searchStates": "Rechercher un État",
     "noStateMatch": "Aucun État ne correspond à « {{query}} ».",
     "comingSoon": "Bientôt disponibles ({{count}} de plus)",
-    "sizeNote": "Taille du téléchargement : {{size}}. Utilisez le Wi-Fi si possible.",
-    "wifiOnlyBlocked": "Vous êtes en données mobiles et les téléchargements sont limités au Wi-Fi. Connectez-vous au Wi-Fi ou désactivez « Wi-Fi uniquement » dans Cartes.",
+    "sizeNote": "Taille du téléchargement : {{size}}. Le Wi-Fi est généralement plus rapide.",
     "retryRegion": "Réessayer : {{region}}",
     "pickFirst": "Choisissez d’abord un État",
     "openSos": "Urgence ? Ouvrir SOS",
@@ -202,7 +201,7 @@
     "deleteConfirm": "Supprimer la carte {{region}} de ce téléphone ? Il faudra internet pour la retélécharger.",
     "addRegion": "Ajouter un État",
     "settings": "Réglages",
-    "wifiOnly": "Télécharger en Wi-Fi uniquement",
+    "wifiOnly": "Demander avant de télécharger en données mobiles",
     "offlineSize": "Connectez-vous à internet pour télécharger",
     "downloadState": "Télécharger {{region}}",
     "deleteState": "Supprimer {{region}}",
@@ -574,5 +573,14 @@
       "send": "Envoyer",
       "sent": "Si {{email}} a acheté OffgridSure, le reçu avec votre code est en route. Vérifiez aussi les spams."
     }
+  },
+  "dataPrompt": {
+    "title": "Télécharger maintenant ?",
+    "titleCellular": "Vous êtes en données mobiles",
+    "size": "Cette carte fait {{size}}.",
+    "body": "Si vous êtes en données mobiles, le Wi-Fi est généralement plus rapide et préserve votre forfait s’il est limité. Ou téléchargez maintenant pour avoir votre carte tout de suite.",
+    "bodyCellular": "Le Wi-Fi est généralement plus rapide et préserve votre forfait s’il est limité. Ou téléchargez maintenant pour avoir votre carte tout de suite.",
+    "now": "Télécharger maintenant",
+    "later": "J’attendrai le Wi-Fi"
   }
 }

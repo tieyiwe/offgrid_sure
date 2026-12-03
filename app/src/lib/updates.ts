@@ -5,7 +5,8 @@
  * only then deletes the old version (packStore.install). Nothing to delete by hand.
  */
 import { type PackUpdate, useApp } from '../store/appStore';
-import { blockedByWifiOnly, catalogEntry, fetchLatestManifest, installErrorText, installPack } from './packActions';
+import { confirmDownload } from './dataPrompt';
+import { catalogEntry, fetchLatestManifest, installErrorText, installPack } from './packActions';
 
 function setUpdate(id: string, u: PackUpdate | null): void {
   const next = { ...useApp.getState().packUpdates };
@@ -43,7 +44,7 @@ export async function checkPackUpdate(): Promise<'available' | 'current' | 'offl
 export async function runPackUpdate(id: string): Promise<void> {
   const entry = catalogEntry(id);
   if (!entry || useApp.getState().packUpdates[id]?.status === 'updating') return; // one at a time
-  if (blockedByWifiOnly()) return setUpdate(id, { status: 'wifi' });
+  if (!(await confirmDownload())) return; // "Wait for Wi-Fi": the Update button stays
   try {
     setUpdate(id, { status: 'updating', percent: 0 });
     await installPack(entry, (_f, percent) => setUpdate(id, { status: 'updating', percent }));

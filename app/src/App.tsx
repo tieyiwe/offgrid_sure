@@ -24,14 +24,17 @@ import { installBackHandler } from './lib/backNav';
 import { setKeepAwake } from './lib/keepAwake';
 import { PrepScreen } from './components/PrepScreen';
 import { PlansScreen } from './components/PlansScreen';
-import { claimFromReturn, initBilling, PAYMENTS_ON } from './lib/billing';
+import { canDownload, claimFromReturn, initBilling, PAYMENTS_ON } from './lib/billing';
 import { showToast } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
 import { chooseDestination } from './lib/actions';
 import { MapView } from './map/MapView';
 import { packStore } from './pack/packStore';
-import { installErrorText, installPack, openPack } from './lib/packActions';
+import { fetchLatestManifest, installErrorText, installPack, openPack } from './lib/packActions';
+import { confirmDownload } from './lib/dataPrompt';
+import { downloadSize } from './pack/manifest';
+import { DataPrompt } from './components/DataPrompt';
 import { CATALOG, type CatalogEntry } from './pack/config';
 import { useApp } from './store/appStore';
 
@@ -143,6 +146,9 @@ export default function App() {
   }, [set]);
 
   const install = useCallback(async (entry: CatalogEntry) => {
+    // Mobile data: a nudge toward Wi-Fi, never a wall ("Download now" is one tap).
+    // (Not yet when a plan is needed first: the plans screen comes first, the question after paying.)
+    if (canDownload(entry.id) === 'ok' && !(await confirmDownload(() => fetchLatestManifest(entry).then((m) => (m ? downloadSize(m) : null))))) return;
     set({ pack: { status: 'installing', file: '', percent: 0 } });
     try {
       await installPack(entry, (file, percent) => set({ pack: { status: 'installing', file, percent } }));
@@ -176,6 +182,7 @@ export default function App() {
           {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
           {sosOpen && <SosScreen />}
+          <DataPrompt />
           <Toast />
         </>
       );
@@ -186,7 +193,8 @@ export default function App() {
         {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
           {sosOpen && <SosScreen />}
-        <Toast />
+        <DataPrompt />
+          <Toast />
       </>
     );
   }
@@ -254,7 +262,8 @@ export default function App() {
       {prepOpen && <PrepScreen />}
           {plansOpen && <PlansScreen />}
           {sosOpen && <SosScreen />}
-      <Toast />
+      <DataPrompt />
+          <Toast />
     </div>
   );
 }

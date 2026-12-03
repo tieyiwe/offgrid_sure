@@ -7,13 +7,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setLanguage } from '../i18n';
 import { formatBytes } from '../lib/format';
-import { blockedByWifiOnly, deletePack, fetchLatestManifest, installErrorText, installPack } from '../lib/packActions';
+import { deletePack, fetchLatestManifest, installErrorText, installPack } from '../lib/packActions';
 import { checkPackUpdate } from '../lib/updates';
 import { saveProfile } from '../lib/profile';
 import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
 import { downloadSize, packSize } from '../pack/manifest';
 import { useApp } from '../store/appStore';
-import { PAYMENTS_ON } from '../lib/billing';
+import { confirmDownload } from '../lib/dataPrompt';
+import { canDownload, PAYMENTS_ON } from '../lib/billing';
 import { PlanSummary } from './PlansScreen';
 import { PanelHeader } from './PanelHeader';
 import { InstallAppCard } from './InstallAppCard';
@@ -51,7 +52,7 @@ function AddStates() {
 
   const add = async (entry: CatalogEntry) => {
     setError(null);
-    if (blockedByWifiOnly()) return setError(t('install.wifiOnlyBlocked'));
+    if (canDownload(entry.id) === 'ok' && !(await confirmDownload(sizes[entry.id]))) return; // plan first, then this question
     setBusy({ id: entry.id, percent: 0 });
     try {
       await installPack(entry, (_f, percent) => setBusy({ id: entry.id, percent }));

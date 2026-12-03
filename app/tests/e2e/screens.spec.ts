@@ -15,6 +15,7 @@ test('landing page screenshots', async ({ baseURL }) => {
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await page.reload();
   await page.getByTestId('install-pack').click();
+  await page.getByTestId('download-now').click();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
   await context.setOffline(true);
   // Hide test-only controls (simulated GPS) from marketing shots; toggled around the one click that needs them.

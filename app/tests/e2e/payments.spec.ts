@@ -59,6 +59,7 @@ test('pick a state, pay, and the download starts from the thank-you screen', asy
   await expect(page.getByTestId('plans-thanks')).toContainText('K7QM-3XRD-9PQA');
   expect(seen.some((s) => s.startsWith('/api/license') && /"device":"[a-f0-9]{32}"/.test(s))).toBe(true);
   await page.getByTestId('thanks-continue').click();
+  await page.getByTestId('download-now').click();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
   expect(seen.some((s) => s.startsWith('/api/assign'))).toBe(true);
   await context.close();

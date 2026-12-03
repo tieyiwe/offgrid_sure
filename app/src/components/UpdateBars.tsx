@@ -33,7 +33,6 @@ function PackUpdateBar({ id, upd, region }: { id: string; upd: PackUpdate; regio
     );
   }
   if (upd.status === 'done') return <p role="status" className="text-[13px] text-success-soft-text">{t('updates.packDone', { region })}</p>;
-  if (upd.status === 'wifi') return <p role="alert" className="text-[13px] text-info-soft-text">{t('install.wifiOnlyBlocked')}</p>;
   return <p role="alert" className="text-[13px] text-danger-soft-text">{t('updates.packFailed', { error: upd.error })}</p>;
 }
 

@@ -67,16 +67,37 @@ async function writeJson(dir: FileSystemDirectoryHandle, name: string, value: un
 
 /** Streams a URL into an OPFS file while hashing it. Returns the hex SHA-256. */
 async function downloadTo(base: string, file: PackFile, dir: FileSystemDirectoryHandle,
-  onBytes: (n: number) => void): Promise<string> {
+  onBytes: (n: number) => void, stopped: () => boolean = () => false): Promise<string> {
   const hasher = await createSHA256();
   hasher.init();
   const out = await (await dir.getFileHandle(file.name, { create: true })).createWritable();
   try {
     // Compressed when offered, and survives dropped connections (pack/resumable.ts).
+    // Network chunks are small (~16-64 KB) and each disk write has a fixed cost, so they are
+    // gathered into ~4 MB writes: noticeably faster on phones, with bounded memory.
+    const WRITE_BYTES = 4 << 20;
+    let pending: Uint8Array<ArrayBuffer>[] = [];
+    let pendingBytes = 0;
+    const flush = async () => {
+      if (!pendingBytes) return;
+      const buf = new Uint8Array(pendingBytes);
+      let at = 0;
+      for (const c of pending) {
+        buf.set(c, at);
+        at += c.byteLength;
+      }
+      pending = [];
+      pendingBytes = 0;
+      await out.write(buf);
+    };
     for await (const chunk of packFileChunks(base, file, onBytes)) {
+      if (stopped()) throw new Error('stopped'); // another file of this pack failed: stop spending data
       hasher.update(chunk);
-      await out.write(chunk);
+      pending.push(chunk);
+      pendingBytes += chunk.byteLength;
+      if (pendingBytes >= WRITE_BYTES) await flush();
     }
+    await flush();
     await out.close();
   } catch (err) {
     await out.abort().catch(() => undefined); // keep the real error, not "cannot close errored stream"
@@ -127,21 +148,31 @@ export const packStore = {
     const root = await packsDir();
     const dir = await root.getDirectoryHandle(key, { create: true });
     try {
-      for (const f of manifest.files) {
+      // All files at once: several connections fill a phone's link far better than one (most of
+      // all on mobile networks with high latency), and unpacking, hashing and writing one file
+      // overlap with downloading the others. Each file still resumes on its own.
+      let failure: unknown = null;
+      const results = await Promise.allSettled(manifest.files.map(async (f) => {
         let loaded = 0;
         const onBytes = (n: number) => {
           loaded += n;
           overall += n;
           onProgress?.({ file: f.name, loaded, total: f.size, overall: overall / total });
         };
-        if (f.name === 'search.sqlite') {
-          // Streams straight into SQLite's storage (verified on the way), never stored twice.
-          await search.install(key, base, f, onBytes, token);
-          continue;
+        try {
+          if (f.name === 'search.sqlite') {
+            // Streams straight into SQLite's storage (verified on the way), never stored twice.
+            await search.install(key, base, f, onBytes, token);
+            return;
+          }
+          const hash = await downloadTo(base, f, dir, onBytes, () => failure !== null);
+          if (hash !== f.sha256) throw new Error(`Checksum mismatch for ${f.name}`);
+        } catch (err) {
+          failure ??= err; // the first real error is the one people see
+          throw err;
         }
-        const hash = await downloadTo(base, f, dir, onBytes);
-        if (hash !== f.sha256) throw new Error(`Checksum mismatch for ${f.name}`);
-      }
+      }));
+      if (results.some((r) => r.status === 'rejected')) throw failure;
       await writeJson(dir, 'manifest.json', manifest);
     } catch (err) {
       await root.removeEntry(key, { recursive: true }).catch(() => undefined);

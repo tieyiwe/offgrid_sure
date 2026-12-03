@@ -53,7 +53,14 @@ test('installs the pack, then searches and routes with the network disabled', as
   await waitForServiceWorker(page);
 
   // 1. Install (online).
+  // Not on known Wi-Fi: a nudge toward Wi-Fi, never a wall. "Wait" starts nothing; "Download now" does.
   await page.getByTestId('install-pack').click();
+  await expect(page.getByTestId('data-prompt')).toContainText('Wi-Fi is usually faster');
+  await page.getByTestId('wait-wifi').click();
+  await expect(page.getByTestId('data-prompt')).toBeHidden();
+  await expect(page.getByTestId('install-pack')).toBeEnabled();
+  await page.getByTestId('install-pack').click();
+  await page.getByTestId('download-now').click();
   await expect(page.getByTestId('status-pill')).toContainText('Offline ready', { timeout: 8 * 60_000 });
 
   // 1b. One-tap map update: the server now offers a newer version of the same region.
@@ -64,12 +71,14 @@ test('installs the pack, then searches and routes with the network disabled', as
   });
   await page.reload();
   await page.getByTestId('pack-update').getByRole('button', { name: 'Update' }).click();
+  await page.getByTestId('download-now').click();
   await expect(page.getByText('Maryland map updated.')).toBeVisible({ timeout: 8 * 60_000 });
   await page.unroute('**/packs/us-md/manifest.json');
 
   // 1c. Multi-state: add Delaware from the Packs tab; Maryland keeps working.
   await page.getByTestId('tab-packs').click();
   await page.getByRole('button', { name: 'Download Delaware' }).click();
+  await page.getByTestId('download-now').click();
   await expect(page.getByTestId('installed-us-de')).toBeVisible({ timeout: 4 * 60_000 });
   await expect(page.getByTestId('installed-us-md')).toBeVisible();
   await page.getByTestId('tab-map').click();
