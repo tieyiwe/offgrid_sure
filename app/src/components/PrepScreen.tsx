@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { retryLocation } from '../hooks/useGeolocation';
 import { goToPlace } from '../lib/actions';
 import { showToast } from '../lib/backNav';
+import { privateLocked, unlockPrivateInfo } from '../lib/privateInfo';
+import type { ReadyRoute } from '../lib/prepState';
 import { formatDistance, formatDuration } from '../lib/format';
 import { buildReadyRoutes, type CheckId, type PrepState, readBattery, readiness, readinessScore, savePrep, SUPPLIES, waterGallons } from '../lib/prep';
 import { checkPackUpdate } from '../lib/updates';
@@ -19,6 +21,16 @@ function update(patch: Partial<PrepState>): void {
   const next = { ...useApp.getState().prep, ...patch };
   savePrep(next);
   useApp.getState().set({ prep: next });
+}
+
+/** Opens a ready route; the one home asks for the phone lock first, when one is set. */
+async function openReadyRoute(r: ReadyRoute, t: (k: string) => string): Promise<void> {
+  const home = r.kind === 'home';
+  if (home && privateLocked() && !(await unlockPrivateInfo())) {
+    showToast(t('home.lockedHome'));
+    return;
+  }
+  goToPlace({ name: r.name, subtitle: t(`prep.kind.${r.kind}`), point: r.point, private: home });
 }
 
 /** Finds the nearest hospital and shelter (and home) and routes them, offline. */
@@ -47,6 +59,7 @@ export function PrepScreen() {
   const pack = useApp((s) => s.pack);
   const position = useApp((s) => s.position);
   const positionError = useApp((s) => s.positionError);
+  const locked = useApp((s) => !!s.profile.lock && !s.unlocked);
   const packUpdates = useApp((s) => s.packUpdates);
   const [battery, setBattery] = useState<{ level: number; charging: boolean } | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -174,14 +187,14 @@ export function PrepScreen() {
           {prep.readyRoutes.length === 0 && <p className="text-[13px] text-text-muted">{t('prep.routesEmpty')}</p>}
           {prep.readyRoutes.map((r) => (
             <button key={r.kind} type="button" data-testid={`prep-route-${r.kind}`}
-              onClick={() => { goToPlace({ name: r.name, subtitle: t(`prep.kind.${r.kind}`), point: r.point }); }}
+              onClick={() => void openReadyRoute(r, t)}
               className="flex items-center gap-3 rounded-card border border-border bg-surface p-3 text-left">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-info-soft text-info" aria-hidden><Route size={20} strokeWidth={2.2} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] font-semibold uppercase tracking-wide text-text-muted">{t(`prep.kind.${r.kind}`)}</span>
                 <span className="block truncate text-[15px] font-semibold text-text">{r.name}</span>
                 <span className="block text-[12px] text-text-2">
-                  {r.distance !== null && r.duration !== null
+                  {r.kind === 'home' && locked ? t('home.lockedRoute') : r.distance !== null && r.duration !== null
                     ? `${formatDistance(r.distance, t, i18n.language)} · ${formatDuration(r.duration, t)}`
                     : t('prep.noRoute')}
                 </span>

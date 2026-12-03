@@ -7,7 +7,7 @@ import { PAYMENTS_ON, contactLimit } from '../lib/billing';
 import { Fingerprint, Home, Lock, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createPhoneLock, phoneLockAvailable, verifyPhoneLock } from '../lib/cardLock';
+import { createPhoneLock, phoneLockAvailable } from '../lib/cardLock';
 import { CARD_FIELDS, type CardField, type Profile, publicCardLines, resetLockedProfile, saveProfile } from '../lib/profile';
 import { useApp } from '../store/appStore';
 import { EmergencyQr } from './EmergencyQr';
@@ -21,14 +21,7 @@ function update(patch: Partial<Profile>): void {
   useApp.getState().set({ profile: next });
 }
 
-/** Ask for fingerprint / Face ID / PIN; on success the private info opens for this session. */
-export async function unlockPrivateInfo(): Promise<boolean> {
-  const lock = useApp.getState().profile.lock;
-  if (!lock) return true;
-  const ok = await verifyPhoneLock(lock.credentialId);
-  if (ok) useApp.getState().set({ unlocked: true });
-  return ok;
-}
+import { unlockPrivateInfo } from '../lib/privateInfo';
 
 const input = 'h-12 w-full rounded-[12px] border border-border bg-bg px-3 text-[16px] text-text placeholder:text-text-muted'; // 16px: iOS zooms into smaller inputs
 const sosBtn = 'flex h-14 items-center justify-center gap-2 rounded-[14px] bg-danger text-[16px] font-bold text-white';

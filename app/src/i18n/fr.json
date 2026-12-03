@@ -150,6 +150,8 @@
   },
   "home": {
     "getMeHome": "Rentrer chez moi",
+    "lockedHome": "Déverrouillez avec le verrou du téléphone pour rentrer : votre adresse est privée.",
+    "lockedRoute": "Déverrouillez pour voir",
     "setHome": "Définir mon domicile",
     "findHelp": "Trouver de l’aide près de moi"
   },

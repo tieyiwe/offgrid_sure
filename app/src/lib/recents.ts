@@ -32,7 +32,8 @@ function save(list: Recent[]): void {
 }
 
 /** Adds (or moves to the top) a destination; the same spot within ~30 m counts as one. */
-export function addRecent(list: Recent[], r: Omit<Recent, 'usedAt'>): Recent[] {
+export function addRecent(list: Recent[], r: Omit<Recent, 'usedAt'> & { private?: boolean }): Recent[] {
+  if (r.private) return list; // home: kept behind the phone lock, not in the open recents list
   const same = (a: LonLat, b: LonLat) => Math.abs(a[0] - b[0]) < 0.0003 && Math.abs(a[1] - b[1]) < 0.0003;
   const next = [{ ...r, usedAt: Date.now() }, ...list.filter((x) => !same(x.point, r.point))].slice(0, MAX);
   save(next);

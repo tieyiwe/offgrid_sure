@@ -7,6 +7,8 @@ import type { RankedHit } from '../search/query';
 import { search } from '../search/searchClient';
 import { type Destination, useApp } from '../store/appStore';
 import { addRecent } from './recents';
+import { showToast } from './backNav';
+import { privateLocked, unlockPrivateInfo } from './privateInfo';
 import i18n from '../i18n';
 import { detectRegion } from '../pack/coverage';
 
@@ -93,8 +95,13 @@ export async function getMeHome(): Promise<void> {
     set({ tab: 'me' });
     return;
   }
+  // Home is private info: behind the phone lock when one is set.
+  if (privateLocked() && !(await unlockPrivateInfo())) {
+    showToast(i18n.t('home.lockedHome'));
+    return;
+  }
   set({ tab: 'map' });
-  chooseDestination({ name: profile.home.label, subtitle: '', point: profile.home.point });
+  chooseDestination({ name: profile.home.label, subtitle: '', point: profile.home.point, private: true });
   await computeRoute();
   if (useApp.getState().route.status === 'ready') startNavigation();
 }

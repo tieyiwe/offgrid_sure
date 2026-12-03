@@ -44,6 +44,8 @@ export interface Destination {
   name: string;
   subtitle: string;
   point: LonLat;
+  /** Private (home): never kept in recent places, where it would show without the phone lock. */
+  private?: boolean;
 }
 
 export type RouteState =

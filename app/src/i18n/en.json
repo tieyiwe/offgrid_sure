@@ -150,6 +150,8 @@
   },
   "home": {
     "getMeHome": "Get me home",
+    "lockedHome": "Unlock with your phone lock to go home: your home address is private.",
+    "lockedRoute": "Unlock to see",
     "setHome": "Set home",
     "findHelp": "Find help near me"
   },
