@@ -78,3 +78,8 @@ const key = await unsubKey(env, 'buyer@example.com');
 ok(post.status === 200 && store.has(key) && !key.includes('example'), 'POST unsubscribes; stored as a hash, not the address');
 const bad = new URL(url); bad.searchParams.set('t', 'x');
 ok((await (await handleApi(new Request(bad, { method: 'POST' }), env, bad, SEC)).text()).includes('not valid') && store.size === 1, 'bad link changes nothing');
+// service notices: to every buyer, no unsubscribe, reply invitation
+const svc = await buildNews({ ...env, MAIL_POSTAL_ADDRESS: '' }, 'buyer@example.com', 'Maryland map update', 'A fresher map is ready.', 'service');
+const svcBody = Buffer.from(svc.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString();
+ok(!svc.includes('List-Unsubscribe') && !svcBody.includes('Unsubscribe'), 'service notice: no unsubscribe link');
+ok(svcBody.includes('service message because you bought') && svcBody.includes('reply to this email'), 'service notice: says why and invites replies');

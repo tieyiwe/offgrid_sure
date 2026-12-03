@@ -65,13 +65,21 @@ export async function checkUnsubscribe(env, e, t) {
 const encodeWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${btoa(String.fromCharCode(...enc.encode(s)))}?=`);
 const wrap76 = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 
-/** A plain-text email with the unsubscribe footer and headers. */
-export async function buildNews(env, to, subject, body) {
-  const unsub = await unsubscribeUrl(env, to);
+/**
+ * A plain-text email. `kind`:
+ *  - 'news': promotional, only to buyers who opted in; unsubscribe link + headers and the postal
+ *    address (US CAN-SPAM).
+ *  - 'service': about something people bought (map updates, outages, policy changes, safety
+ *    notices); goes to every buyer, no unsubscribe, must not sell anything.
+ */
+export async function buildNews(env, to, subject, body, kind = 'news') {
+  const unsub = kind === 'news' ? await unsubscribeUrl(env, to) : null;
   const from = env.SMTP_USER;
-  const text = `${body.trim()}\n\n--\nYou're getting this because you asked for OffgridSure news when you bought your maps.\n`
-    + `Unsubscribe with one tap: ${unsub}\n`
-    + `OffgridSure, Tiblogics, a division of Tilo Group LLC. ${env.MAIL_POSTAL_ADDRESS ?? ''}\n`;
+  const footer = kind === 'news'
+    ? `You're getting this because you asked for OffgridSure news when you bought your maps.\nUnsubscribe with one tap: ${unsub}\n`
+    : "You're getting this service message because you bought OffgridSure maps. Questions? Just reply to this email.\n";
+  const text = `${body.trim()}\n\n--\n${footer}`
+    + `OffgridSure, Tiblogics, a division of Tilo Group LLC.${env.MAIL_POSTAL_ADDRESS ? ` ${env.MAIL_POSTAL_ADDRESS}` : ''}\n`;
   const id = crypto.randomUUID();
   const headers = [
     `From: OffgridSure <${from}>`,
@@ -80,8 +88,7 @@ export async function buildNews(env, to, subject, body) {
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${id}@offgridsure.com>`,
     'MIME-Version: 1.0',
-    `List-Unsubscribe: <${unsub}>, <mailto:${from}?subject=unsubscribe>`,
-    'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
+    ...(unsub ? [`List-Unsubscribe: <${unsub}>, <mailto:${from}?subject=unsubscribe>`, 'List-Unsubscribe-Post: List-Unsubscribe=One-Click'] : []),
     'Content-Type: text/plain; charset=utf-8',
     'Content-Transfer-Encoding: base64',
   ];

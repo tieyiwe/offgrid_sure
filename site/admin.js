@@ -469,7 +469,7 @@ function cleanBody(v, max) {
  * Buyers who ticked "Send me OffgridSure news" at checkout and haven't unsubscribed. Read from
  * Stripe each time (the email lives there, with the payment), never copied into our storage.
  */
-async function newsAudience(env) {
+async function newsAudience(env, kind = 'news') {
   const seen = new Map(); // email -> unsubscribe key
   let after = null;
   for (let page = 0; page < 50; page++) {
@@ -477,15 +477,21 @@ async function newsAudience(env) {
     const list = await stripe(env, 'GET', `checkout/sessions?${q}`);
     for (const s of list.data ?? []) {
       const email = normEmail(s.customer_details?.email);
-      if (s.metadata?.news === '1' && s.payment_status === 'paid' && email.includes('@') && !seen.has(email)) seen.set(email, null);
+      if (s.payment_status !== 'paid' || !email.includes('@') || seen.has(email)) continue;
+      if (kind === 'news' ? s.metadata?.news === '1' : true) seen.set(email, s.metadata?.code ?? null);
     }
     if (!list.has_more || !list.data?.length) break;
     after = list.data[list.data.length - 1].id;
   }
   const out = [];
-  for (const email of seen.keys()) {
+  for (const [email, code] of seen) {
     const key = await unsubKey(env, email);
-    if (!(await env.SITE.head(key))) out.push({ email, key: key.slice('.unsubscribed/'.length) });
+    if (kind === 'news') {
+      if (await env.SITE.head(key)) continue; // unsubscribed from news
+    } else if (code && CODE_RE.test(code) && (await loadRecord(env, code))?.revoked) {
+      continue; // refunded: no longer a customer to send service notices to
+    }
+    out.push({ email, key: key.slice('.unsubscribed/'.length) });
   }
   return out;
 }
@@ -582,8 +588,9 @@ async function api(request, env, url, email) {
         return json({ entries: await readAudit(env) });
       case 'news': {
         const checks = mailChecks(env);
-        const audience = env.STRIPE_SECRET_KEY ? await newsAudience(env).then((a) => a.length, () => null) : null;
-        return json({ checks, audience, campaigns: await listCampaigns(env) });
+        const count = (kind) => (env.STRIPE_SECRET_KEY ? newsAudience(env, kind).then((a) => a.length, () => null) : null);
+        const [audience, buyers] = await Promise.all([count('news'), count('service')]);
+        return json({ checks, audience, buyers, campaigns: await listCampaigns(env) });
       }
       default:
         return fail('not-found', 404);
@@ -641,13 +648,13 @@ async function api(request, env, url, email) {
       const subject = cleanText(body.subject, 150);
       need(subject, 'bad-subject');
       const text = cleanBody(body.body, 6000);
-      const [r] = await sendMail(env, [{ to: email, data: await buildNews(env, email, `[Test] ${subject}`, text) }]);
+      const kind = body.kind === 'service' ? 'service' : 'news';
+      const [r] = await sendMail(env, [{ to: email, data: await buildNews(env, email, `[Test] ${subject}`, text, kind) }]);
       if (!r.ok) return fail('send-failed', 502);
       return json({ sentTo: email });
     }
     case 'news/send': {
       need(mailReady(env), 'mail-not-configured');
-      need(env.MAIL_POSTAL_ADDRESS, 'postal-address-missing'); // required in marketing email (CAN-SPAM)
       need(env.STRIPE_SECRET_KEY, 'stripe-not-configured');
       let c;
       if (body.id) {
@@ -657,15 +664,18 @@ async function api(request, env, url, email) {
       } else {
         const subject = cleanText(body.subject, 150);
         need(subject, 'bad-subject');
-        c = { id: crypto.randomUUID(), subject, body: cleanBody(body.body, 6000), created: new Date().toISOString(), by: email, sent: [], bounced: [], done: false };
-        await audit(env, email, 'news.create', c.id, { subject });
+        const kind = body.kind === 'service' ? 'service' : 'news';
+        c = { id: crypto.randomUUID(), kind, subject, body: cleanBody(body.body, 6000), created: new Date().toISOString(), by: email, sent: [], bounced: [], done: false };
+        await audit(env, email, 'news.create', c.id, { subject, kind });
       }
+      const kind = c.kind ?? 'news';
+      if (kind === 'news') need(env.MAIL_POSTAL_ADDRESS, 'postal-address-missing'); // required in marketing email (CAN-SPAM)
       // Recomputed each batch: someone who unsubscribed meanwhile is skipped; nobody gets it twice.
-      const audience = await newsAudience(env);
+      const audience = await newsAudience(env, kind);
       const pending = (a) => !c.sent.includes(a.key) && !c.bounced.includes(a.key);
       const batch = audience.filter(pending).slice(0, NEWS_BATCH);
       if (batch.length) {
-        const msgs = await Promise.all(batch.map(async (a) => ({ to: a.email, data: await buildNews(env, a.email, c.subject, c.body) })));
+        const msgs = await Promise.all(batch.map(async (a) => ({ to: a.email, data: await buildNews(env, a.email, c.subject, c.body, kind) })));
         let results;
         try {
           results = await sendMail(env, msgs);

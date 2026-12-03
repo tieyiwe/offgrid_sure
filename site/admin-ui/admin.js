@@ -360,33 +360,53 @@ const views = {
     const subject = h('input', { id: 'nsub', maxlength: 150, placeholder: 'e.g. California, Oregon and Washington maps are here' });
     const text = h('textarea', { id: 'nbody', rows: 10, maxlength: 6000, placeholder: 'Write in plain words. A one-tap unsubscribe link and your business address are added at the bottom automatically.' });
     const status = h('p', { class: 'muted small', role: 'status' });
+    // Two kinds: service notices go to every buyer (no selling); news only to buyers who opted in.
+    let kind = 'service';
+    const KINDS = {
+      service: { who: `All buyers (${d.buyers ?? '?'})`, button: 'Send to all buyers',
+        hint: 'For information about what people bought: map updates, outages, policy changes, safety notices. Do not promote anything here (no upgrades, offers or new paid states), or it legally becomes a news email. No postal address needed.' },
+      news: { who: `Buyers who asked for news (${d.audience ?? '?'})`, button: 'Send to everyone who opted in',
+        hint: 'For promotion: new states, new features, offers. Only buyers who ticked the news box get it, with a one-tap unsubscribe link and your postal address added automatically.' },
+    };
+    const hint = h('p', { class: 'muted small' });
+    const choice = h('div', { class: 'row', role: 'radiogroup', 'aria-label': 'Kind of email' }, ...Object.entries(KINDS).map(([k, v]) =>
+      h('label', { class: 'row' }, h('input', { type: 'radio', name: 'nkind', value: k, checked: k === kind, style: 'width:auto;min-height:0', onchange: () => setKind(k) }), ` ${v.who}`)));
+    const setKind = (k) => {
+      kind = k;
+      hint.textContent = KINDS[k].hint;
+      if (!current) go.textContent = KINDS[k].button;
+    };
     const test = h('button', { class: 'btn', type: 'button', onclick: () => busy(test, async () => {
-      const r = await api('news/test', { subject: subject.value, body: text.value });
+      const r = await api('news/test', { subject: subject.value, body: text.value, kind });
       flash(`Test sent to ${r.sentTo}. Check how it looks before sending to everyone.`);
     }) }, 'Send me a test');
     let current = null;
     const go = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
-      if (!current && !(await confirmDialog('Send to everyone who opted in?', `${d.audience ?? '?'} people will get this email. It goes out in groups of 40: press "Send next group" until it says done.`, { ok: 'Start sending' }))) return;
+      const n = kind === 'service' ? d.buyers : d.audience;
+      if (!current && !(await confirmDialog(kind === 'service' ? 'Send this service notice to all buyers?' : 'Send this news to everyone who opted in?',
+        `${n ?? '?'} people will get this email. It goes out in groups of 40: press "Send next group" until it says done.`, { ok: 'Start sending' }))) return;
       busy(go, async () => {
-        const r = await api('news/send', current ? { id: current } : { subject: subject.value, body: text.value });
+        const r = await api('news/send', current ? { id: current } : { subject: subject.value, body: text.value, kind });
         current = r.done ? null : r.id;
         status.textContent = r.done ? `Done: sent to ${r.sent}${r.failed ? `, ${r.failed} address(es) refused by the mail server` : ''}.`
           : `Sent ${r.sent} so far, ${r.remaining} to go.`;
-        go.textContent = r.done ? 'Send to everyone who opted in' : 'Send next group';
+        go.textContent = r.done ? KINDS[kind].button : 'Send next group';
         subject.disabled = text.disabled = Boolean(current);
       });
     } }, 'Send to everyone who opted in');
     const setup = h('ul', { class: 'small' },
       h('li', {}, c.mailbox ? `Mailbox: ${c.from} ✓` : 'Mailbox: not set (SMTP_USER var and SMTP_PASSWORD secret)'),
-      h('li', {}, c.postalAddress ? 'Postal address in footer ✓' : 'Postal address: missing (MAIL_POSTAL_ADDRESS var). Required to send news.'));
-    const history = (d.campaigns ?? []).map((x) => h('li', {}, `${fmtDate(x.created)} · "${x.subject}" · ${x.sentCount} sent${x.failedCount ? `, ${x.failedCount} refused` : ''}${x.done ? '' : ' (not finished)'}`, x.done ? null
-      : h('button', { class: 'btn small', type: 'button', onclick: () => { current = x.id; subject.value = x.subject; subject.disabled = text.disabled = true; go.textContent = 'Send next group'; go.click(); } }, 'Continue')));
+      h('li', {}, c.postalAddress ? 'Postal address in footer ✓' : 'Postal address: missing (MAIL_POSTAL_ADDRESS var). Needed for news only; service notices can go out without it.'));
+    const history = (d.campaigns ?? []).map((x) => h('li', {}, `${fmtDate(x.created)} · ${x.kind === 'service' ? 'Service' : 'News'} · "${x.subject}" · ${x.sentCount} sent${x.failedCount ? `, ${x.failedCount} refused` : ''}${x.done ? '' : ' (not finished)'}`, x.done ? null
+      : h('button', { class: 'btn small', type: 'button', onclick: () => { current = x.id; kind = x.kind ?? 'news'; subject.value = x.subject; subject.disabled = text.disabled = true; go.textContent = 'Send next group'; go.click(); } }, 'Continue')));
+    setKind(kind);
     main.replaceChildren(
-      h('div', { class: 'card' }, h('h2', {}, 'News email'),
-        h('p', {}, d.audience === null ? 'Could not read the opt-in list from Stripe right now.' : `${d.audience} buyer(s) asked for news and are still subscribed.`),
-        h('p', { class: 'muted small' }, 'Only buyers who ticked "Send me OffgridSure news" at checkout get these. Receipts and restore codes come from Stripe, not from here.'),
+      h('div', { class: 'card' }, h('h2', {}, 'Email buyers'),
+        h('p', {}, d.buyers === null ? 'Could not read buyers from Stripe right now.' : `${d.buyers} buyer(s) in total, ${d.audience ?? '?'} of them asked for news.`),
+        h('p', { class: 'muted small' }, 'Emails go from your mailbox through Titan. Receipts and restore codes still come from Stripe, not from here.'),
         setup),
       h('div', { class: 'card' },
+        h('p', {}, h('strong', {}, 'Who gets it')), choice, hint,
         h('label', { for: 'nsub' }, 'Subject'), subject,
         h('label', { for: 'nbody' }, 'Message'), text,
         h('div', { class: 'row end' }, test, go), status),
