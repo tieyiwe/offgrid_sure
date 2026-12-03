@@ -26,10 +26,14 @@ export async function checkPackUpdate(): Promise<'available' | 'current' | 'offl
       result = result === 'available' ? result : 'offline';
       continue;
     }
+    // While an update downloads, the installed manifest is still the old version: don't turn
+    // its progress bar back into an "Update" button (a second tap would start a second,
+    // concurrent install of the same state).
+    const updating = useApp.getState().packUpdates[r.manifest.id]?.status === 'updating';
     if (latest.version > r.manifest.version) {
-      setUpdate(r.manifest.id, { status: 'available', manifest: latest });
+      if (!updating) setUpdate(r.manifest.id, { status: 'available', manifest: latest });
       result = 'available';
-    } else if (useApp.getState().packUpdates[r.manifest.id]?.status !== 'updating') {
+    } else if (!updating) {
       setUpdate(r.manifest.id, null);
     }
   }
@@ -38,7 +42,7 @@ export async function checkPackUpdate(): Promise<'available' | 'current' | 'offl
 
 export async function runPackUpdate(id: string): Promise<void> {
   const entry = catalogEntry(id);
-  if (!entry) return;
+  if (!entry || useApp.getState().packUpdates[id]?.status === 'updating') return; // one at a time
   if (blockedByWifiOnly()) return setUpdate(id, { status: 'wifi' });
   try {
     setUpdate(id, { status: 'updating', percent: 0 });

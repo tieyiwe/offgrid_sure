@@ -8,7 +8,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { useEffect, useRef } from 'react';
 import { pauseFollowing } from '../nav/navigator';
 import { type Region, useApp } from '../store/appStore';
-import { attachMap, detachMap, resize, showPosition, showTrail } from './mapController';
+import { addRegionToMap, attachMap, detachMap, removeRegionFromMap, resize, showPosition, showTrail } from './mapController';
 import { buildStyle } from './style';
 
 interface Props {
@@ -56,6 +56,15 @@ export function MapView({ regions, onBearing, onLongPress }: Props) {
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     map.on('load', () => {
       attachMap(map);
+      // States opened or removed after the style was built but before the map finished loading
+      // (boot opens installed states one by one; addRegionToMap/removeRegionFromMap are no-ops
+      // until attachMap) would otherwise never show, or never leave, until a reload.
+      const pack = useApp.getState().pack;
+      const now = pack.status === 'ready' ? pack.regions : [];
+      for (const r of initialRegions.current) {
+        if (!now.some((x) => x.manifest.id === r.manifest.id)) removeRegionFromMap(r.manifest.id);
+      }
+      for (const r of now) if (!initialRegions.current.includes(r)) addRegionToMap(r.manifest.id, r.tilesKey);
       showPosition(useApp.getState().position, useApp.getState().heading);
       showTrail(useApp.getState().trail.points);
       setState({ mapCenter: map.getCenter().toArray() as [number, number] });
