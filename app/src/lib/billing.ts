@@ -35,11 +35,25 @@ export interface License {
 
 const KEY = 'license';
 
+/** Key details the phone needs to keep its key fresh (see `refreshLicense`). */
+interface KeyInfo {
+  code?: string;
+  /** This phone's key generation: a newer key replaces the older one on the server. */
+  gen?: number;
+  /** Issued / expires, in seconds. */
+  iat?: number;
+  exp?: number;
+}
+
+function payload(token: string): Partial<License> & KeyInfo {
+  const body = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(atob(body)) as Partial<License> & KeyInfo;
+}
+
 /** The license payload, decoded (the server checks the signature; the phone only reads it). */
 function decode(token: string): License | null {
   try {
-    const body = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
-    const p = JSON.parse(atob(body)) as Partial<License>;
+    const p = payload(token);
     return typeof p.code === 'string' && (p.tier === 1 || p.tier === 2 || p.tier === 3) && Array.isArray(p.states)
       ? { code: p.code, tier: p.tier, states: p.states.filter((s) => typeof s === 'string') } : null;
   } catch {
@@ -144,6 +158,17 @@ export function deviceLabel(): string {
 
 const thisDevice = (replace?: string) => ({ device: deviceId(), label: deviceLabel(), ...(replace ? { replace } : {}) });
 
+/** The generation of the key this phone holds for `code`, so restoring on the same phone is free. */
+function heldGen(code: string): number | undefined {
+  const t = licenseToken();
+  try {
+    const p = t ? payload(t) : null;
+    return p && p.code === code && Number.isInteger(p.gen) ? p.gen : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The state someone picked before paying, downloaded as soon as they come back from checkout. */
 export function setPendingState(id: string | null): void {
   try {
@@ -195,7 +220,8 @@ export async function claimFromReturn(): Promise<License | 'cancelled' | null> {
  * plan from that phone to this one (a few times a month at most, so a code can't be passed around).
  */
 export async function restore(code: string, replace?: string): Promise<License> {
-  const { token } = await post<{ token: string }>('restore', { code: code.trim().toUpperCase(), ...thisDevice(replace) });
+  const clean = code.trim().toUpperCase();
+  const { token } = await post<{ token: string }>('restore', { code: clean, gen: heldGen(clean), ...thisDevice(replace) });
   return save(token);
 }
 
@@ -217,6 +243,40 @@ export async function claimState(stateId: string): Promise<void> {
   if (!PAYMENTS_ON || !lic || !tier || tier.maps === 'all' || lic.states.includes(stateId)) return;
   const { token } = await post<{ token: string }>('assign', { token: licenseToken(), state: stateId });
   save(token);
+}
+
+const DAY_MS = 86_400_000;
+let refreshing: Promise<void> | null = null;
+
+/**
+ * Keeps this phone's key fresh before a download. Keys last 14 days and each phone slot accepts
+ * only its newest key, so a copy of this phone's data stops working once this phone refreshes.
+ * Refreshes when the key is a day old or has under a week left (or predates expiry). Offline:
+ * does nothing (maps on the phone never need a key). Calls are shared, never run twice at once.
+ */
+export function refreshLicense(): Promise<void> {
+  if (!PAYMENTS_ON) return Promise.resolve();
+  refreshing ??= (async () => {
+    const token = licenseToken();
+    if (!token) return;
+    let p: KeyInfo;
+    try { p = payload(token); } catch { return; }
+    const now = Date.now();
+    const fresh = p.iat !== undefined && p.exp !== undefined && now - p.iat * 1000 < DAY_MS && p.exp * 1000 - now > 7 * DAY_MS;
+    if (fresh) return;
+    try {
+      const { token: next } = await post<{ token: string }>('refresh', { token });
+      save(next);
+    } catch (err) {
+      // The plan moved to another phone, a newer copy took this slot, or it was refunded.
+      if (err instanceof BillingError && (err.message === 'device-removed' || err.message === 'revoked')) {
+        dropLicense();
+        throw err;
+      }
+      // No signal or a server hiccup: keep the current key (it may still be valid).
+    }
+  })().finally(() => { refreshing = null; });
+  return refreshing;
 }
 
 /** Sets the download license at start-up. */

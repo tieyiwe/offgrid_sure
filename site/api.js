@@ -144,6 +144,21 @@ export const SWAPS_PER_30_DAYS = 3;
 const DOWNLOAD_LOG = 50;
 const DAY = 86_400_000;
 const DEVICE_RE = /^[a-f0-9]{32}$/;
+/** An unlock key lasts this long; the app refreshes it before downloading (maps on the phone never expire). */
+const TOKEN_DAYS = 14;
+
+/**
+ * Whether a token may still download for its phone: the phone is on the license, the token is the
+ * phone's current generation (an older copy was overtaken) and not expired. Tokens from before
+ * generations existed carry none and pass until their phone first refreshes.
+ */
+function tokenProblem(rec, lic, now = Date.now()) {
+  const dev = rec.devices?.find((d) => d.id === lic.device);
+  if (!dev) return 'device-removed';
+  if (dev.gen !== undefined && (lic.gen ?? 0) !== dev.gen) return 'device-removed';
+  if (lic.exp !== undefined && now / 1000 > lic.exp) return 'license-expired';
+  return null;
+}
 /** "iPhone · Safari": a coarse label so the buyer can tell their phones apart; nothing identifying. */
 const cleanLabel = (s) => String(s ?? '').replace(/[^\w .·()-]/g, '').slice(0, 40) || 'Phone';
 export const deviceLimit = (rec) => DEVICES[rec.tier] + (rec.extraDevices ?? 0);
@@ -165,7 +180,19 @@ async function issue(env, code, tier, device) {
   const now = Date.now();
   const known = rec.devices.find((d) => d.id === device.id);
   if (known) {
-    if (now - known.seen > DAY) { known.seen = now; changed = true; }
+    // Each issue rotates the phone's key generation, and downloads accept only the current one.
+    // The same slot held by a copy of this phone's data (a different generation) must re-bind,
+    // which uses one of the plan's moves: copies can't keep taking turns for free.
+    // Free once in the first hour: the first answer may have been lost on the way to the phone.
+    const lostFirstAnswer = known.gen === 1 && device.gen === undefined && now - known.added < 3_600_000;
+    if (known.gen !== undefined && device.gen !== known.gen && !lostFirstAnswer) {
+      rec.swaps = rec.swaps.filter((t) => now - t < 30 * DAY);
+      if (rec.swaps.length >= SWAPS_PER_30_DAYS) return json({ error: 'swap-limit', retryAt: rec.swaps[0] + 30 * DAY }, 429);
+      rec.swaps.push(now);
+    }
+    known.gen = (known.gen ?? 0) + 1;
+    known.seen = now;
+    changed = true;
   } else {
     if (rec.devices.length >= deviceLimit(rec)) {
       const devices = rec.devices.map((d) => ({ id: d.id.slice(0, 8), label: d.label, seen: d.seen }));
@@ -177,15 +204,20 @@ async function issue(env, code, tier, device) {
       rec.devices = rec.devices.filter((d) => d !== old);
       rec.swaps.push(now);
     }
-    rec.devices.push({ id: device.id, label: cleanLabel(device.label), added: now, seen: now });
+    rec.devices.push({ id: device.id, label: cleanLabel(device.label), added: now, seen: now, gen: 1 });
     changed = true;
   }
   if (changed) await saveRecord(env, code, rec);
-  return json({ token: await sign(env, { code, tier: rec.tier, states: rec.states, device: device.id, iat: Math.floor(now / 1000) }) });
+  const gen = rec.devices.find((d) => d.id === device.id).gen;
+  const iat = Math.floor(now / 1000);
+  return json({ token: await sign(env, { code, tier: rec.tier, states: rec.states, device: device.id, gen, iat, exp: iat + TOKEN_DAYS * 86_400 }) });
 }
 
 /** The phone a request comes from (sent by the app). */
-const deviceOf = (body) => ({ id: String(body.device ?? ''), label: body.label, replace: typeof body.replace === 'string' ? body.replace.slice(0, 8) : undefined });
+const deviceOf = (body) => ({
+  id: String(body.device ?? ''), label: body.label, replace: typeof body.replace === 'string' ? body.replace.slice(0, 8) : undefined,
+  gen: Number.isInteger(body.gen) ? body.gen : undefined, // the generation of the key this phone holds now
+});
 
 /** Best-effort per-IP limiter (memory only, never stored or logged). */
 const hits = new Map();
@@ -330,14 +362,29 @@ async function assign(env, body) {
   if (!STATE_RE.test(state)) return fail('bad-state', 400);
   const rec = await loadRecord(env, lic.code);
   if (!rec || rec.revoked) return fail('revoked', 403);
-  if (!rec.devices?.some((d) => d.id === lic.device)) return fail('device-removed', 403);
+  const problem = tokenProblem(rec, lic);
+  if (problem) return fail(problem, problem === 'license-expired' ? 401 : 403);
   const { maps } = TIERS[rec.tier];
   if (maps !== 'all' && !rec.states.includes(state)) {
     if (rec.states.length >= maps) return fail('plan-full', 409);
     rec.states.push(state);
     await saveRecord(env, lic.code, rec);
   }
-  return issue(env, lic.code, rec.tier, { id: lic.device });
+  return issue(env, lic.code, rec.tier, { id: lic.device, gen: lic.gen });
+}
+
+/**
+ * A fresh key for this phone (before a download, or when the key is old). Expired keys are
+ * accepted here (that's the point), but only the phone's current generation.
+ */
+async function refresh(env, body) {
+  const lic = await verify(env, body.token);
+  if (!lic) return fail('bad-license', 401);
+  const rec = await loadRecord(env, lic.code);
+  if (!rec || rec.revoked) return fail('revoked', 403);
+  const problem = tokenProblem(rec, lic, 0); // time 0: expiry doesn't matter here
+  if (problem) return fail(problem, 403);
+  return issue(env, lic.code, rec.tier, { id: lic.device, gen: lic.gen });
 }
 
 /** Stripe-Signature check (t=<time>,v1=<hmac of "t.body">), 5-minute tolerance. */
@@ -402,7 +449,8 @@ async function packs(env, request, path, security) {
     if (!lic) return fail('license-required', 401);
     const rec = await loadRecord(env, lic.code);
     if (!rec || rec.revoked) return fail('revoked', 403);
-    if (!rec.devices?.some((d) => d.id === lic.device)) return fail('device-removed', 403); // replaced by another phone
+    const problem = tokenProblem(rec, lic); // replaced by another phone, an older copy, or expired
+    if (problem) return fail(problem, problem === 'license-expired' ? 401 : 403);
     if (TIERS[rec.tier].maps !== 'all' && !rec.states.includes(state)) return fail('not-in-plan', 403);
     if (starting) {
       markPlan(request, rec.tier);
@@ -506,6 +554,9 @@ export async function handleApi(request, env, url, security, ctx) {
       case '/api/find-code':
         if (limited(request, 'find', 5)) return fail('rate-limited', 429);
         return ready ? await findCode(env, await readJson(request), waitUntil) : fail('not-configured', 503);
+      case '/api/refresh':
+        if (limited(request, 'refresh', 60)) return fail('rate-limited', 429);
+        return ready ? await refresh(env, await readJson(request)) : fail('not-configured', 503);
       case '/api/assign':
         if (limited(request, 'assign', 60)) return fail('rate-limited', 429);
         return ready ? await assign(env, await readJson(request)) : fail('not-configured', 503);

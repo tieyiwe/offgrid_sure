@@ -44,7 +44,7 @@ export async function* resumableChunks(url: string): AsyncGenerator<Uint8Array<A
       if (res.status === 401 || res.status === 403) {
         // The server says why: no plan, refunded, not in the plan, or the plan moved to another phone.
         const why = ((await res.json().catch(() => ({}))) as { error?: string }).error;
-        throw new Error(why === 'device-removed' || why === 'revoked' || why === 'not-in-plan' ? why : 'license-required');
+        throw new Error(why === 'device-removed' || why === 'revoked' || why === 'not-in-plan' || why === 'license-expired' ? why : 'license-required');
       }
       throw new Error(`Download failed (${res.status}) for ${url.split('/').pop()}`);
     }

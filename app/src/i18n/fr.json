@@ -494,6 +494,7 @@
     "license-required": "Choisissez une offre pour télécharger des cartes. SOS, Rentrer chez moi et votre fiche d’urgence restent gratuits.",
     "plan-full": "Toutes les cartes de votre offre sont choisies. Passez à une offre supérieure pour ajouter des États.",
     "device-removed": "Votre offre a été déplacée vers un autre téléphone : elle ne débloque plus les téléchargements ici. Les cartes déjà présentes fonctionnent toujours. Entrez votre code de restauration pour la récupérer.",
+    "license-expired": "Votre clé de déblocage a expiré pendant que ce téléphone était hors ligne. Connectez-vous à Internet et réessayez : elle se renouvelle toute seule. Les cartes déjà présentes fonctionnent toujours.",
     "revoked": "Cet achat a été remboursé : il ne permet plus de télécharger des cartes. Les cartes déjà présentes fonctionnent toujours.",
     "not-in-plan": "Cet État ne fait pas encore partie de votre offre. Choisissez-le dans la liste des cartes ou passez à une offre supérieure."
   },

@@ -494,6 +494,7 @@
     "license-required": "Choose a plan to download maps. SOS, Get me home and your emergency card stay free.",
     "plan-full": "Your plan's maps are all chosen. Upgrade to a bigger plan to add more states.",
     "device-removed": "Your plan was moved to another phone, so it no longer unlocks downloads here. Maps already on this phone keep working. Enter your restore code to move it back.",
+    "license-expired": "Your unlock key ran out while this phone was offline. Connect to the internet and try again: it renews by itself. Maps already on this phone keep working.",
     "revoked": "This purchase was refunded, so it can no longer download maps. Maps already on this phone keep working.",
     "not-in-plan": "This state isn't in your plan yet. Choose it from the maps list or upgrade your plan."
   },
