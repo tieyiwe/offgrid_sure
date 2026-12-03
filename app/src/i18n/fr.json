@@ -589,6 +589,7 @@
     "yourPlanIs": "Votre offre : {{plan}}"
   },
   "support": {
+    "details": {"label": "Inclure les détails de mon app", "maps": "Cartes sur ce téléphone : {{list}}", "noMaps": "Aucune carte d’État sur ce téléphone pour l’instant", "code": "Code de restauration : {{code}}", "why": "Nous aide à répondre plus vite. Décochez pour n’envoyer que votre message et la version de l’app."},
     "title": "Contacter le support",
     "entryHint": "Un problème de carte, de code de restauration ou de paiement ? Dites-le-nous.",
     "intro": "Dites-nous ce qui ne va pas. Nous vous répondrons par e-mail.",

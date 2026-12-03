@@ -2,8 +2,9 @@
  * Contact support: the form's rules, its on-device draft, and sending it to POST /api/support.
  *
  * Privacy: we send only what the person typed (email, issue, message) and the app facts that
- * help answer it: app version, the state maps on this phone, whether paid maps are on, and the
- * restore code if this phone has a plan. Never their location or the phone's id.
+ * help answer it: app version and whether paid maps are on; the state maps on this phone and the
+ * restore code (if this phone has a plan) only while "Include my app details" is ticked (shown on
+ * the form with the exact values). Never their location or the phone's id.
  * Server side: site/support.js (keep the issue list and limits in step).
  */
 

@@ -18,14 +18,27 @@ const input = 'h-12 w-full rounded-[12px] border border-border bg-bg px-3 text-[
 const CODE_RE = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/;
 
 /** What support needs to know about this app (no location, no device id). */
-function appInfo(): SupportAppInfo {
-  const pack = useApp.getState().pack;
+/**
+ * App facts sent with a request. The app version and whether paid maps are on always go (they
+ * say nothing about the person); the state maps on this phone and the restore code go only when
+ * "Include my app details" stays ticked (it is shown, with the exact values, above Send).
+ */
+function appInfo(includeDetails: boolean): SupportAppInfo {
   const version = (import.meta.env.VITE_APP_VERSION as string | undefined)?.slice(0, 40);
-  const code = currentLicense()?.code;
+  const { maps, code } = appDetails();
   return {
     ...(version ? { version } : {}),
-    maps: pack.status === 'ready' ? pack.regions.map((r) => r.manifest.id).slice(0, 60) : [],
     payments: PAYMENTS_ON ? 'on' : 'off',
+    ...(includeDetails ? { maps, ...(code ? { code } : {}) } : { maps: [] }),
+  };
+}
+
+/** The optional details: state maps on this phone and the restore code (if any). */
+function appDetails(): { maps: string[]; code?: string } {
+  const pack = useApp.getState().pack;
+  const code = currentLicense()?.code;
+  return {
+    maps: pack.status === 'ready' ? pack.regions.map((r) => r.manifest.id).slice(0, 60) : [],
     ...(code && CODE_RE.test(code) ? { code } : {}),
   };
 }
@@ -68,6 +81,12 @@ export function SupportScreen() {
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState<{ id: string; email: string } | null>(null);
+  const [includeDetails, setIncludeDetails] = useState(true);
+  const details = appDetails();
+  const detailsText = [
+    details.maps.length ? t('support.details.maps', { list: details.maps.map((m) => m.replace(/^us-/, '').toUpperCase()).join(', ') }) : t('support.details.noMaps'),
+    details.code ? t('support.details.code', { code: details.code }) : null,
+  ].filter(Boolean).join(' · ');
   useEffect(() => { if (!sent) saveDraft(draft); }, [draft, sent]);
 
   const edit = (patch: Partial<SupportDraft>) => { setDraft((d) => ({ ...d, ...patch })); setError(null); };
@@ -81,7 +100,7 @@ export function SupportScreen() {
     setBusy(true);
     setError(null);
     try {
-      const id = await sendSupport(draft, i18n.language.startsWith('fr') ? 'fr' : 'en', appInfo());
+      const id = await sendSupport(draft, i18n.language.startsWith('fr') ? 'fr' : 'en', appInfo(includeDetails));
       clearDraft();
       setSent({ id, email: draft.email.trim() });
     } catch (err) {
@@ -158,6 +177,16 @@ export function SupportScreen() {
                 className="w-full rounded-[12px] border border-border bg-bg px-3 py-2.5 text-[16px] text-text placeholder:text-text-muted" />
               <span id="support-words" aria-live="polite" className={`self-end text-[12px] font-semibold ${tooLong ? 'text-danger-soft-text' : 'text-text-muted'}`}>
                 {t('support.words', { n: words, max: MAX_WORDS })}
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 rounded-[12px] border border-border bg-surface px-3 py-2.5 text-[14px] text-text">
+              <input type="checkbox" checked={includeDetails} onChange={(e) => setIncludeDetails(e.target.checked)}
+                data-testid="support-details" className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF7A1A]" />
+              <span className="flex flex-col gap-0.5">
+                <span className="font-semibold">{t('support.details.label')}</span>
+                <span className="text-[12px] text-text-2" data-testid="support-details-text">{detailsText}</span>
+                <span className="text-[12px] text-text-muted">{t('support.details.why')}</span>
               </span>
             </label>
 

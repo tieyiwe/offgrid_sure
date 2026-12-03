@@ -589,6 +589,7 @@
     "yourPlanIs": "Your plan: {{plan}}"
   },
   "support": {
+    "details": {"label": "Include my app details", "maps": "Maps on this phone: {{list}}", "noMaps": "No state maps on this phone yet", "code": "Restore code: {{code}}", "why": "Helps us answer faster. Untick to send only your message and the app version."},
     "title": "Contact support",
     "entryHint": "A problem with a map, a restore code or a payment? Tell us.",
     "intro": "Tell us what's wrong. We'll reply by email.",
