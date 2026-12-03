@@ -194,7 +194,8 @@ h1 { font-size: clamp(38px, 7vw, 64px); margin: 18px 0; max-width: 14ch; }
 
 /* Pricing */
 .plans { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.plan { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+.plans-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-items: stretch; }
+.plan { display: flex; flex-direction: column; position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
 .plan-hl { background: var(--accent-soft); border-color: var(--accent-soft-border); }
 .price { font: 700 22px var(--display); margin: 12px 0 4px; }
 .muted { color: var(--muted); font-size: 14px; }
@@ -259,3 +260,11 @@ details p { color: var(--text-2); margin-top: 10px; }
 .what-more { color: var(--text-2); margin-top: 14px; }
 .faq-more { margin-top: 22px; font-weight: 600; }
 .article .btn-accent { color: var(--on-accent); }
+
+.plan-badge { position: absolute; top: -12px; right: 18px; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 700; }
+.price-note { font-size: 14px; font-weight: 500; font-family: inherit; color: var(--text-2); }
+.plan ul { flex: 1; }
+.plan-cta { margin-top: 20px; text-align: center; }
+.plans-note { margin-top: 14px; font-size: 14px; }
+.btn-ghost { border: 1.5px solid var(--accent); color: var(--accent-text); background: transparent; }
+.btn-ghost:hover { background: var(--accent-soft); }

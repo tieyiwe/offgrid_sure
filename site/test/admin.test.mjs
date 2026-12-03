@@ -248,7 +248,7 @@ ok((await J(req('/admin/api/comp', { method: 'POST', body: { tier: 1, count: 3 }
 ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 1, count: 100 } })).status === 400, 'too many comps -> 400');
 ok((await req('/admin/api/comp', { method: 'POST', body: { tier: 1, note: 'x'.repeat(201) } })).status === 400, 'note too long -> 400');
 // The existing restore endpoint accepts comp codes (record loaded from R2 first).
-const restore = await worker.fetch(new Request(ORIGIN + '/api/restore', { method: 'POST', body: JSON.stringify({ code: c.codes[0] }) }), env);
+const restore = await worker.fetch(new Request(ORIGIN + '/api/restore', { method: 'POST', body: JSON.stringify({ code: c.codes[0], device: 'f'.repeat(32) }) }), env);
 const tok = (await restore.json()).token;
 ok(restore.status === 200 && JSON.parse(Buffer.from(tok.split('.')[0], 'base64url')).tier === 3, '/api/restore accepts a comp code');
 const [, d2] = await J(req('/admin/api/dashboard?tz=0'));

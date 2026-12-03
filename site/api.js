@@ -119,14 +119,88 @@ export const disasterUnlocked = (cfg, state) => {
 };
 
 /** The license for a paid purchase, creating its record on first use. */
-async function issue(env, code, tier) {
+/** Phones one purchase can use at the same time, by plan; self-service swaps allowed per 30 days. */
+export const DEVICES = { 1: 1, 2: 5, 3: 10 };
+export const SWAPS_PER_30_DAYS = 3;
+const DAY = 86_400_000;
+const DEVICE_RE = /^[a-f0-9]{32}$/;
+/** "iPhone · Safari": a coarse label so the buyer can tell their phones apart; nothing identifying. */
+const cleanLabel = (s) => String(s ?? '').replace(/[^\w .·()-]/g, '').slice(0, 40) || 'Phone';
+export const deviceLimit = (rec) => DEVICES[rec.tier] + (rec.extraDevices ?? 0);
+
+/**
+ * The license for a paid purchase on one phone, creating its record on first use.
+ * A purchase works on up to deviceLimit() phones at once. A reinstalled app is a new phone:
+ * when all slots are taken the buyer picks one to replace (`replace`), at most
+ * SWAPS_PER_30_DAYS times per 30 days, so a shared code keeps kicking the other phone out.
+ */
+async function issue(env, code, tier, device) {
+  if (!DEVICE_RE.test(device?.id ?? '')) return fail('bad-device', 400);
   let rec = await loadRecord(env, code);
-  if (!rec) {
-    rec = { tier, states: [], revoked: false };
-    await saveRecord(env, code, rec);
-  }
+  let changed = !rec; // first use: create the record
+  if (!rec) rec = { tier, states: [], revoked: false };
   if (rec.revoked) return fail('revoked', 403);
-  return json({ token: await sign(env, { code, tier: rec.tier, states: rec.states, iat: Math.floor(Date.now() / 1000) }) });
+  rec.devices ??= [];
+  rec.swaps ??= [];
+  const now = Date.now();
+  const known = rec.devices.find((d) => d.id === device.id);
+  if (known) {
+    if (now - known.seen > DAY) { known.seen = now; changed = true; }
+  } else {
+    if (rec.devices.length >= deviceLimit(rec)) {
+      const devices = rec.devices.map((d) => ({ id: d.id.slice(0, 8), label: d.label, seen: d.seen }));
+      if (!device.replace) return json({ error: 'devices-full', limit: deviceLimit(rec), devices }, 409);
+      const old = rec.devices.find((d) => d.id.slice(0, 8) === device.replace);
+      if (!old) return fail('bad-device', 400);
+      rec.swaps = rec.swaps.filter((t) => now - t < 30 * DAY);
+      if (rec.swaps.length >= SWAPS_PER_30_DAYS) return json({ error: 'swap-limit', retryAt: rec.swaps[0] + 30 * DAY }, 429);
+      rec.devices = rec.devices.filter((d) => d !== old);
+      rec.swaps.push(now);
+    }
+    rec.devices.push({ id: device.id, label: cleanLabel(device.label), added: now, seen: now });
+    changed = true;
+  }
+  if (changed) await saveRecord(env, code, rec);
+  return json({ token: await sign(env, { code, tier: rec.tier, states: rec.states, device: device.id, iat: Math.floor(now / 1000) }) });
+}
+
+/** The phone a request comes from (sent by the app). */
+const deviceOf = (body) => ({ id: String(body.device ?? ''), label: body.label, replace: typeof body.replace === 'string' ? body.replace.slice(0, 8) : undefined });
+
+/** Best-effort per-IP limiter (memory only, never stored or logged). */
+const hits = new Map();
+function limited(request, kind, max) {
+  const ip = request.headers.get('CF-Connecting-IP') ?? '?';
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const k = `${kind}|${ip}`;
+  const h = hits.get(k);
+  if (!h || h.hour !== hour) {
+    if (hits.size > 10_000) hits.clear();
+    hits.set(k, { hour, n: 1 });
+    return false;
+  }
+  return ++h.n > max;
+}
+
+/**
+ * "Lost your code?": Stripe re-sends the original receipt (it carries the restore code) to the
+ * email the purchase was made with. We never store the email, and the answer is the same
+ * whether or not a purchase exists, so nobody can probe who bought.
+ */
+async function findCode(env, body) {
+  const email = String(body.email ?? '').trim().toLowerCase();
+  if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email)) return fail('bad-email', 400);
+  const list = await stripe(env, 'GET', `checkout/sessions?${new URLSearchParams({ 'customer_details[email]': email, status: 'complete', limit: '10' })}`);
+  for (const s of list.data ?? []) {
+    if (s.payment_status !== 'paid' || !CODE_RE.test(s.metadata?.code ?? '') || !s.payment_intent) continue;
+    const pi = await stripe(env, 'GET', `payment_intents/${s.payment_intent}`);
+    const charge = typeof pi.latest_charge === 'string' ? pi.latest_charge : pi.latest_charge?.id;
+    if (!charge) continue;
+    // Stripe emails a receipt when receipt_email changes: clear it, then set it back.
+    await stripe(env, 'POST', `charges/${charge}`, { receipt_email: '' });
+    await stripe(env, 'POST', `charges/${charge}`, { receipt_email: email });
+  }
+  return json({ ok: true });
 }
 
 async function readJson(request, max = 4096) {
@@ -166,19 +240,19 @@ async function license(env, body) {
   const code = s.metadata?.code;
   const tier = Number(s.metadata?.tier);
   if (!CODE_RE.test(code ?? '') || !TIERS[tier]) return fail('bad-session', 400);
-  return issue(env, code, tier);
+  return issue(env, code, tier, deviceOf(body));
 }
 
 async function restore(env, body) {
   const code = String(body.code ?? '').toUpperCase();
   if (!CODE_RE.test(code)) return fail('bad-code', 400);
   const rec = await loadRecord(env, code);
-  if (rec) return rec.revoked ? fail('revoked', 403) : issue(env, code, rec.tier);
+  if (rec) return rec.revoked ? fail('revoked', 403) : issue(env, code, rec.tier, deviceOf(body));
   // Paid but never claimed (e.g. the phone died on the way back from Stripe): ask Stripe.
   const found = await stripe(env, 'GET', `payment_intents/search?${new URLSearchParams({ query: `metadata['code']:'${code}' AND status:'succeeded'` })}`);
   const pi = found.data?.[0];
   const tier = Number(pi?.metadata?.tier);
-  return pi && TIERS[tier] ? issue(env, code, tier) : fail('unknown-code', 404);
+  return pi && TIERS[tier] ? issue(env, code, tier, deviceOf(body)) : fail('unknown-code', 404);
 }
 
 async function assign(env, body) {
@@ -188,13 +262,14 @@ async function assign(env, body) {
   if (!STATE_RE.test(state)) return fail('bad-state', 400);
   const rec = await loadRecord(env, lic.code);
   if (!rec || rec.revoked) return fail('revoked', 403);
+  if (!rec.devices?.some((d) => d.id === lic.device)) return fail('device-removed', 403);
   const { maps } = TIERS[rec.tier];
   if (maps !== 'all' && !rec.states.includes(state)) {
     if (rec.states.length >= maps) return fail('plan-full', 409);
     rec.states.push(state);
     await saveRecord(env, lic.code, rec);
   }
-  return issue(env, lic.code, rec.tier);
+  return issue(env, lic.code, rec.tier, { id: lic.device });
 }
 
 /** Stripe-Signature check (t=<time>,v1=<hmac of "t.body">), 5-minute tolerance. */
@@ -245,6 +320,7 @@ async function packs(env, request, path, security) {
     if (!lic) return fail('license-required', 401);
     const rec = await loadRecord(env, lic.code);
     if (!rec || rec.revoked) return fail('revoked', 403);
+    if (!rec.devices?.some((d) => d.id === lic.device)) return fail('device-removed', 403); // replaced by another phone
     if (TIERS[rec.tier].maps !== 'all' && !rec.states.includes(state)) return fail('not-in-plan', 403);
   }
   const obj = await env.PACKS.get(`${state}/${file}`, { range: request.headers, onlyIf: request.headers });
@@ -290,7 +366,12 @@ export async function handleApi(request, env, url, security) {
       case '/api/webhook': return env.STRIPE_WEBHOOK_SECRET ? await webhook(env, request) : fail('not-configured', 503);
       case '/api/checkout': return ready ? await checkout(env, await readJson(request)) : fail('not-configured', 503);
       case '/api/license': return ready ? await license(env, await readJson(request)) : fail('not-configured', 503);
-      case '/api/restore': return ready ? await restore(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/restore':
+        if (limited(request, 'restore', 30)) return fail('too-many', 429);
+        return ready ? await restore(env, await readJson(request)) : fail('not-configured', 503);
+      case '/api/find-code':
+        if (limited(request, 'find', 5)) return fail('too-many', 429);
+        return ready ? await findCode(env, await readJson(request)) : fail('not-configured', 503);
       case '/api/assign': return ready ? await assign(env, await readJson(request)) : fail('not-configured', 503);
       default: return fail('not-found', 404);
     }

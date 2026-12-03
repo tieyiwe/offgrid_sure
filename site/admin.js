@@ -16,7 +16,7 @@
  * Secrets (Stripe key etc.) are only used server-side and never sent to the page.
  */
 import {
-  CODE_RE, CONFIG_KEY, TIERS, disasterUnlocked, loadConfig, loadRecord, newCode, paymentsOn, saveRecord, setConfigCache, stripe,
+  CODE_RE, CONFIG_KEY, SWAPS_PER_30_DAYS, TIERS, deviceLimit, disasterUnlocked, loadConfig, loadRecord, newCode, paymentsOn, saveRecord, setConfigCache, stripe,
 } from './api.js';
 import INDEX_HTML from './admin-ui/index.html';
 import ADMIN_JS from './admin-ui/admin.js';
@@ -445,6 +445,9 @@ function licenseView(code, rec) {
     code, tier: rec.tier, tierName: TIERS[rec.tier]?.name ?? '?', maps: TIERS[rec.tier]?.maps ?? 0,
     states: (rec.states ?? []).map((s) => ({ id: s, name: STATES[s] ?? s })), revoked: Boolean(rec.revoked),
     comp: Boolean(rec.comp), note: rec.comp ? rec.note ?? '' : undefined, created: rec.created ?? null, updated: rec.updated ?? null,
+    devices: (rec.devices ?? []).map((d) => ({ id: String(d.id).slice(0, 8), label: d.label ?? '', added: d.added ?? null, seen: d.seen ?? null })),
+    deviceLimit: deviceLimit(rec), extraDevices: rec.extraDevices ?? 0,
+    swaps30: (rec.swaps ?? []).filter((t) => Date.now() - t < 30 * 86_400_000).length, swapLimit: SWAPS_PER_30_DAYS,
   };
 }
 
@@ -545,7 +548,7 @@ async function api(request, env, url, email) {
         if (pi?.status !== 'succeeded' || !TIERS[pi.tier]) return fail('unknown-code', 404);
         rec = { tier: pi.tier, states: [], revoked: false };
       }
-      const before = { tier: rec.tier, states: [...(rec.states ?? [])], revoked: Boolean(rec.revoked) };
+      const before = { tier: rec.tier, states: [...(rec.states ?? [])], revoked: Boolean(rec.revoked), extraDevices: rec.extraDevices ?? 0, devices: (rec.devices ?? []).length };
       const next = { ...rec, states: [...(rec.states ?? [])] };
       if (body.revoked !== undefined) {
         need(typeof body.revoked === 'boolean', 'bad-revoked');
@@ -556,6 +559,15 @@ async function api(request, env, url, email) {
         need(Array.isArray(body.states) && body.states.length <= 60, 'bad-states');
         next.states = [...new Set(body.states.map(parseState))];
       }
+      if (body.extraDevices !== undefined) {
+        need(Number.isInteger(body.extraDevices) && body.extraDevices >= 0 && body.extraDevices <= 20, 'bad-extra-devices');
+        next.extraDevices = body.extraDevices;
+      }
+      // Lost/replaced phones: clears every phone on the code and the swap counter; the next restore claims a fresh slot.
+      if (body.resetDevices === true) {
+        next.devices = [];
+        next.swaps = [];
+      }
       const { maps } = TIERS[next.tier];
       if (maps !== 'all') need(next.states.length <= maps, 'too-many-states');
       const reason = cleanText(body.reason, 200);
@@ -564,6 +576,8 @@ async function api(request, env, url, email) {
       if (next.tier !== before.tier) changes.tier = [before.tier, next.tier];
       if (next.revoked !== before.revoked) changes.revoked = [before.revoked, next.revoked];
       if (next.states.join() !== before.states.join()) changes.states = [before.states, next.states];
+      if ((next.extraDevices ?? 0) !== before.extraDevices) changes.extraDevices = [before.extraDevices, next.extraDevices];
+      if (body.resetDevices === true && (before.devices || (rec.swaps ?? []).length)) changes.devicesReset = before.devices;
       if (!Object.keys(changes).length) return json({ license: licenseView(code, rec), unchanged: true });
       await saveRecord(env, code, next);
       await audit(env, email, 'license.update', code, { ...changes, ...(reason ? { reason } : {}) });
