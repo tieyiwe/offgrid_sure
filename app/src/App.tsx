@@ -24,7 +24,7 @@ import { installBackHandler } from './lib/backNav';
 import { setKeepAwake } from './lib/keepAwake';
 import { PrepScreen } from './components/PrepScreen';
 import { PlansScreen } from './components/PlansScreen';
-import { claimFromReturn, initBilling } from './lib/billing';
+import { claimFromReturn, initBilling, PAYMENTS_ON } from './lib/billing';
 import { showToast } from './lib/backNav';
 import { useGeolocation } from './hooks/useGeolocation';
 import { panelWidth, useLayout } from './hooks/useLayout';
@@ -32,7 +32,7 @@ import { chooseDestination } from './lib/actions';
 import { MapView } from './map/MapView';
 import { packStore } from './pack/packStore';
 import { installErrorText, installPack, openPack } from './lib/packActions';
-import type { CatalogEntry } from './pack/config';
+import { CATALOG, type CatalogEntry } from './pack/config';
 import { useApp } from './store/appStore';
 
 const RAIL = 76;
@@ -102,6 +102,12 @@ export default function App() {
   // Paid maps: set the download license; after Stripe checkout, fetch the license and show the restore code.
   useEffect(() => {
     initBilling();
+    // From the website's plan buttons (/app/#plan=2): open the plans with that one highlighted.
+    const pick = /[#&]plan=([123])\b/.exec(location.hash);
+    if (pick && PAYMENTS_ON) {
+      history.replaceState(null, '', location.pathname);
+      set({ plansOpen: true, plansTier: Number(pick[1]) as 1 | 2 | 3 });
+    }
     void claimFromReturn().then((r) => {
       if (r === 'cancelled') showToast(t('plans.cancelled'));
       else if (r) set({ license: r, plansOpen: true, plansThanks: true });
@@ -140,6 +146,17 @@ export default function App() {
       set({ pack: { status: 'error', error: installErrorText(err) } });
     }
   }, [set]);
+
+  // A state picked before checkout: on the first-run screen, download it here; otherwise the
+  // maps tab picks it up (PacksPanel) so its progress shows where people expect it.
+  const autoInstall = useApp((s) => s.autoInstall);
+  const firstRun = pack.status !== 'ready';
+  useEffect(() => {
+    if (!autoInstall || !firstRun) return;
+    const entry = CATALOG.find((c) => c.id === autoInstall);
+    set({ autoInstall: null });
+    if (entry) void install(entry);
+  }, [autoInstall, firstRun, install, set]);
 
   const onLongPress = useCallback(
     (p: [number, number]) => chooseDestination({ name: t('route.to'), subtitle: `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`, point: p }),

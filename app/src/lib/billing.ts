@@ -15,10 +15,11 @@ export const PAYMENTS_ON = (import.meta.env.VITE_PAYMENTS as string | undefined)
 export type TierId = 1 | 2 | 3;
 
 /** The three plans. Prices are display text; Stripe holds the real prices (site/wrangler.jsonc). */
-export const TIERS: { id: TierId; maps: number | 'all'; contacts: number; price: string }[] = [
-  { id: 1, maps: 1, contacts: 3, price: '$9.99' },
-  { id: 2, maps: 5, contacts: 5, price: '$26.99' },
-  { id: 3, maps: 'all', contacts: 10, price: '$89.99' },
+/** `devices`: phones that can use the plan at once (site/api.js DEVICES). */
+export const TIERS: { id: TierId; maps: number | 'all'; contacts: number; devices: number; price: string }[] = [
+  { id: 1, maps: 1, contacts: 3, devices: 1, price: '$9.99' },
+  { id: 2, maps: 5, contacts: 5, devices: 5, price: '$26.99' },
+  { id: 3, maps: 'all', contacts: 10, devices: 10, price: '$89.99' },
 ];
 
 /** SOS contacts without a purchase (SOS is free in every plan, never locked). */
@@ -85,13 +86,77 @@ export function canDownload(stateId: string): 'ok' | 'buy' | 'full' {
   return lic.states.length < tier.maps ? 'ok' : 'full';
 }
 
+/** A phone already using a plan, as the server lists it when all of the plan's phones are used. */
+export interface PlanDevice {
+  /** First 8 characters of the phone's random id (enough to pick it, useless to anyone else). */
+  id: string;
+  label: string;
+  /** Last time it unlocked or downloaded (ms). */
+  seen: number;
+}
+
+/** A server refusal, with its details (`devices` for devices-full, `retryAt` for swap-limit). */
+export class BillingError extends Error {
+  constructor(code: string, readonly data: { devices?: PlanDevice[]; limit?: number; retryAt?: number } = {}) {
+    super(code);
+  }
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`/api/${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store',
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(data.error ?? `http-${res.status}`);
+  if (!res.ok) throw new BillingError(data.error ?? `http-${res.status}`, data as BillingError['data']);
   return data;
+}
+
+// ---------- this phone ----------
+
+const DEVICE_KEY = 'device';
+const PENDING_KEY = 'pendingState';
+
+/**
+ * A random id for this phone (never derived from the hardware or anything personal), so a plan
+ * can be used on its number of phones and no more. Kept with the license; a reinstall makes a
+ * new one, which simply takes the old phone's place (see `restore(code, replace)`).
+ */
+export function deviceId(): string {
+  try {
+    const have = localStorage.getItem(DEVICE_KEY);
+    if (have && /^[a-f0-9]{32}$/.test(have)) return have;
+  } catch { /* private mode */ }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem(DEVICE_KEY, id); } catch { /* works for this visit */ }
+  return id;
+}
+
+/** A plain name for this phone so people can tell their phones apart ("iPhone · Safari"). */
+export function deviceLabel(): string {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Phone';
+  const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox'
+    : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+  return `${os} · ${br}`;
+}
+
+const thisDevice = (replace?: string) => ({ device: deviceId(), label: deviceLabel(), ...(replace ? { replace } : {}) });
+
+/** The state someone picked before paying, downloaded as soon as they come back from checkout. */
+export function setPendingState(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(PENDING_KEY, id);
+    else localStorage.removeItem(PENDING_KEY);
+  } catch { /* ignore */ }
+}
+export function pendingState(): string | null {
+  try {
+    return localStorage.getItem(PENDING_KEY);
+  } catch {
+    return null;
+  }
 }
 
 /** Sends the user to Stripe's checkout page for a plan. */
@@ -101,20 +166,47 @@ export async function startCheckout(tier: TierId): Promise<void> {
   location.assign(url);
 }
 
-/** After Stripe sends the user back (#paid=<session>): fetch the license. Null if not a return. */
+const PAID_KEY = 'paidSession';
+
+/**
+ * After Stripe sends the user back (#paid=<session>): fetch the license. Null if not a return.
+ * The session id leaves the address bar at once (never in history) but is kept on the phone
+ * until the license arrives, so a failed claim (no signal) is retried on the next start.
+ */
 export async function claimFromReturn(): Promise<License | 'cancelled' | null> {
   const m = /[#&]paid=([A-Za-z0-9_]+)/.exec(location.hash);
-  if (!m) return null;
-  history.replaceState(null, '', location.pathname); // never claim twice, keep the id out of history
-  if (m[1] === 'cancel') return 'cancelled';
-  const { token } = await post<{ token: string }>('license', { session: m[1] });
+  if (m) history.replaceState(null, '', location.pathname);
+  if (m?.[1] === 'cancel') return 'cancelled';
+  let session = m?.[1] ?? null;
+  try {
+    if (session) localStorage.setItem(PAID_KEY, session);
+    else session = localStorage.getItem(PAID_KEY);
+  } catch { /* private mode: this visit only */ }
+  if (!session) return null;
+  const { token } = await post<{ token: string }>('license', { session, ...thisDevice() });
+  try { localStorage.removeItem(PAID_KEY); } catch { /* ignore */ }
   return save(token);
 }
 
-/** Restores a purchase on this phone from its restore code. */
-export async function restore(code: string): Promise<License> {
-  const { token } = await post<{ token: string }>('restore', { code: code.trim().toUpperCase() });
+/**
+ * Restores a purchase on this phone from its restore code. When all of the plan's phones are
+ * used, the server answers devices-full with the list; `replace` (one of their ids) moves the
+ * plan from that phone to this one (a few times a month at most, so a code can't be passed around).
+ */
+export async function restore(code: string, replace?: string): Promise<License> {
+  const { token } = await post<{ token: string }>('restore', { code: code.trim().toUpperCase(), ...thisDevice(replace) });
   return save(token);
+}
+
+/** Emails the receipt(s) with the restore code again to the address used at checkout. Always "ok". */
+export async function emailMyCode(email: string): Promise<void> {
+  await post('find-code', { email: email.trim() });
+}
+
+/** Forgets the license on this phone (it was moved to another phone). Maps stay. */
+export function dropLicense(): void {
+  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  setDownloadToken(null);
 }
 
 /** Adds a state to a 1- or 5-map plan (once per state) before its first download. */

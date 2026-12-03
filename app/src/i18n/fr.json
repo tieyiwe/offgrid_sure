@@ -488,7 +488,10 @@
   },
   "billing": {
     "license-required": "Choisissez une offre pour télécharger des cartes. SOS, Rentrer chez moi et votre fiche d’urgence restent gratuits.",
-    "plan-full": "Toutes les cartes de votre offre sont choisies. Passez à une offre supérieure pour ajouter des États."
+    "plan-full": "Toutes les cartes de votre offre sont choisies. Passez à une offre supérieure pour ajouter des États.",
+    "device-removed": "Votre offre a été déplacée vers un autre téléphone : elle ne débloque plus les téléchargements ici. Les cartes déjà présentes fonctionnent toujours. Entrez votre code de restauration pour la récupérer.",
+    "revoked": "Cet achat a été remboursé : il ne permet plus de télécharger des cartes. Les cartes déjà présentes fonctionnent toujours.",
+    "not-in-plan": "Cet État ne fait pas encore partie de votre offre. Choisissez-le dans la liste des cartes ou passez à une offre supérieure."
   },
   "plans": {
     "title": "Choisissez votre offre",
@@ -498,7 +501,8 @@
     "tier1": {
       "name": "Essentiel",
       "tagline": "Pour votre État",
-      "maps": "1 carte d’État, hors ligne"
+      "maps": "1 carte d’État, hors ligne",
+      "mapsFor": "La carte {{state}}, hors ligne"
     },
     "tier2": {
       "name": "Famille",
@@ -545,7 +549,30 @@
       "bad-code": "Les codes ressemblent à XXXX-XXXX-XXXX.",
       "revoked": "Cet achat a été remboursé et ne peut plus débloquer de cartes.",
       "generic": "Un problème est survenu. Réessayez dans un instant.",
-      "claim": "Votre paiement est passé, mais la configuration de ce téléphone n’a pas abouti. Utilisez le code de restauration de votre reçu."
+      "claim": "Votre paiement est passé, mais la configuration de ce téléphone n’a pas abouti. Utilisez le code de restauration de votre reçu.",
+      "bad-email": "Vérifiez l’adresse e-mail et réessayez.",
+      "rate-limited": "Trop d’essais. Patientez une heure puis réessayez.",
+      "swap-limit": "Ce code a changé de téléphone trop souvent ce mois-ci. Vous pourrez le déplacer à nouveau le {{date}}, ou écrivez à info@offgridsure.com."
+    },
+    "devices_one": "Restauration sur {{count}} téléphone avec votre code",
+    "devices_other": "Jusqu’à {{count}} téléphones",
+    "forState": "Pour télécharger la carte {{state}}, choisissez une offre. Le téléchargement démarre juste après le paiement.",
+    "forFull": "Toutes les cartes de votre offre sont choisies. Pour ajouter {{state}}, prenez une offre plus grande.",
+    "downloadNow": "Télécharger la carte {{state}} maintenant",
+    "full": {
+      "title_one": "Votre code est déjà utilisé sur {{count}} téléphone",
+      "title_other": "Votre code est déjà utilisé sur {{count}} téléphones",
+      "hint": "Téléphone perdu, réinitialisé ou remplacé ? Choisissez-le pour déplacer votre offre ici. Ses cartes fonctionnent toujours, mais il ne pourra plus télécharger.",
+      "unnamed": "Un téléphone",
+      "seen": "Utilisé le {{date}}",
+      "replace": "Déplacer ici"
+    },
+    "lost": {
+      "title": "Code perdu ?",
+      "hint": "Entrez l’e-mail utilisé lors du paiement. Nous vous renverrons le reçu avec votre code de restauration.",
+      "label": "E-mail utilisé au paiement",
+      "send": "Envoyer",
+      "sent": "Si {{email}} a acheté OffgridSure, le reçu avec votre code est en route. Vérifiez aussi les spams."
     }
   }
 }

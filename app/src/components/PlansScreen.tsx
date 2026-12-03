@@ -2,25 +2,33 @@
  * Plans: buy maps (Stripe checkout), see your plan and restore code, or unlock this phone with
  * a restore code. Opens when a download needs a plan, from the maps tab, and after checkout.
  */
-import { Check, Copy, KeyRound, Lock, ShieldCheck, X } from 'lucide-react';
+import { Check, Copy, KeyRound, Lock, Mail, MapPin, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { showToast } from '../lib/backNav';
-import { restore, startCheckout, type TierId, TIERS, tierOf } from '../lib/billing';
+import {
+  BillingError, canDownload, emailMyCode, pendingState, type PlanDevice, restore, setPendingState, startCheckout, type TierId, TIERS, tierOf,
+} from '../lib/billing';
+import { CATALOG } from '../pack/config';
 import { useApp } from '../store/appStore';
 
-const close = () => useApp.getState().set({ plansOpen: false, plansThanks: false });
+const close = () => useApp.getState().set({ plansOpen: false, plansThanks: false, plansFor: null, plansTier: null });
 
-function errorText(err: unknown, t: (k: string) => string): string {
+function errorText(err: unknown, t: TFunction): string {
   const code = err instanceof Error ? err.message : '';
   if (!navigator.onLine) return t('plans.err.offline');
-  if (['unknown-code', 'bad-code', 'revoked'].includes(code)) return t(`plans.err.${code}`);
+  if (['unknown-code', 'bad-code', 'revoked', 'bad-email', 'rate-limited'].includes(code)) return t(`plans.err.${code}`);
+  if (code === 'swap-limit' && err instanceof BillingError && err.data.retryAt) {
+    return t('plans.err.swap-limit', { date: new Date(err.data.retryAt).toLocaleDateString() });
+  }
   return t('plans.err.generic');
 }
 
-function PlanCard({ id, current }: { id: TierId; current: TierId | null }) {
+function PlanCard({ id, current, picked }: { id: TierId; current: TierId | null; picked: boolean }) {
   const { t } = useTranslation();
   const tier = TIERS.find((x) => x.id === id)!;
+  const forState = useApp((s) => s.plansFor);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const popular = id === 2;
@@ -37,7 +45,8 @@ function PlanCard({ id, current }: { id: TierId; current: TierId | null }) {
   };
   return (
     <article data-testid={`plan-${id}`}
-      className={`relative flex flex-col gap-3 rounded-card border p-[16px] ${popular ? 'border-accent bg-accent-soft' : 'border-border bg-surface'}`}>
+      ref={(el) => { if (picked) el?.scrollIntoView({ block: 'center' }); }}
+      className={`relative flex flex-col gap-3 rounded-card border p-[16px] ${popular ? 'border-accent bg-accent-soft' : 'border-border bg-surface'} ${picked ? 'ring-2 ring-accent' : ''}`}>
       {popular && (
         <span className="absolute -top-3 right-4 rounded-chip bg-accent px-3 py-1 text-[12px] font-bold text-on-accent">{t('plans.popular')}</span>
       )}
@@ -47,7 +56,7 @@ function PlanCard({ id, current }: { id: TierId; current: TierId | null }) {
       </div>
       <p className="-mt-2 text-[13px] text-text-2">{t(`plans.tier${id}.tagline`)}</p>
       <ul className="flex flex-col gap-1.5">
-        {[t(`plans.tier${id}.maps`), t('plans.contacts', { count: tier.contacts }), t('plans.feat.offline'), t('plans.feat.prep'),
+        {[id === 1 && forState && !forState.full ? t('plans.tier1.mapsFor', { state: forState.name }) : t(`plans.tier${id}.maps`), t('plans.devices', { count: tier.devices }), t('plans.contacts', { count: tier.contacts }), t('plans.feat.offline'), t('plans.feat.prep'),
           ...(id === 3 ? [t('plans.feat.everywhere')] : [])].map((f) => (
           <li key={f} className="flex items-start gap-2 text-[14px] text-text">
             <Check size={18} strokeWidth={2.6} className="mt-0.5 shrink-0 text-success" aria-hidden />{f}
@@ -74,16 +83,26 @@ function RestoreForm() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submit = async () => {
+  /** All of the plan's phones are used: pick one to replace (a lost, sold or reset phone). */
+  const [full, setFull] = useState<{ devices: PlanDevice[]; limit: number } | null>(null);
+  const submit = async (replace?: string) => {
     setBusy(true);
     setError(null);
     try {
-      const lic = await restore(code);
+      const lic = await restore(code, replace);
       useApp.getState().set({ license: lic });
       showToast(t('plans.restored', { plan: t(`plans.tier${lic.tier}.name`) }));
-      close();
+      // Picked a state before restoring: download it now if the plan covers it.
+      const pending = pendingState();
+      setPendingState(null);
+      useApp.getState().set({ plansOpen: false, plansThanks: false, plansFor: null, plansTier: null,
+        autoInstall: pending && canDownload(pending) === 'ok' ? pending : null });
     } catch (err) {
-      setError(errorText(err, t));
+      if (err instanceof BillingError && err.message === 'devices-full' && err.data.devices) {
+        setFull({ devices: err.data.devices, limit: err.data.limit ?? err.data.devices.length });
+      } else {
+        setError(errorText(err, t));
+      }
     } finally {
       setBusy(false);
     }
@@ -94,13 +113,72 @@ function RestoreForm() {
         <KeyRound size={18} aria-hidden className="text-accent-text" /> {t('plans.haveCode')}
       </summary>
       <p className="mt-2 text-[13px] text-text-2">{t('plans.codeHint')}</p>
-      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); setFull(null); void submit(); }}>
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX" autoComplete="off"
           autoCapitalize="characters" spellCheck={false} aria-label={t('plans.codeLabel')} maxLength={14}
           className="h-12 min-w-0 flex-1 rounded-[12px] border border-border bg-bg px-3 font-mono text-[16px] tracking-wider text-text" />
         <button type="submit" disabled={busy || code.trim().length < 14}
           className="h-12 rounded-[12px] bg-accent px-4 text-[15px] font-bold text-on-accent disabled:opacity-40">{t('plans.restore')}</button>
       </form>
+      {full && (
+        <div className="mt-3 flex flex-col gap-2" data-testid="devices-full">
+          <p className="text-[14px] font-semibold text-text">{t('plans.full.title', { count: full.limit })}</p>
+          <p className="text-[13px] text-text-2">{t('plans.full.hint')}</p>
+          {full.devices.map((d) => (
+            <button key={d.id} type="button" disabled={busy} onClick={() => void submit(d.id)}
+              className="flex min-h-12 items-center gap-3 rounded-[12px] border border-border bg-bg px-3 text-left disabled:opacity-50">
+              <Smartphone size={18} aria-hidden className="shrink-0 text-text-muted" />
+              <span className="flex-1">
+                <span className="block text-[14px] font-semibold text-text">{d.label || t('plans.full.unnamed')}</span>
+                <span className="block text-[12px] text-text-muted">{t('plans.full.seen', { date: new Date(d.seen).toLocaleDateString() })}</span>
+              </span>
+              <span className="text-[13px] font-semibold text-accent-text">{t('plans.full.replace')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-2 text-[13px] text-danger-soft-text">{error}</p>}
+      <LostCode />
+    </details>
+  );
+}
+
+/** "Lost your code?": Stripe emails the receipt (with the code) again to the checkout address. */
+function LostCode() {
+  const { t } = useTranslation();
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setState('busy');
+    setError(null);
+    try {
+      await emailMyCode(email);
+      setState('sent');
+    } catch (err) {
+      setError(errorText(err, t));
+      setState('idle');
+    }
+  };
+  return (
+    <details className="mt-3 border-t border-border pt-3" data-testid="lost-code">
+      <summary className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold text-accent-text">
+        <Mail size={16} aria-hidden /> {t('plans.lost.title')}
+      </summary>
+      {state === 'sent' ? (
+        <p role="status" className="mt-2 text-[13px] text-text-2">{t('plans.lost.sent', { email })}</p>
+      ) : (
+        <>
+          <p className="mt-2 text-[13px] text-text-2">{t('plans.lost.hint')}</p>
+          <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email"
+              aria-label={t('plans.lost.label')} placeholder={t('plans.lost.label')}
+              className="h-12 min-w-0 flex-1 rounded-[12px] border border-border bg-bg px-3 text-[16px] text-text" />
+            <button type="submit" disabled={state === 'busy' || !email.includes('@')}
+              className="h-12 rounded-[12px] border border-accent px-4 text-[15px] font-bold text-accent-text disabled:opacity-40">{t('plans.lost.send')}</button>
+          </form>
+        </>
+      )}
       {error && <p role="alert" className="mt-2 text-[13px] text-danger-soft-text">{error}</p>}
     </details>
   );
@@ -111,6 +189,13 @@ function Thanks() {
   const { t } = useTranslation();
   const lic = useApp((s) => s.license);
   if (!lic) return null;
+  // The state picked before checkout: one tap downloads it.
+  const pending = pendingState();
+  const pendingEntry = pending && canDownload(pending) === 'ok' ? CATALOG.find((c) => c.id === pending) : undefined;
+  const go = () => {
+    setPendingState(null);
+    useApp.getState().set({ plansOpen: false, plansThanks: false, plansFor: null, plansTier: null, tab: 'packs', autoInstall: pendingEntry?.id ?? null });
+  };
   const copy = () => void navigator.clipboard?.writeText(lic.code).then(() => showToast(t('plans.copied')), () => undefined);
   return (
     <section className="flex flex-col gap-3 rounded-card border border-success-soft-border bg-success-soft p-[16px]" data-testid="plans-thanks">
@@ -119,8 +204,10 @@ function Thanks() {
       <button type="button" onClick={copy} className="flex h-14 items-center justify-center gap-3 rounded-[12px] border border-border bg-bg font-mono text-[20px] font-bold tracking-widest text-text">
         {lic.code} <Copy size={18} aria-hidden className="text-text-muted" />
       </button>
-      <button type="button" onClick={() => useApp.getState().set({ plansOpen: false, plansThanks: false, tab: 'packs' })}
-        className="h-12 rounded-[12px] bg-accent text-[16px] font-bold text-on-accent">{t('plans.chooseMaps')}</button>
+      <button type="button" onClick={go} data-testid="thanks-continue"
+        className="h-12 rounded-[12px] bg-accent text-[16px] font-bold text-on-accent">
+        {pendingEntry ? t('plans.downloadNow', { state: pendingEntry.name }) : t('plans.chooseMaps')}
+      </button>
     </section>
   );
 }
@@ -129,6 +216,8 @@ export function PlansScreen() {
   const { t } = useTranslation();
   const lic = useApp((s) => s.license);
   const thanks = useApp((s) => s.plansThanks);
+  const forState = useApp((s) => s.plansFor);
+  const picked = useApp((s) => s.plansTier);
   const current = tierOf(lic)?.id ?? null;
   return (
     <div role="dialog" aria-modal="true" aria-label={t('plans.title')} data-testid="plans-screen"
@@ -141,9 +230,15 @@ export function PlansScreen() {
         </header>
         {thanks ? <Thanks /> : (
           <>
+            {forState && (
+              <p className="flex items-start gap-2 rounded-card border border-accent-soft-border bg-accent-soft p-[14px] text-[14px] text-text" data-testid="plans-for">
+                <MapPin size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-text" />
+                {forState.full ? t('plans.forFull', { state: forState.name }) : t('plans.forState', { state: forState.name })}
+              </p>
+            )}
             <p className="text-[14px] text-text-2">{t('plans.intro')}</p>
             <div className="mt-2 flex flex-col gap-5">
-              {TIERS.map((x) => <PlanCard key={x.id} id={x.id} current={current} />)}
+              {TIERS.map((x) => <PlanCard key={x.id} id={x.id} current={current} picked={picked === x.id} />)}
             </div>
             <p className="flex items-start gap-2 text-[13px] text-text-muted">
               <Lock size={16} className="mt-0.5 shrink-0" aria-hidden /> {t('plans.trust')}

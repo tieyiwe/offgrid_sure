@@ -62,6 +62,15 @@ function AddStates() {
     }
   };
 
+  // A state picked before checkout: start its download as soon as the plan is active.
+  const autoInstall = useApp((s) => s.autoInstall);
+  useEffect(() => {
+    if (!autoInstall || busy) return;
+    const entry = CATALOG.find((c) => c.id === autoInstall);
+    useApp.getState().set({ autoInstall: null });
+    if (entry && !installed.includes(entry.id)) void add(entry);
+  }, [autoInstall]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <section ref={sectionRef} className="flex flex-col gap-2 scroll-mt-4" aria-label={t('packs.addRegion')} data-testid="add-states">
       <h3 className="label-caps mt-1">{t('packs.addRegion')}</h3>

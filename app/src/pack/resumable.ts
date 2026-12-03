@@ -41,7 +41,11 @@ export async function* resumableChunks(url: string): AsyncGenerator<Uint8Array<A
         await wait(Math.min(30_000, 1000 * 2 ** (failures - 1)));
         continue;
       }
-      if (res.status === 401 || res.status === 403) throw new Error('license-required');
+      if (res.status === 401 || res.status === 403) {
+        // The server says why: no plan, refunded, not in the plan, or the plan moved to another phone.
+        const why = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+        throw new Error(why === 'device-removed' || why === 'revoked' || why === 'not-in-plan' ? why : 'license-required');
+      }
       throw new Error(`Download failed (${res.status}) for ${url.split('/').pop()}`);
     }
     let skip = received > 0 && res.status !== 206 ? received : 0;

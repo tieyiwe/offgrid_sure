@@ -488,7 +488,10 @@
   },
   "billing": {
     "license-required": "Choose a plan to download maps. SOS, Get me home and your emergency card stay free.",
-    "plan-full": "Your plan's maps are all chosen. Upgrade to a bigger plan to add more states."
+    "plan-full": "Your plan's maps are all chosen. Upgrade to a bigger plan to add more states.",
+    "device-removed": "Your plan was moved to another phone, so it no longer unlocks downloads here. Maps already on this phone keep working. Enter your restore code to move it back.",
+    "revoked": "This purchase was refunded, so it can no longer download maps. Maps already on this phone keep working.",
+    "not-in-plan": "This state isn't in your plan yet. Choose it from the maps list or upgrade your plan."
   },
   "plans": {
     "title": "Choose your plan",
@@ -498,7 +501,8 @@
     "tier1": {
       "name": "Essential",
       "tagline": "For your home state",
-      "maps": "1 state map, works offline"
+      "maps": "1 state map, works offline",
+      "mapsFor": "The {{state}} map, works offline"
     },
     "tier2": {
       "name": "Family",
@@ -545,7 +549,30 @@
       "bad-code": "Restore codes look like XXXX-XXXX-XXXX.",
       "revoked": "This purchase was refunded, so it can no longer unlock maps.",
       "generic": "Something went wrong. Please try again in a moment.",
-      "claim": "Your payment went through, but we couldn't finish setting up this phone. Use the restore code from your receipt email."
+      "claim": "Your payment went through, but we couldn't finish setting up this phone. Use the restore code from your receipt email.",
+      "bad-email": "Check the email address and try again.",
+      "rate-limited": "Too many tries. Please wait an hour and try again.",
+      "swap-limit": "This code has moved between phones too often this month. You can move it again on {{date}}, or write to info@offgridsure.com."
+    },
+    "devices_one": "Restore on {{count}} phone with your code",
+    "devices_other": "Use on up to {{count}} phones",
+    "forState": "To download the {{state}} map, choose a plan. Your download starts right after checkout.",
+    "forFull": "Your plan's maps are all chosen. To add {{state}}, pick a bigger plan.",
+    "downloadNow": "Download the {{state}} map now",
+    "full": {
+      "title_one": "Your code is already used on {{count}} phone",
+      "title_other": "Your code is already used on {{count}} phones",
+      "hint": "Lost, reset or replaced that phone? Choose it to move your plan here. Maps already on it keep working, but it can no longer download.",
+      "unnamed": "A phone",
+      "seen": "Last used {{date}}",
+      "replace": "Move here"
+    },
+    "lost": {
+      "title": "Lost your code?",
+      "hint": "Enter the email you used at checkout. We will send the receipt with your restore code again.",
+      "label": "Email used at checkout",
+      "send": "Send",
+      "sent": "If {{email}} bought OffgridSure, the receipt with your code is on its way. Check spam too."
     }
   }
 }

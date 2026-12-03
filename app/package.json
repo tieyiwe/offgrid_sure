@@ -10,6 +10,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
+    "e2e:pay": "PAY_E2E=1 playwright test -c playwright.pay.config.ts --trace off",
     "bench": "BENCH=1 vitest run bench",
     "dev:phone": "HTTPS=1 vite --host",
     "serve": "vite build && vite preview"

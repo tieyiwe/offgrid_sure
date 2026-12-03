@@ -6,7 +6,7 @@ import { CATALOG, type CatalogEntry } from '../pack/config';
 import { type PackManifest, validateManifest } from '../pack/manifest';
 import { type InstalledPack, NotEnoughSpaceError, packStore } from '../pack/packStore';
 import i18n from '../i18n';
-import { canDownload, claimState, currentLicense, licenseToken, PAYMENTS_ON } from './billing';
+import { canDownload, claimState, currentLicense, dropLicense, licenseToken, PAYMENTS_ON, setPendingState } from './billing';
 import { formatBytes } from './format';
 import { routing } from '../routing/routingClient';
 import { search } from '../search/searchClient';
@@ -54,14 +54,26 @@ export async function installPack(entry: CatalogEntry, onPercent?: (file: string
   // Paid maps (off until launch): the plan must cover this state; a 1- or 5-map plan claims it now.
   const allowed = canDownload(entry.id);
   if (allowed !== 'ok') {
-    useApp.getState().set({ plansOpen: true }); // show the plans right away
+    // People pick their state first, then the plan: the plans screen names the state, and after
+    // checkout the download starts by itself (see resumePendingDownload).
+    setPendingState(entry.id);
+    useApp.getState().set({ plansOpen: true, plansFor: { id: entry.id, name: entry.name, full: allowed === 'full' } });
     throw new Error(allowed === 'buy' ? 'license-required' : 'plan-full');
   }
-  await claimState(entry.id);
-  if (PAYMENTS_ON) useApp.getState().set({ license: currentLicense() });
-  const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id,
-    PAYMENTS_ON ? licenseToken() : null);
-  await openPack(pack);
+  try {
+    await claimState(entry.id);
+    if (PAYMENTS_ON) useApp.getState().set({ license: currentLicense() });
+    const pack = await packStore.install(entry.baseUrl, ({ file, overall }) => onPercent?.(file, Math.floor(overall * 100)), entry.id,
+      PAYMENTS_ON ? licenseToken() : null);
+    await openPack(pack);
+  } catch (err) {
+    // The plan was moved to another phone (or refunded): forget it here; maps on the phone stay.
+    if (err instanceof Error && (err.message === 'device-removed' || err.message === 'revoked')) {
+      dropLicense();
+      useApp.getState().set({ license: null });
+    }
+    throw err;
+  }
 }
 
 /** User-facing message for an install/update failure. */
@@ -69,7 +81,9 @@ export function installErrorText(err: unknown): string {
   if (err instanceof NotEnoughSpaceError) {
     return i18n.t('install.noSpace', { needed: formatBytes(err.needed), free: formatBytes(Math.max(0, err.free)) });
   }
-  if (err instanceof Error && (err.message === 'license-required' || err.message === 'plan-full')) return i18n.t(`billing.${err.message}`);
+  if (err instanceof Error && ['license-required', 'plan-full', 'device-removed', 'revoked', 'not-in-plan'].includes(err.message)) {
+    return i18n.t(`billing.${err.message}`);
+  }
   return err instanceof Error ? err.message : String(err);
 }
 

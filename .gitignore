@@ -14,3 +14,4 @@ pipeline/data/
 dist-site/
 data/tmp/
 pipeline/.states-all.txt
+.dist-pay/

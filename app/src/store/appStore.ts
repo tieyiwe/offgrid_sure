@@ -106,6 +106,12 @@ interface AppState {
   /** Full-screen plans (buy / restore); `plansThanks` shows the restore code after checkout. */
   plansOpen: boolean;
   plansThanks: boolean;
+  /** The state someone tried to download before choosing a plan (named on the plans screen). */
+  plansFor: { id: string; name: string; full: boolean } | null;
+  /** Plan to highlight (from the website's "Get Family" button: /app/#plan=2). */
+  plansTier: 1 | 2 | 3 | null;
+  /** A state to download right away (picked before checkout); the maps screen or first-run screen starts it. */
+  autoInstall: string | null;
   /** Private info opened with the phone lock for this session. */
   unlocked: boolean;
   /** Phone full-screen search view (results above the keyboard). */
@@ -147,6 +153,9 @@ export const useApp = create<AppState>((set) => ({
   license: currentLicense(),
   plansOpen: false,
   plansThanks: false,
+  plansFor: null,
+  plansTier: null,
+  autoInstall: null,
   unlocked: false,
   searchOpen: false,
   toast: null,
