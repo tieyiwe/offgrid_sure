@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { goGetMap } from '../lib/actions';
 import { fitRegion } from '../map/mapController';
+import { pauseFollowing } from '../nav/navigator';
+import { showToast } from '../lib/backNav';
 import { bboxContains, type PackManifest } from '../pack/manifest';
 import { type Region, useApp } from '../store/appStore';
 
@@ -60,7 +62,10 @@ export function StatusPill() {
 
   const pick = (r: Region) => {
     setOpen(false);
+    pauseFollowing(); // while navigating, the camera would otherwise snap straight back to you
+    useApp.getState().set({ searchOpen: false });
     fitRegion(r.manifest.bbox);
+    showToast(t('maps.showing', { region: r.manifest.name }));
   };
 
   return (

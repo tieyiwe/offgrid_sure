@@ -48,8 +48,13 @@ function missingRegion(text: string, unsure: boolean): { id: string; name: strin
 }
 
 /** Opens the maps tab with the "Add a state" list filtered to `name` (empty = whole list). */
-export function goGetMap(name = ''): void {
-  useApp.getState().set({ tab: 'packs', searchOpen: false, sosOpen: false, prepOpen: false, packsQuery: name });
+/**
+ * Opens the maps tab on a state. With `id`, its download starts right away: on mobile data the
+ * "download now?" question comes first, and when a plan is needed the plans screen opens naming
+ * that state, then the download starts after checkout (PacksPanel + lib/packActions).
+ */
+export function goGetMap(name = '', id?: string): void {
+  useApp.getState().set({ tab: 'packs', searchOpen: false, sosOpen: false, prepOpen: false, packsQuery: name, autoInstall: id ?? null });
 }
 
 export function hitTitle(h: RankedHit): string {

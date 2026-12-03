@@ -50,14 +50,15 @@
     "hint": "Cherchez une adresse, un lieu, une ville ou une rue. Fonctionne hors ligne.",
     "near": "près de {{place}}",
     "listJoin": "{{list}} et {{last}}",
-    "notInMaps": "Vos cartes hors ligne couvrent : {{have}}. Si ce lieu est dans un autre État, ajoutez sa carte tant que vous avez Internet.",
-    "addState": "Ajouter la carte d'un autre État",
+    "notInMaps": "Introuvable sur vos cartes ({{have}}). Si ce lieu est dans un autre État, vous n’avez pas encore téléchargé sa carte.",
+    "addState": "Télécharger un autre État",
     "outside": {
-      "title": "{{region}} n'est pas encore sur votre téléphone",
-      "body": "Vos cartes hors ligne couvrent : {{have}}. Cette recherche ne peut donc pas atteindre {{region}}. Ajoutez la carte {{region}} maintenant, tant que vous avez une connexion : vous pourrez y trouver des adresses et obtenir un itinéraire même sans réseau.",
-      "bodyNone": "Ajoutez la carte {{region}} maintenant, tant que vous avez une connexion : vous pourrez y trouver des adresses et obtenir un itinéraire même sans réseau.",
+      "title": "Vous n’avez pas téléchargé la carte {{region}}",
+      "body": "Ce lieu se trouve dans l’État de {{region}}, mais votre téléphone n’a que la carte {{have}}. Téléchargez la carte {{region}} pour y trouver des adresses et des itinéraires, même sans réseau.",
+      "bodyNone": "Ce lieu se trouve dans l’État de {{region}}. Téléchargez la carte {{region}} pour y trouver des adresses et des itinéraires, même sans réseau.",
       "needInternet": "Vous êtes hors ligne. Le téléchargement d'une carte nécessite Internet : réessayez une fois connecté.",
-      "get": "Obtenir la carte {{region}}"
+      "get": "Télécharger la carte {{region}}",
+      "planFirst": "Choisissez d’abord une offre. La carte {{region}} se télécharge dès le paiement effectué."
     }
   },
   "map": {
@@ -484,7 +485,8 @@
     "yours_one": "Votre carte",
     "yours_other": "Vos {{count}} cartes",
     "allWork": "Toutes vos cartes fonctionnent ensemble hors ligne. Touchez un État pour y aller.",
-    "addAnother": "Ajouter un autre État"
+    "addAnother": "Ajouter un autre État",
+    "showing": "Carte affichée : {{region}}"
   },
   "billing": {
     "license-required": "Choisissez une offre pour télécharger des cartes. SOS, Rentrer chez moi et votre fiche d’urgence restent gratuits.",
@@ -517,8 +519,9 @@
     "contacts": "{{count}} contacts SOS alertés avec votre position",
     "feat": {
       "offline": "Recherche et guidage pas à pas sans réseau",
-      "prep": "Mode Préparation, fiche d’urgence et trace",
-      "everywhere": "Itinéraires entre États, d’une côte à l’autre"
+      "prep": "Mode Préparation et fiche d’urgence",
+      "everywhere": "Itinéraires entre États, d’une côte à l’autre",
+      "trail": "Fil d’Ariane : retracez exactement votre chemin"
     },
     "buy": "Acheter pour {{price}}",
     "opening": "Ouverture du paiement sécurisé…",
@@ -575,7 +578,9 @@
       "sent": "Si {{email}} a acheté OffgridSure, le reçu avec votre code est en route. Vérifiez aussi les spams."
     },
     "news": "Envoyez-moi les nouvelles d’OffgridSure : nouveaux États et fonctions (quelques e-mails par an). Désinscription à tout moment.",
-    "emailUse": "Votre e-mail, saisi au paiement, sert à votre reçu et à restaurer votre achat. Les nouvelles, seulement si vous cochez cette case."
+    "emailUse": "Votre e-mail, saisi au paiement, sert à votre reçu et à restaurer votre achat. Les nouvelles, seulement si vous cochez cette case.",
+    "seePlans": "Voir les offres et les prix",
+    "yourPlanIs": "Votre offre : {{plan}}"
   },
   "dataPrompt": {
     "title": "Télécharger maintenant ?",

@@ -56,7 +56,7 @@ function PlanCard({ id, current, picked, news }: { id: TierId; current: TierId |
       </div>
       <p className="-mt-2 text-[13px] text-text-2">{t(`plans.tier${id}.tagline`)}</p>
       <ul className="flex flex-col gap-1.5">
-        {[id === 1 && forState && !forState.full ? t('plans.tier1.mapsFor', { state: forState.name }) : t(`plans.tier${id}.maps`), t('plans.devices', { count: tier.devices }), t('plans.contacts', { count: tier.contacts }), t('plans.feat.offline'), t('plans.feat.prep'),
+        {[id === 1 && forState && !forState.full ? t('plans.tier1.mapsFor', { state: forState.name }) : t(`plans.tier${id}.maps`), t('plans.devices', { count: tier.devices }), t('plans.contacts', { count: tier.contacts }), t('plans.feat.offline'), t('plans.feat.trail'), t('plans.feat.prep'),
           ...(id === 3 ? [t('plans.feat.everywhere')] : [])].map((f) => (
           <li key={f} className="flex items-start gap-2 text-[14px] text-text">
             <Check size={18} strokeWidth={2.6} className="mt-0.5 shrink-0 text-success" aria-hidden />{f}

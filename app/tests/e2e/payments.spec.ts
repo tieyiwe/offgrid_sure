@@ -50,6 +50,7 @@ test('pick a state, pay, and the download starts from the thank-you screen', asy
     route.fulfill({ status: 302, headers: { location: `${PAY_URL}/#paid=cs_test_123` } }));
   await page.goto('/');
 
+  await expect(page.getByTestId('see-plans')).toContainText('See plans and prices'); // buying is visible from the first screen
   await page.getByTestId('install-pack').click(); // Maryland is suggested from GPS
   await expect(page.getByTestId('plans-screen')).toBeVisible();
   await expect(page.getByTestId('plans-for')).toContainText('Maryland');

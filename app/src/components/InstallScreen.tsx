@@ -3,9 +3,10 @@
  * With location on, the state covering the user is suggested and must be confirmed;
  * otherwise (or if they want another one) they pick from the list. Size is always shown.
  */
-import { Check, Download, MapPin } from 'lucide-react';
+import { Check, Download, MapPin, Tag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PAYMENTS_ON } from '../lib/billing';
 import { fetchLatestManifest } from '../lib/packActions';
 import { formatBytes } from '../lib/format';
 import { CATALOG, type CatalogEntry, COMING_SOON, matchesState, visibleEntries } from '../pack/config';
@@ -17,6 +18,7 @@ type Detect = 'locating' | 'inside' | 'outside' | 'unknown';
 export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) => void }) {
   const { t } = useTranslation();
   const pack = useApp((s) => s.pack);
+  const lic = useApp((s) => s.license);
   const [manifests, setManifests] = useState<Record<string, PackManifest>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [detect, setDetect] = useState<Detect>('locating');
@@ -149,6 +151,13 @@ export function InstallScreen({ onInstall }: { onInstall: (entry: CatalogEntry) 
             className="flex h-14 items-center justify-center gap-2 rounded-[14px] bg-accent text-[16px] font-bold text-on-accent disabled:opacity-40">
             <Download size={22} strokeWidth={2.4} aria-hidden />
             {entry ? t(pack.status === 'error' ? 'install.retryRegion' : 'install.start', { region: entry.name }) : t('install.pickFirst')}
+          </button>
+        )}
+        {/* Paid maps: plans and prices are one tap away from the first screen (also from the website's plan buttons). */}
+        {PAYMENTS_ON && !busy && (
+          <button type="button" onClick={() => useApp.getState().set({ plansOpen: true })} data-testid="see-plans"
+            className="flex h-12 items-center justify-center gap-2 rounded-[12px] border border-accent text-[15px] font-bold text-accent-text">
+            <Tag size={18} aria-hidden /> {lic ? t('plans.yourPlanIs', { plan: t(`plans.tier${lic.tier}.name`) }) : t('plans.seePlans')}
           </button>
         )}
         <button type="button" onClick={() => useApp.getState().set({ sosOpen: true })}

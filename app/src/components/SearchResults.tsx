@@ -1,5 +1,6 @@
 /** Result list: icon tile + name + subtitle + right-aligned distance (bold). */
 import { useTranslation } from 'react-i18next';
+import { canDownload, PAYMENTS_ON } from '../lib/billing';
 import { Download, MapPinOff } from 'lucide-react';
 import { chooseDestination, goGetMap, hitSubtitle, hitTitle } from '../lib/actions';
 import { formatDistance } from '../lib/format';
@@ -30,10 +31,13 @@ function OutsideMaps({ region }: { region: { id: string; name: string } }) {
         {have ? t('search.outside.body', { region: region.name, have }) : t('search.outside.bodyNone', { region: region.name })}
       </p>
       {!online && <p className="text-[12px] text-text-muted">{t('search.outside.needInternet')}</p>}
-      <button type="button" onClick={() => goGetMap(region.name)} data-testid="get-missing-map"
-        className="mt-1 flex h-12 items-center justify-center gap-2 rounded-[12px] bg-accent text-[15px] font-bold text-on-accent">
+      <button type="button" onClick={() => goGetMap(region.name, online ? region.id : undefined)} data-testid="get-missing-map"
+        className="mt-1 flex h-12 items-center justify-center gap-2 rounded-[12px] bg-accent text-[15px] font-bold text-on-accent disabled:opacity-50">
         <Download size={18} strokeWidth={2.4} aria-hidden /> {t('search.outside.get', { region: region.name })}
       </button>
+      {PAYMENTS_ON && canDownload(region.id) !== 'ok' && (
+        <p className="text-center text-[12px] text-text-muted">{t('search.outside.planFirst', { region: region.name })}</p>
+      )}
     </div>
   );
 }

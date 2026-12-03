@@ -163,9 +163,28 @@ function fitPadding() {
   return phone ? { top: 140, bottom: Math.round(window.innerHeight * 0.45), left: 40, right: 72 } : { top: 80, bottom: 80, left: 60, right: 80 };
 }
 
-/** Shows a whole state: used by the map switcher. */
+/**
+ * Shows a whole state: used by the map switcher. Any camera move still running (a fling, an
+ * earlier switch) is stopped first so it can't carry the map back. MapLibre silently ignores a
+ * fit whose padding doesn't leave room on screen (short screens, rotated phones, the browser's
+ * own bars), so the padding shrinks until it fits, and as a last resort the map simply centres
+ * on the state.
+ */
 export function fitRegion(bbox: [number, number, number, number]): void {
-  map?.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: fitPadding(), duration: 800 });
+  if (!map) return;
+  map.stop();
+  const bounds: [[number, number], [number, number]] = [[bbox[0], bbox[1]], [bbox[2], bbox[3]]];
+  const full = fitPadding();
+  for (const scale of [1, 0.5, 0]) {
+    const padding = { top: full.top * scale, bottom: full.bottom * scale, left: full.left * scale, right: full.right * scale };
+    // Padding is relative to the camera's own padding (navigation sets one); reset it with the move.
+    const cam = map.cameraForBounds(bounds, { padding });
+    if (cam) {
+      map.easeTo({ ...cam, bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 800 });
+      return;
+    }
+  }
+  map.easeTo({ center: [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], zoom: 6, bearing: 0, pitch: 0, duration: 800 });
 }
 
 export function flyTo(p: LonLat, zoom = 15): void {

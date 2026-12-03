@@ -88,7 +88,7 @@
     "Turn-by-turn driving and walking directions with voice, computed on the phone",
     "Get me home in one tap",
     "Nearest hospitals, urgent care, shelters, pharmacies, drinking water, fuel, police and fire stations",
-    "SOS text with GPS location to up to 3 emergency contacts",
+    "SOS text with GPS location to your emergency contacts (3 to 10, by plan)",
     "Emergency card with QR code",
     "Breadcrumb trail and backtrack",
     "Emergency Prep Mode: readiness checklist, ready routes, battery saver, Ready.gov-based 3-day supplies checklist",
@@ -281,7 +281,7 @@
           <article class="card">
             <span class="ic ic-danger" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 15h.01"/></svg></span>
             <h3 data-i18n="f4.t">SOS by text</h3>
-            <p data-i18n="f4.d">Hold for 3 seconds to text your GPS location and emergency card to up to 3 contacts. Text messages often get through when mobile data doesn't.</p>
+            <p data-i18n="f4.d">Hold for 3 seconds to text your GPS location and emergency card to your SOS contacts (3 to 10, depending on your plan). Text messages often get through when mobile data doesn't.</p>
           </article>
           <article class="card">
             <span class="ic ic-info" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></span>
@@ -354,7 +354,8 @@
               <li data-i18n="plan.e.1">1 state map, works fully offline</li>
               <li data-i18n="plan.e.2">3 SOS contacts alerted with your location</li>
               <li data-i18n="plan.e.3">Offline search and turn-by-turn directions</li>
-              <li data-i18n="plan.e.4">Emergency Prep Mode, emergency card and trail</li>
+              <li data-i18n="plan.e.4">Emergency Prep Mode and emergency card</li>
+              <li data-i18n="plan.e.trail">Breadcrumb trail: retrace your exact path back</li>
               <li data-i18n="plan.e.5">Restore on 1 phone with your restore code</li>
             </ul>
             <a class="btn btn-ghost plan-cta" href="/app/#plan=1" data-i18n="plan.e.cta">Get Essential</a>
@@ -369,6 +370,7 @@
               <li data-i18n="plan.f.2">5 SOS contacts alerted with your location</li>
               <li data-i18n="plan.f.3">Routes across state lines between your maps</li>
               <li data-i18n="plan.f.4">Offline search and turn-by-turn directions</li>
+              <li data-i18n="plan.f.trail">Breadcrumb trail: retrace your exact path back</li>
               <li data-i18n="plan.f.5">Share with up to 5 family phones</li>
             </ul>
             <a class="btn btn-accent plan-cta" href="/app/#plan=2" data-i18n="plan.f.cta">Get Family</a>
@@ -382,6 +384,7 @@
               <li data-i18n="plan.n.2">10 SOS contacts alerted with your location</li>
               <li data-i18n="plan.n.3">Routes across state lines, coast to coast</li>
               <li data-i18n="plan.n.4">Offline search and turn-by-turn directions</li>
+              <li data-i18n="plan.n.trail">Breadcrumb trail: retrace your exact path back</li>
               <li data-i18n="plan.n.5">Use on up to 10 phones</li>
             </ul>
             <a class="btn btn-ghost plan-cta" href="/app/#plan=3" data-i18n="plan.n.cta">Get Nationwide</a>
@@ -436,6 +439,7 @@
   </footer>
 
   <script src="/slider.js" defer></script>
+  <script src="/menu.js" defer></script>
   <script src="/i18n.js" defer></script>
 </body>
 </html>

@@ -268,3 +268,22 @@ details p { color: var(--text-2); margin-top: 10px; }
 .plans-note { margin-top: 14px; font-size: 14px; }
 .btn-ghost { border: 1.5px solid var(--accent); color: var(--accent-text); background: transparent; }
 .btn-ghost:hover { background: var(--accent-soft); }
+
+/* Phone menu (menu.js) */
+.menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.menu-icon { display: grid; gap: 4px; }
+.menu-icon i { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s, opacity .2s; }
+.menu-btn.is-open .menu-icon i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-btn.is-open .menu-icon i:nth-child(2) { opacity: 0; }
+.menu-btn.is-open .menu-icon i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.menu-panel { display: grid; gap: 2px; padding: 8px 16px 16px; border-top: 1px solid var(--border); background: var(--bg); max-height: calc(100dvh - 64px); overflow-y: auto; }
+.menu-panel[hidden] { display: none; }
+.menu-panel a:not(.btn) { display: flex; align-items: center; min-height: 52px; padding: 0 8px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 17px; border-bottom: 1px solid var(--border); }
+.menu-panel a:not(.btn):active { background: var(--surface); }
+.menu-cta { margin-top: 12px; width: 100%; }
+@media (min-width: 860px) { .menu-btn, .menu-panel { display: none !important; } }
+/* Phones: keep "Open the app" in the bar (main action); on the narrowest screens the logo drops its word so nothing wraps. */
+@media (max-width: 859px) { .top-row { gap: 8px; } .top-actions { gap: 6px; } .top-actions > .btn-accent { padding: 0 12px; } }
+@media (max-width: 399px) { .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+/* Phones: footer links get finger-sized tap areas. */
+@media (max-width: 859px) { .foot a { display: inline-flex; align-items: center; min-height: 40px; } .foot-row { gap: 0 20px; } }

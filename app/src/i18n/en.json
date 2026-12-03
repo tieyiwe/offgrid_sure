@@ -50,14 +50,15 @@
     "hint": "Search addresses, places, towns or streets. Works offline.",
     "near": "near {{place}}",
     "listJoin": "{{list}} and {{last}}",
-    "notInMaps": "Your offline maps cover {{have}}. If this place is in another state, add that state's map while you have internet.",
-    "addState": "Add another state's map",
+    "notInMaps": "Not found on your maps ({{have}}). If this place is in another state, you haven't downloaded that state's map yet.",
+    "addState": "Download another state",
     "outside": {
-      "title": "{{region}} isn't on your phone yet",
-      "body": "Your offline maps cover {{have}}, so this search can't reach {{region}}. Add the {{region}} map now, while you have a connection, and you'll be able to find addresses and get directions there even with no signal.",
-      "bodyNone": "Add the {{region}} map now, while you have a connection, and you'll be able to find addresses and get directions there even with no signal.",
+      "title": "You haven't downloaded the {{region}} map",
+      "body": "This place is in {{region}}, but your phone only has the map for {{have}}. Download the {{region}} map to find addresses and get directions there, even with no signal.",
+      "bodyNone": "This place is in {{region}}. Download the {{region}} map to find addresses and get directions there, even with no signal.",
       "needInternet": "You're offline right now. Downloading a map needs internet, so try again once you're connected.",
-      "get": "Get the {{region}} map"
+      "get": "Download the {{region}} map",
+      "planFirst": "Choose a plan first. The {{region}} map downloads as soon as you have paid."
     }
   },
   "map": {
@@ -484,7 +485,8 @@
     "yours_one": "Your map",
     "yours_other": "Your {{count}} maps",
     "allWork": "All your maps work together offline. Tap a state to jump there.",
-    "addAnother": "Add another state"
+    "addAnother": "Add another state",
+    "showing": "Showing the {{region}} map"
   },
   "billing": {
     "license-required": "Choose a plan to download maps. SOS, Get me home and your emergency card stay free.",
@@ -517,8 +519,9 @@
     "contacts": "{{count}} SOS contacts alerted with your location",
     "feat": {
       "offline": "Search and turn-by-turn directions with no signal",
-      "prep": "Emergency Prep Mode, emergency card and trail",
-      "everywhere": "Routes across state lines, coast to coast"
+      "prep": "Emergency Prep Mode and emergency card",
+      "everywhere": "Routes across state lines, coast to coast",
+      "trail": "Breadcrumb trail: retrace your exact path back"
     },
     "buy": "Buy for {{price}}",
     "opening": "Opening secure checkout…",
@@ -575,7 +578,9 @@
       "sent": "If {{email}} bought OffgridSure, the receipt with your code is on its way. Check spam too."
     },
     "news": "Send me OffgridSure news: new states and features (a few emails a year). Unsubscribe any time.",
-    "emailUse": "Your email, from checkout, is used for your receipt and to restore your purchase. News only if you tick this box."
+    "emailUse": "Your email, from checkout, is used for your receipt and to restore your purchase. News only if you tick this box.",
+    "seePlans": "See plans and prices",
+    "yourPlanIs": "Your plan: {{plan}}"
   },
   "dataPrompt": {
     "title": "Download now?",

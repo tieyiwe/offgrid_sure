@@ -21,7 +21,7 @@ Key facts:
 - Turn-by-turn driving and walking directions with voice, computed on the phone, with offline rerouting.
 - "Get me home": one tap starts directions home.
 - Nearest help: hospitals, urgent care, shelters, pharmacies, drinking water, fuel, EV charging, police and fire stations, sorted by distance, with a call button when a number is known.
-- SOS: hold for 3 seconds to prepare a text message with your GPS location and emergency card for up to 3 contacts (you press Send; some cell service is needed to send).
+- SOS: hold for 3 seconds to prepare a text message with your GPS location and emergency card for your SOS contacts (3 to 10, depending on your plan) (you press Send; some cell service is needed to send).
 - Emergency card (blood type, allergies, meeting point) with an emergency QR code and lock-screen image; flashlight, loud alarm and first-aid steps.
 - Breadcrumb trail: record your path and backtrack to where you started.
 - Emergency Prep Mode: readiness checklist, ready routes to the nearest hospital, shelter and home prepared in advance, battery saver, and a Ready.gov-based 3-day supplies checklist sized to the household.
@@ -77,7 +77,7 @@ Open [offgridsure.com/app](https://offgridsure.com/app/) in your phone’s brows
 
 **Does the SOS feature need mobile data?**
 
-No. SOS prepares a regular text message (SMS) with your GPS location and emergency card for up to 3 contacts, and you press Send. Texts often get through when data does not, but some cell service is needed to send. You can always try calling 911.
+No. SOS prepares a regular text message (SMS) with your GPS location and emergency card for your SOS contacts (3 to 10, depending on your plan), and you press Send. Texts often get through when data does not, but some cell service is needed to send. You can always try calling 911.
 
 **What is Emergency Prep Mode?**
 
@@ -219,7 +219,7 @@ What usually breaks is everything around the GPS dot: map images, address search
 - After a one-time state download, OffgridSure searches addresses and computes driving or walking directions on your phone with no signal.
 - Voice turn-by-turn guidance and automatic offline rerouting if you leave the route.
 - A breadcrumb trail records your path so you can backtrack to where you started.
-- The SOS screen prepares a text with your GPS location for up to 3 contacts. You press Send; it needs some cell service to go out.
+- The SOS screen prepares a text with your GPS location for your SOS contacts (3 to 10, depending on your plan). You press Send; it needs some cell service to go out.
 
 ### Questions people ask
 
@@ -656,7 +656,7 @@ Call 911 and give your location. Stay in a building or vehicle with windows and 
 
 - Offline driving and walking directions, with rerouting on the phone, when towers are down or overloaded.
 - Get me home in one tap, and the nearest shelters, hospitals, fuel and water by distance with no connection.
-- SOS prepares a text with your GPS location for up to 3 emergency contacts.
+- SOS prepares a text with your GPS location for your emergency contacts (3 to 10, depending on your plan).
 - Routes do not know where the fire is: always follow evacuation orders and road closures.
 
 ### Questions people ask

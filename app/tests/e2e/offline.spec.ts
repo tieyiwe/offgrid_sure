@@ -83,6 +83,13 @@ test('installs the pack, then searches and routes with the network disabled', as
   await expect(page.getByTestId('installed-us-md')).toBeVisible();
   await page.getByTestId('tab-map').click();
 
+  // 1d. Switch between the two maps, and back again (twice: the second return used to be the reported bug).
+  for (const [id, name] of [['us-de', 'Delaware'], ['us-md', 'Maryland'], ['us-de', 'Delaware'], ['us-md', 'Maryland']]) {
+    await page.getByTestId('status-pill').click();
+    await page.getByTestId(`switch-${id}`).click();
+    await expect(page.getByTestId('status-pill')).toContainText(name);
+  }
+
   // 2. Cut the network: from here on, any request that reaches the network fails.
   await context.setOffline(true);
   const networkHits: string[] = [];
@@ -174,7 +181,7 @@ test('installs the pack, then searches and routes with the network disabled', as
   await page.getByRole('searchbox').click();
   await page.getByRole('searchbox').fill('500 Congress Ave, Austin, TX');
   const outside = page.getByTestId('outside-maps');
-  await expect(outside).toContainText("Texas isn't on your phone yet");
+  await expect(outside).toContainText("You haven't downloaded the Texas map");
   await expect(outside).toContainText('Delaware and Maryland');
   await outside.getByTestId('get-missing-map').click();
   await expect(page.getByTestId('add-states').getByRole('searchbox')).toHaveValue('Texas');
